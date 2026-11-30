@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  ExternalLink,
   FileLock2,
   LogIn,
   LogOut,
   Pause,
   Play,
+  Radar,
   RotateCcw,
   X,
 } from 'lucide-react';
@@ -71,6 +73,8 @@ function DashboardTerminal() {
   const {
     bonds,
     macroBenchmarks,
+    pendingDeals,
+    markFilingReviewed,
     baselineOasById,
     baselineUst10y,
     activeScenario,
@@ -514,28 +518,58 @@ function DashboardTerminal() {
         </div>
       )}
 
-      {/* Live Automated Market Shift Alert Toast */}
+      {/* Live Automated Market Shift / New Filing Radar Alert Toast */}
       {latestToastAlert && (
         <div
           role="status"
           aria-live="polite"
-          className="bg-amber-950/70 border-b border-amber-700/80 px-4 sm:px-6 py-2 flex items-center justify-between gap-4 text-xs"
+          className={`border-b px-4 sm:px-6 py-2 flex items-center justify-between gap-4 text-xs ${
+            latestToastAlert.isNewFilingRadar
+              ? 'bg-cyan-950/65 border-cyan-700/80'
+              : 'bg-amber-950/70 border-amber-700/80'
+          }`}
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-amber-300 whitespace-nowrap">
-              Market Shift Alert:
-            </span>
-            <span className="text-amber-100 truncate">{latestToastAlert.headline}</span>
+            {latestToastAlert.isNewFilingRadar ? (
+              <>
+                <Radar className="w-4 h-4 text-cyan-400 shrink-0" aria-hidden="true" />
+                <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cyan-900/80 text-cyan-200 border border-cyan-500/60 whitespace-nowrap shrink-0">
+                  NEW FILING RADAR
+                </span>
+                <span className="font-semibold text-slate-100 whitespace-nowrap shrink-0">
+                  {latestToastAlert.bondIssuer}:
+                </span>
+                <span className="text-cyan-100 truncate">{latestToastAlert.headline}</span>
+              </>
+            ) : (
+              <>
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                <span className="font-semibold text-amber-300 whitespace-nowrap">
+                  Market Shift Alert:
+                </span>
+                <span className="text-amber-100 truncate">{latestToastAlert.headline}</span>
+              </>
+            )}
           </div>
           <div className="flex items-center gap-3 shrink-0">
+            {latestToastAlert.isNewFilingRadar && latestToastAlert.sourceUrl && (
+              <a
+                href={latestToastAlert.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:underline whitespace-nowrap"
+              >
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>View Filing</span>
+              </a>
+            )}
             <button
               type="button"
               onClick={() => {
                 dismissToast();
                 setActiveDrawer('alerts');
               }}
-              className="font-medium text-cyan-300 hover:underline whitespace-nowrap"
+              className="font-medium text-amber-300 hover:underline whitespace-nowrap"
             >
               Open Alerts
             </button>
@@ -543,7 +577,7 @@ function DashboardTerminal() {
               type="button"
               onClick={dismissToast}
               aria-label="Dismiss market shift alert"
-              className="text-amber-300 hover:text-white p-1"
+              className="text-slate-300 hover:text-white p-1"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -789,6 +823,7 @@ function DashboardTerminal() {
             <div className="p-5">
               <AlertsView
                 bonds={bonds}
+                pendingDeals={pendingDeals}
                 preselectedBondId={alertPreselectBondId}
                 isAuthenticated={Boolean(user)}
                 userRules={alertRules}
@@ -801,6 +836,7 @@ function DashboardTerminal() {
                 onUpdatePersistedEvent={updateAlertEventStatus}
                 onDeletePersistedEvent={deleteAlertEvent}
                 onUpdateSessionAlert={updateSessionAlertStatus}
+                onMarkFilingReviewed={markFilingReviewed}
                 onSimulateShock={simulateMarketShock}
                 onSelectBondById={handleSelectBondFromSideDrawer}
               />

@@ -8,11 +8,116 @@ import {
   type BenchmarkId,
   type BenchmarkSpec,
   type BondStatic,
+  type CakeLayer,
   type LiveBenchmark,
   type LiveBond,
   type MacroBenchmarksPayload,
 } from '../data/bondUniverse';
 import type { AlertRuleDoc, AlertSeverity } from '../contexts/AuthContext';
+
+export interface PendingDealFiling {
+  id: string;
+  issuer: string;
+  filingType: string;
+  filedDate: string;
+  headline: string;
+  sourceUrl: string;
+  suggestedLayer: CakeLayer;
+  status: 'new' | 'reviewed';
+}
+
+const REVIEWED_FILINGS_STORAGE_KEY = 'technomics_reviewed_filings_v1';
+
+function isSafeExternalUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function readReviewedFilingIds(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(REVIEWED_FILINGS_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((v): v is string => typeof v === 'string'));
+  } catch {
+    return new Set();
+  }
+}
+
+function persistReviewedFilingId(id: string): void {
+  try {
+    const existing = readReviewedFilingIds();
+    existing.add(id);
+    window.localStorage.setItem(REVIEWED_FILINGS_STORAGE_KEY, JSON.stringify([...existing]));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
+function parsePendingDealsJson(raw: unknown): PendingDealFiling[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: PendingDealFiling[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const f = item as Partial<PendingDealFiling>;
+    const layer = Number(f.suggestedLayer);
+    const validLayer: CakeLayer =
+      layer === 1 || layer === 2 || layer === 3 || layer === 4 || layer === 5 ? layer : 4;
+    if (
+      typeof f.id === 'string' &&
+      f.id.trim() &&
+      typeof f.issuer === 'string' &&
+      f.issuer.trim() &&
+      typeof f.filingType === 'string' &&
+      f.filingType.trim() &&
+      typeof f.filedDate === 'string' &&
+      f.filedDate.trim() &&
+      typeof f.headline === 'string' &&
+      f.headline.trim() &&
+      typeof f.sourceUrl === 'string' &&
+      isSafeExternalUrl(f.sourceUrl)
+    ) {
+      valid.push({
+        id: f.id.trim(),
+        issuer: f.issuer.trim(),
+        filingType: f.filingType.trim(),
+        filedDate: f.filedDate.trim(),
+        headline: f.headline.trim(),
+        sourceUrl: f.sourceUrl.trim(),
+        suggestedLayer: validLayer,
+        status: f.status === 'reviewed' ? 'reviewed' : 'new',
+      });
+    }
+  }
+  return valid;
+}
+
+function filingToSessionAlert(filing: PendingDealFiling): SessionAlertItem {
+  return {
+    id: `radar-${filing.id}`,
+    ruleId: 'filing_radar',
+    bondId: 'NEW_FILING',
+    bondIssuer: filing.issuer,
+    headline: filing.headline,
+    metricLabel: filing.filingType,
+    observedValue: filing.suggestedLayer,
+    severity: 'warning',
+    status: filing.status === 'reviewed' ? 'resolved' : 'open',
+    triggeredAt: filing.filedDate,
+    persisted: false,
+    isNewFilingRadar: true,
+    filingId: filing.id,
+    filingType: filing.filingType,
+    filedDate: filing.filedDate,
+    sourceUrl: filing.sourceUrl,
+    suggestedLayer: filing.suggestedLayer,
+  };
+}
 
 export type StressScenarioId =
   | 'base'
@@ -83,6 +188,12 @@ export interface SessionAlertItem {
   status: 'open' | 'acknowledged' | 'resolved';
   triggeredAt: string;
   persisted: boolean;
+  isNewFilingRadar?: boolean;
+  filingId?: string;
+  filingType?: string;
+  filedDate?: string;
+  sourceUrl?: string;
+  suggestedLayer?: CakeLayer;
 }
 
 interface UseLiveMarketFeedOptions {
@@ -474,6 +585,7 @@ export function useLiveMarketFeed({
   const [activeScenario, setActiveScenario] = useState<StressScenarioId>('base');
   const [isLive, setIsLive] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(() => new Date());
+  const [pendingDeals, setPendingDeals] = useState<PendingDealFiling[]>([]);
   const [sessionAlerts, setSessionAlerts] = useState<SessionAlertItem[]>(buildInitialSessionAlerts);
   const [latestToastAlert, setLatestToastAlert] = useState<SessionAlertItem | null>(null);
 
@@ -489,7 +601,7 @@ export function useLiveMarketFeed({
   const activeScenarioRef = useRef<StressScenarioId>(activeScenario);
   activeScenarioRef.current = activeScenario;
 
-  // Dynamically load bond tape & macro benchmarks from /data/bonds.json and /data/macro_benchmarks.json
+  // Dynamically load bond tape, macro benchmarks, and pending SEC/neocloud filings from /data/*.json
   // with instant fallback to hardcoded arrays if fetch fails.
   useEffect(() => {
     const controller = new AbortController();
@@ -497,11 +609,13 @@ export function useLiveMarketFeed({
     const basePrefix = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
     const bondsUrl = `${basePrefix}data/bonds.json`;
     const macroUrl = `${basePrefix}data/macro_benchmarks.json`;
+    const pendingDealsUrl = `${basePrefix}data/pending_deals.json`;
 
     async function hydrateFromPublicData() {
-      const [bondsRes, macroRes] = await Promise.allSettled([
+      const [bondsRes, macroRes, pendingRes] = await Promise.allSettled([
         fetch(bondsUrl, { cache: 'no-cache', signal: controller.signal }),
         fetch(macroUrl, { cache: 'no-cache', signal: controller.signal }),
+        fetch(pendingDealsUrl, { cache: 'no-cache', signal: controller.signal }),
       ]);
 
       let loadedBonds: BondStatic[] | null = null;
@@ -524,7 +638,40 @@ export function useLiveMarketFeed({
         }
       }
 
-      if (controller.signal.aborted || (!loadedBonds && !loadedMacro)) {
+      let loadedFilings: PendingDealFiling[] = [];
+      if (pendingRes.status === 'fulfilled' && pendingRes.value.ok) {
+        try {
+          const json: unknown = await pendingRes.value.json();
+          const reviewedIds = readReviewedFilingIds();
+          loadedFilings = parsePendingDealsJson(json).map((f) =>
+            reviewedIds.has(f.id) ? { ...f, status: 'reviewed' as const } : f
+          );
+        } catch {
+          loadedFilings = [];
+        }
+      }
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (loadedFilings.length > 0) {
+        setPendingDeals(loadedFilings);
+        const newFilingAlerts = loadedFilings
+          .filter((f) => f.status === 'new')
+          .map(filingToSessionAlert);
+
+        if (newFilingAlerts.length > 0) {
+          setSessionAlerts((prev) => {
+            const incomingIds = new Set(newFilingAlerts.map((a) => a.id));
+            const filtered = prev.filter((a) => !incomingIds.has(a.id));
+            return [...newFilingAlerts, ...filtered].slice(0, 40);
+          });
+          setLatestToastAlert((prev) => prev ?? newFilingAlerts[0]);
+        }
+      }
+
+      if (!loadedBonds && !loadedMacro) {
         return;
       }
 
@@ -866,13 +1013,30 @@ export function useLiveMarketFeed({
     [applyStressScenario]
   );
 
+  const markFilingReviewed = useCallback((filingId: string) => {
+    persistReviewedFilingId(filingId);
+    setPendingDeals((prev) =>
+      prev.map((f) => (f.id === filingId ? { ...f, status: 'reviewed' as const } : f))
+    );
+    const alertId = `radar-${filingId}`;
+    setSessionAlerts((prev) =>
+      prev.map((a) => (a.id === alertId ? { ...a, status: 'resolved' as const } : a))
+    );
+    setLatestToastAlert((prev) => (prev && prev.id === alertId ? null : prev));
+  }, []);
+
   const updateSessionAlertStatus = useCallback(
     (id: string, status: 'acknowledged' | 'resolved') => {
+      if (status === 'resolved' && id.startsWith('radar-')) {
+        const filingId = id.slice('radar-'.length);
+        markFilingReviewed(filingId);
+        return;
+      }
       setSessionAlerts((prev) =>
         prev.map((a) => (a.id === id && a.status !== 'resolved' ? { ...a, status } : a))
       );
     },
-    []
+    [markFilingReviewed]
   );
 
   const dismissToast = useCallback(() => {
@@ -946,6 +1110,8 @@ export function useLiveMarketFeed({
   return {
     bonds: bondsAligned,
     macroBenchmarks,
+    pendingDeals,
+    markFilingReviewed,
     baselineOasById,
     baselinePriceById,
     baselineUst10y: macroBenchmarks.ust10y,

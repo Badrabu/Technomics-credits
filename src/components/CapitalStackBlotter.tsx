@@ -412,8 +412,13 @@ export function CapitalStackBlotter({
                     className="hover:bg-[#162033] cursor-pointer transition-colors group"
                   >
                     <td className="py-2.5 px-4 sm:px-5 min-w-[230px]">
-                      <div className="font-medium text-slate-100 group-hover:text-cyan-300 transition-colors">
-                        {bond.issuer}
+                      <div className="font-medium text-slate-100 group-hover:text-cyan-300 transition-colors flex flex-wrap items-center gap-1.5">
+                        <span>{bond.issuer}</span>
+                        {bond.dealStatus === 'Pending Syndication' && (
+                          <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
+                            PENDING SYNDICATION
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5 flex flex-wrap items-center gap-1">
                         <span>{bond.ticker}</span>

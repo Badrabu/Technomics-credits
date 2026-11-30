@@ -1,10 +1,8 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   FileText,
-  Lock,
   Pencil,
   Plus,
-  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import {
@@ -193,61 +191,7 @@ export function ProprietaryInsightsView({
   };
 
   if (!isAuthenticated) {
-    return (
-      <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-6 space-y-5 text-slate-100">
-        <div className="flex items-start gap-3.5">
-          <div className="w-9 h-9 rounded-md bg-[#090D16] border border-[#1F2937] flex items-center justify-center shrink-0">
-            <Lock className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-slate-100">
-              Proprietary Desk Notes &amp; Recovery Vault
-            </h3>
-            <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-              Sign in with Google to access GPU collateral haircut models, indenture leakage
-              scorecards, desk research briefs, and private Firestore-persisted credit memos.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-4 border-t border-[#1F2937] text-xs">
-          <div className="space-y-1">
-            <div className="font-semibold text-slate-200">Collateral Haircut Matrix</div>
-            <p className="text-slate-400 leading-relaxed">
-              Base vs. stress 36-month GPU depreciation recovery across all {bonds.length} tracked
-              issues.
-            </p>
-          </div>
-          <div className="space-y-1">
-            <div className="font-semibold text-slate-200">Covenant Leakage Audit</div>
-            <p className="text-slate-400 leading-relaxed">
-              Take-or-pay coverage floors and unrestricted subsidiary priming exposure.
-            </p>
-          </div>
-          <div className="space-y-1">
-            <div className="font-semibold text-slate-200">Private Analyst Memos</div>
-            <p className="text-slate-400 leading-relaxed">
-              Per-analyst credit theses and target OAS tracked live against real-time spreads.
-            </p>
-          </div>
-        </div>
-
-        <div className="pt-1 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={authBusy}
-            onClick={() => void onSignIn()}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap"
-          >
-            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-            {authBusy ? 'Authenticating...' : 'Sign In with Google'}
-          </button>
-          <span className="text-[11px] text-slate-500">
-            Firebase Authentication · Per-analyst isolated storage
-          </span>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   return (

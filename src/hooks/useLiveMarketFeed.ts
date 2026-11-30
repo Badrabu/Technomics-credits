@@ -127,6 +127,8 @@ export type StressScenarioId =
   | 'capex_pause'
   | 'rates_100bps';
 
+export type ShockScope = 'market' | 'selected';
+
 export interface StressScenarioSpec {
   id: StressScenarioId;
   label: string;
@@ -201,6 +203,7 @@ export interface SessionAlertItem {
 export interface SelectedBondStressImpact {
   scenarioId: Exclude<StressScenarioId, 'base'>;
   scenarioTitle: string;
+  shockScope: ShockScope;
   bondId: string;
   ticker: string;
   issuer: string;
@@ -208,6 +211,9 @@ export interface SelectedBondStressImpact {
   shockedPrice: number;
   priceDeltaPts: number;
   priceDeltaPct: number;
+  estDollarLossM: number;
+  parBasisM: number;
+  issueSizeM: number;
   baseOas: number;
   shockedOas: number;
   oasDeltaBps: number;
@@ -418,7 +424,9 @@ function computeScenarioBonds(
   scenario: StressScenarioId,
   nextUst10y: number,
   nextSofr: number,
-  activeBenchOas: number
+  activeBenchOas: number,
+  scope: ShockScope = 'market',
+  targetBondId: string | null = null
 ): LiveBond[] {
   if (scenario === 'base') {
     return baselineBonds.map((b) => ({
@@ -428,6 +436,13 @@ function computeScenarioBonds(
   }
 
   return baselineBonds.map((base) => {
+    if (scope === 'selected' && targetBondId && base.id !== targetBondId) {
+      return {
+        ...base,
+        spreadVsBenchmark: base.oas - activeBenchOas,
+      };
+    }
+
     const h = unitHash(base.id);
     const halfSpread = getHalfBidAskSpread(base.ratingBucket);
 
@@ -638,6 +653,8 @@ export function useLiveMarketFeed({
   const [sofr, setSofr] = useState<number>(baselineSofrRef.current);
   const [bonds, setBonds] = useState<LiveBond[]>(() => cloneBonds(baselineBondsRef.current));
   const [activeScenario, setActiveScenario] = useState<StressScenarioId>('base');
+  const [shockScope, setShockScope] = useState<ShockScope>('market');
+  const [shockedTargetBondId, setShockedTargetBondId] = useState<string | null>(null);
   const [isLive, setIsLive] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(() => new Date());
   const [pendingDeals, setPendingDeals] = useState<PendingDealFiling[]>([]);
@@ -657,6 +674,10 @@ export function useLiveMarketFeed({
   selectedBondIdRef.current = selectedBondId ?? null;
   const activeScenarioRef = useRef<StressScenarioId>(activeScenario);
   activeScenarioRef.current = activeScenario;
+  const shockScopeRef = useRef<ShockScope>(shockScope);
+  shockScopeRef.current = shockScope;
+  const shockedTargetBondIdRef = useRef<string | null>(shockedTargetBondId);
+  shockedTargetBondIdRef.current = shockedTargetBondId;
 
   // Dynamically load bond tape, macro benchmarks, and pending SEC/neocloud filings from /data/*.json
   // with instant fallback to hardcoded arrays if fetch fails.
@@ -749,22 +770,42 @@ export function useLiveMarketFeed({
       baselineBondsRef.current = nextBaseBonds;
 
       const currentScenario = activeScenarioRef.current;
+      const currentScope = shockScopeRef.current;
+      const currentTargetId =
+        currentScope === 'selected'
+          ? shockedTargetBondIdRef.current ?? selectedBondIdRef.current
+          : null;
       const {
         benchmarks: scenarioBenchmarks,
         ust10y: scenarioUst,
         sofr: scenarioSofr,
-      } = computeScenarioBenchmarks(
-        nextBaseBenchmarks,
-        currentScenario,
-        resolvedMacro.ust10y,
-        resolvedMacro.sofr
-      );
+      } =
+        currentScope === 'selected' && currentTargetId
+          ? {
+              benchmarks: cloneBenchmarks(nextBaseBenchmarks),
+              ust10y:
+                currentScenario === 'rates_100bps'
+                  ? Number((resolvedMacro.ust10y + 1.0).toFixed(2))
+                  : resolvedMacro.ust10y,
+              sofr:
+                currentScenario === 'rates_100bps'
+                  ? Number((resolvedMacro.sofr + 1.0).toFixed(2))
+                  : resolvedMacro.sofr,
+            }
+          : computeScenarioBenchmarks(
+              nextBaseBenchmarks,
+              currentScenario,
+              resolvedMacro.ust10y,
+              resolvedMacro.sofr
+            );
       const scenarioBonds = computeScenarioBonds(
         nextBaseBonds,
         currentScenario,
         scenarioUst,
         scenarioSofr,
-        scenarioBenchmarks[activeBenchKey].oas
+        scenarioBenchmarks[activeBenchKey].oas,
+        currentScope,
+        currentTargetId
       );
 
       setMacroBenchmarks(resolvedMacro);
@@ -1007,49 +1048,104 @@ export function useLiveMarketFeed({
 
   // Apply one of the 3 Wall Street stress-test scenarios OR instant exact reset to Base
   const applyStressScenario = useCallback(
-    (scenario: StressScenarioId) => {
+    (
+      scenario: StressScenarioId,
+      options?: { scope?: ShockScope; targetBondId?: string | null; silent?: boolean }
+    ) => {
       setIsLive(false);
+
+      if (scenario === 'base') {
+        const baseBenchmarks = cloneBenchmarks(baselineBenchmarksRef.current);
+        const baseUst = baselineUst10yRef.current;
+        const baseSofr = baselineSofrRef.current;
+        const activeBenchOas = baseBenchmarks[selectedBenchmark].oas;
+        const nextBonds = computeScenarioBonds(
+          baselineBondsRef.current,
+          'base',
+          baseUst,
+          baseSofr,
+          activeBenchOas,
+          'market',
+          null
+        );
+
+        setActiveScenario('base');
+        setShockScope('market');
+        setShockedTargetBondId(null);
+        setUst10y(baseUst);
+        setSofr(baseSofr);
+        setBenchmarks(baseBenchmarks);
+        setBonds(nextBonds);
+        setLastUpdated(new Date());
+        setLatestToastAlert(null);
+        return;
+      }
+
+      const explicitTarget =
+        options?.targetBondId !== undefined ? options.targetBondId : selectedBondIdRef.current;
+      const requestedScope: ShockScope = options?.scope ?? (explicitTarget ? 'selected' : 'market');
+      const resolvedScope: ShockScope =
+        requestedScope === 'selected' && explicitTarget ? 'selected' : 'market';
+      const resolvedTargetId = resolvedScope === 'selected' ? explicitTarget : null;
 
       const {
         benchmarks: nextBenchmarks,
         ust10y: nextUst,
         sofr: nextSofr,
-      } = computeScenarioBenchmarks(
-        baselineBenchmarksRef.current,
-        scenario,
-        baselineUst10yRef.current,
-        baselineSofrRef.current
-      );
+      } =
+        resolvedScope === 'selected'
+          ? {
+              benchmarks: cloneBenchmarks(baselineBenchmarksRef.current),
+              ust10y:
+                scenario === 'rates_100bps'
+                  ? Number((baselineUst10yRef.current + 1.0).toFixed(2))
+                  : baselineUst10yRef.current,
+              sofr:
+                scenario === 'rates_100bps'
+                  ? Number((baselineSofrRef.current + 1.0).toFixed(2))
+                  : baselineSofrRef.current,
+            }
+          : computeScenarioBenchmarks(
+              baselineBenchmarksRef.current,
+              scenario,
+              baselineUst10yRef.current,
+              baselineSofrRef.current
+            );
+
       const activeBenchOas = nextBenchmarks[selectedBenchmark].oas;
       const nextBonds = computeScenarioBonds(
         baselineBondsRef.current,
         scenario,
         nextUst,
         nextSofr,
-        activeBenchOas
+        activeBenchOas,
+        resolvedScope,
+        resolvedTargetId
       );
 
       setActiveScenario(scenario);
+      setShockScope(resolvedScope);
+      setShockedTargetBondId(resolvedTargetId);
       setUst10y(nextUst);
       setSofr(nextSofr);
       setBenchmarks(nextBenchmarks);
       setBonds(nextBonds);
       setLastUpdated(new Date());
 
-      if (scenario === 'base') {
-        setLatestToastAlert(null);
+      if (options?.silent) {
         return;
       }
 
       const spec = STRESS_SCENARIO_MAP[scenario];
-      const currentSelectedId = selectedBondIdRef.current;
-      const selectedShockedBond = currentSelectedId
-        ? nextBonds.find((b) => b.id === currentSelectedId)
+      const targetedBond = resolvedTargetId
+        ? nextBonds.find((b) => b.id === resolvedTargetId)
+        : selectedBondIdRef.current
+        ? nextBonds.find((b) => b.id === selectedBondIdRef.current)
         : undefined;
       const worstByOas = [...nextBonds].sort((a, b) => b.oasChange1D - a.oasChange1D)[0];
       const worstByPrice = [...nextBonds].sort((a, b) => a.priceChange1D - b.priceChange1D)[0];
       const focalBond =
-        selectedShockedBond ?? (scenario === 'rates_100bps' ? worstByPrice : worstByOas);
+        targetedBond ?? (scenario === 'rates_100bps' ? worstByPrice : worstByOas);
       if (!focalBond) return;
 
       const nowStr = new Date().toLocaleTimeString('en-US', {
@@ -1058,14 +1154,17 @@ export function useLiveMarketFeed({
         second: '2-digit',
       });
 
-      const prefix = selectedShockedBond ? `Selected Issue · ${spec.bannerTitle}` : spec.bannerTitle;
+      const prefix =
+        resolvedScope === 'selected' && targetedBond
+          ? `Selected Bond Shock · ${spec.bannerTitle}`
+          : `Full Market Shock · ${spec.bannerTitle}`;
       const headline =
         scenario === 'rates_100bps'
           ? `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live, +${focalBond.oasChange1D} bps OAS)`
           : `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live, ${focalBond.priceChange1D.toFixed(2)} pts)`;
 
       const alertItem: SessionAlertItem = {
-        id: `stress-${Date.now()}-${scenario}`,
+        id: `stress-${Date.now()}-${scenario}-${resolvedScope}`,
         ruleId: 'system_auto',
         bondId: focalBond.id,
         bondIssuer: focalBond.issuer,
@@ -1085,13 +1184,51 @@ export function useLiveMarketFeed({
     [selectedBenchmark]
   );
 
+  // If user switches to a different bond while in targeted 'selected' shock mode, retarget automatically
+  useEffect(() => {
+    if (
+      activeScenarioRef.current !== 'base' &&
+      shockScopeRef.current === 'selected' &&
+      selectedBondId &&
+      selectedBondId !== shockedTargetBondIdRef.current
+    ) {
+      applyStressScenario(activeScenarioRef.current, {
+        scope: 'selected',
+        targetBondId: selectedBondId,
+        silent: true,
+      });
+    }
+  }, [selectedBondId, applyStressScenario]);
+
+  const changeShockScope = useCallback(
+    (nextScope: ShockScope) => {
+      if (activeScenarioRef.current === 'base') {
+        setShockScope(nextScope);
+        return;
+      }
+      const targetId =
+        nextScope === 'selected'
+          ? selectedBondIdRef.current ?? shockedTargetBondIdRef.current
+          : null;
+      applyStressScenario(activeScenarioRef.current, {
+        scope: nextScope,
+        targetBondId: targetId,
+      });
+    },
+    [applyStressScenario]
+  );
+
   const resetToBaseline = useCallback(() => {
     applyStressScenario('base');
   }, [applyStressScenario]);
 
   const simulateMarketShock = useCallback(
-    (_targetBondId?: string) => {
-      applyStressScenario('gpu_obsolescence');
+    (targetBondId?: string) => {
+      const effectiveTarget = targetBondId ?? selectedBondIdRef.current;
+      applyStressScenario('gpu_obsolescence', {
+        scope: effectiveTarget ? 'selected' : 'market',
+        targetBondId: effectiveTarget,
+      });
     },
     [applyStressScenario]
   );
@@ -1134,6 +1271,12 @@ export function useLiveMarketFeed({
       0
     );
     const totalParM = bondsAligned.reduce((sum, b) => sum + b.effectiveParM, 0);
+    const pendingBonds = bondsAligned.filter((b) => b.dealStatus === 'Pending Syndication');
+    const pendingParM = pendingBonds.reduce((sum, b) => sum + b.effectiveParM, 0);
+    const closedParM = totalParM - pendingParM;
+    const pendingFullParM = pendingBonds.reduce((sum, b) => sum + b.issueSizeM, 0);
+    const closedFullParM = fullParM - pendingFullParM;
+
     const weightedOas = Math.round(
       bondsAligned.reduce((sum, b) => sum + b.oas * b.effectiveParM, 0) / Math.max(1, totalParM)
     );
@@ -1179,6 +1322,11 @@ export function useLiveMarketFeed({
 
     return {
       totalParB: Number((totalParM / 1000).toFixed(2)),
+      closedParB: Number((closedParM / 1000).toFixed(2)),
+      pendingParB: Number((pendingParM / 1000).toFixed(2)),
+      closedFullParB: Number((closedFullParM / 1000).toFixed(2)),
+      pendingFullParB: Number((pendingFullParM / 1000).toFixed(2)),
+      pendingCount: pendingBonds.length,
       fullParB: Number((fullParM / 1000).toFixed(2)),
       aiCapexParB: Number((aiCapexParM / 1000).toFixed(2)),
       aiShareOfFullPct: Number(((aiCapexParM / Math.max(1, fullParM)) * 100).toFixed(1)),
@@ -1306,9 +1454,12 @@ export function useLiveMarketFeed({
         : 'Long-dated fixed-rate duration drives mark-to-market price drawdown while underlying collateral coverage stays intact.';
     }
 
+    const estDollarLossM = Number(((priceDeltaPts / 100) * shocked.effectiveParM).toFixed(1));
+
     return {
       scenarioId: activeScenario,
       scenarioTitle: STRESS_SCENARIO_MAP[activeScenario].bannerTitle,
+      shockScope,
       bondId: shocked.id,
       ticker: shocked.ticker,
       issuer: shocked.issuer,
@@ -1316,6 +1467,9 @@ export function useLiveMarketFeed({
       shockedPrice: shocked.price,
       priceDeltaPts,
       priceDeltaPct,
+      estDollarLossM,
+      parBasisM: shocked.effectiveParM,
+      issueSizeM: shocked.issueSizeM,
       baseOas: baseline.oas,
       shockedOas: shocked.oas,
       oasDeltaBps,
@@ -1331,7 +1485,7 @@ export function useLiveMarketFeed({
       marketAvgOasDeltaBps,
       marketAvgPriceDeltaPts,
     };
-  }, [activeScenario, selectedBondId, bondsAligned, baselineVersion]);
+  }, [activeScenario, shockScope, selectedBondId, bondsAligned, baselineVersion]);
 
   return {
     bonds: bondsAligned,
@@ -1342,6 +1496,9 @@ export function useLiveMarketFeed({
     baselinePriceById,
     baselineUst10y: macroBenchmarks.ust10y,
     activeScenario,
+    shockScope,
+    shockedTargetBondId,
+    changeShockScope,
     selectedBondStressImpact,
     applyStressScenario,
     resetToBaseline,

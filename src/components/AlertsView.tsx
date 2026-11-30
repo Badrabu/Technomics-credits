@@ -7,7 +7,6 @@ import {
   Copy,
   ExternalLink,
   Info,
-  Lock,
   Plus,
   Radar,
   Trash2,
@@ -437,7 +436,7 @@ export function AlertsView({
 
         <button
           type="button"
-          onClick={() => onSimulateShock(bondId === 'ALL_BONDS' ? 'spcx-gpu-mezz-9625-31' : bondId)}
+          onClick={() => onSimulateShock(bondId === 'ALL_BONDS' ? undefined : bondId)}
           className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-amber-200 bg-amber-950/60 border border-amber-700/70 hover:bg-amber-900/60 rounded-md transition-colors whitespace-nowrap shrink-0"
         >
           <Zap className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
@@ -562,9 +561,7 @@ export function AlertsView({
           <div>
             <h3 className="text-sm font-semibold text-slate-100">Triggered Shift Log</h3>
             <p className="text-[11px] text-slate-400">
-              {isAuthenticated
-                ? 'Live ticks and custom rule breaches sync to your account.'
-                : 'Live session detections. Sign in to save rules and history.'}
+              Live ticks and custom rule breaches persist locally in your browser workspace.
             </p>
           </div>
 
@@ -729,24 +726,7 @@ export function AlertsView({
           Monitor live spread, yield, or price boundaries continuously against incoming ticks.
         </p>
 
-        {!isAuthenticated ? (
-          <div className="mt-3 p-3.5 bg-[#090D16] border border-[#1F2937] rounded-md space-y-3">
-            <div className="flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden="true" />
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Sign in with Google to persist custom market-shift alert rules and audit history
-                across sessions.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onRequestSignIn}
-              className="px-3.5 py-2 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors"
-            >
-              Sign In to Configure Rules
-            </button>
-          </div>
-        ) : (
+        {!isAuthenticated ? null : (
           <form onSubmit={handleCreateRule} className="mt-3.5 space-y-3">
             <div>
               <label htmlFor="alert-bond" className="block text-xs font-medium text-slate-300 mb-1">

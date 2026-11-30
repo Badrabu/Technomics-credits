@@ -8,7 +8,17 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, BellPlus, ExternalLink, Lock, RotateCcw, Star, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  BellPlus,
+  ExternalLink,
+  Globe,
+  RotateCcw,
+  Star,
+  Target,
+  X,
+  Zap,
+} from 'lucide-react';
 import {
   buildBondHistoricalSeries,
   CAKE_LAYER_MAP,
@@ -20,6 +30,7 @@ import {
 import {
   STRESS_SCENARIOS,
   type SelectedBondStressImpact,
+  type ShockScope,
   type StressScenarioId,
 } from '../hooks/useLiveMarketFeed';
 import type { InsightNoteDoc } from '../contexts/AuthContext';
@@ -29,8 +40,14 @@ interface BondDetailDrawerProps {
   sofr: number;
   activeBenchmark: LiveBenchmark;
   activeScenario: StressScenarioId;
+  shockScope: ShockScope;
   stressImpact: SelectedBondStressImpact | null;
-  onApplyStressScenario: (scenario: StressScenarioId) => void;
+  onApplyStressScenario: (
+    scenario: StressScenarioId,
+    options?: { scope?: ShockScope; targetBondId?: string | null }
+  ) => void;
+  onChangeShockScope: (scope: ShockScope) => void;
+  onSimulateGpuShock: (bondId: string) => void;
   onResetStressScenario: () => void;
   isPinned: boolean;
   isAuthenticated: boolean;
@@ -69,8 +86,11 @@ export function BondDetailDrawer({
   sofr,
   activeBenchmark,
   activeScenario,
+  shockScope,
   stressImpact,
   onApplyStressScenario,
+  onChangeShockScope,
+  onSimulateGpuShock,
   onResetStressScenario,
   isPinned,
   isAuthenticated,
@@ -79,7 +99,6 @@ export function BondDetailDrawer({
   onToggleWatchlist,
   onCreateAlertForBond,
   onOpenInsightsForBond,
-  onRequestSignIn,
 }: BondDetailDrawerProps) {
   const [timeframe, setTimeframe] = useState<TimeframeKey>('6M');
   const [chartView, setChartView] = useState<'oas' | 'price'>('oas');
@@ -133,9 +152,14 @@ export function BondDetailDrawer({
             </div>
             <h2
               id="bond-drawer-title"
-              className="text-lg font-semibold text-slate-100 truncate mt-0.5"
+              className="text-lg font-semibold text-slate-100 mt-0.5 flex flex-wrap items-center gap-2"
             >
-              {bond.issuer}
+              <span className="truncate">{bond.issuer}</span>
+              {bond.dealStatus === 'Pending Syndication' && (
+                <span className="font-mono text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap shrink-0">
+                  PENDING SYNDICATION
+                </span>
+              )}
             </h2>
             <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5">
               <span>
@@ -172,10 +196,10 @@ export function BondDetailDrawer({
         </div>
 
         <div className="p-6 space-y-5">
-          {/* High-Contrast Selected Issue Stress Impact Card (when a shock scenario is active) */}
+          {/* High-Contrast Selected Bond Stress Tearsheet (when a shock scenario is active) */}
           {stressImpact && (
             <section
-              aria-label="Selected Issue Stress Impact"
+              aria-label="Selected Bond Stress Tearsheet"
               className={`rounded-lg border p-4 space-y-3 ${
                 stressImpact.scenarioId === 'gpu_obsolescence'
                   ? 'bg-[#210D12] border-[#EF4444]/80 shadow-[0_0_24px_-8px_rgba(239,68,68,0.55)]'
@@ -185,7 +209,7 @@ export function BondDetailDrawer({
               }`}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
                   <AlertTriangle
                     className={`w-4 h-4 shrink-0 ${
                       stressImpact.scenarioId === 'gpu_obsolescence'
@@ -197,28 +221,59 @@ export function BondDetailDrawer({
                     aria-hidden="true"
                   />
                   <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-white">
-                    Selected Issue Stress Impact
+                    Selected Bond Stress Tearsheet
                   </span>
-                  <span className="text-[11px] font-mono text-slate-300 truncate">
-                    · {stressImpact.scenarioTitle}
+                  <span
+                    className={`font-mono text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded border whitespace-nowrap ${
+                      shockScope === 'selected'
+                        ? 'bg-amber-950/90 text-amber-200 border-amber-500/70'
+                        : 'bg-red-950/90 text-red-200 border-red-500/70'
+                    }`}
+                  >
+                    {shockScope === 'selected' ? 'Selected Bond Only' : 'Full Market Shock'}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={onResetStressScenario}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono font-semibold text-slate-100 bg-slate-900/90 hover:bg-slate-800 border border-slate-600 rounded transition-colors shrink-0"
-                >
-                  <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
-                  Reset Base
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChangeShockScope(shockScope === 'selected' ? 'market' : 'selected')
+                    }
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono font-semibold text-amber-200 bg-amber-950/80 hover:bg-amber-900/80 border border-amber-600/70 rounded transition-colors whitespace-nowrap"
+                  >
+                    {shockScope === 'selected' ? (
+                      <>
+                        <Globe className="w-3 h-3" aria-hidden="true" />
+                        Expand to Full Market Shock
+                      </>
+                    ) : (
+                      <>
+                        <Target className="w-3 h-3" aria-hidden="true" />
+                        Target Selected Bond Only
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onResetStressScenario}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-mono font-semibold text-slate-100 bg-slate-900/90 hover:bg-slate-800 border border-slate-600 rounded transition-colors shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
+                    Reset Base
+                  </button>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="text-[11px] font-mono text-slate-300">
+                Scenario: <strong className="text-white">{stressImpact.scenarioTitle}</strong>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="bg-[#090D16]/90 border border-slate-700/80 rounded-md p-3">
                   <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                    Price Impact (Base → Shocked)
+                    Price (Base → Shock)
                   </div>
-                  <div className="mt-1 font-mono tabular-nums text-sm font-bold text-white flex items-baseline gap-1.5">
+                  <div className="mt-1 font-mono tabular-nums text-xs font-bold text-white flex items-baseline gap-1">
                     <span className="text-slate-400 font-normal">
                       {stressImpact.basePrice.toFixed(2)}
                     </span>
@@ -226,56 +281,86 @@ export function BondDetailDrawer({
                     <span>{stressImpact.shockedPrice.toFixed(2)}</span>
                   </div>
                   <div
-                    className={`mt-0.5 text-xs font-mono tabular-nums font-semibold ${
+                    className={`mt-0.5 text-[11px] font-mono tabular-nums font-semibold ${
                       stressImpact.priceDeltaPts < 0 ? 'text-red-400' : 'text-emerald-400'
                     }`}
                   >
                     {stressImpact.priceDeltaPts >= 0 ? '+' : ''}
-                    {stressImpact.priceDeltaPts.toFixed(2)} pts ({stressImpact.priceDeltaPct >= 0 ? '+' : ''}
+                    {stressImpact.priceDeltaPts.toFixed(2)} pts (
+                    {stressImpact.priceDeltaPct >= 0 ? '+' : ''}
                     {stressImpact.priceDeltaPct.toFixed(1)}%)
                   </div>
                 </div>
 
                 <div className="bg-[#090D16]/90 border border-slate-700/80 rounded-md p-3">
                   <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                    OAS Impact (Base → Shocked)
+                    OAS (Base → Shock)
                   </div>
-                  <div className="mt-1 font-mono tabular-nums text-sm font-bold text-white flex items-baseline gap-1.5">
+                  <div className="mt-1 font-mono tabular-nums text-xs font-bold text-white flex items-baseline gap-1">
                     <span className="text-slate-400 font-normal">{stressImpact.baseOas}</span>
                     <span className="text-slate-500">→</span>
-                    <span>{stressImpact.shockedOas} bps</span>
+                    <span>{stressImpact.shockedOas} bp</span>
                   </div>
-                  <div className="mt-0.5 text-xs font-mono tabular-nums font-semibold text-amber-300">
+                  <div className="mt-0.5 text-[11px] font-mono tabular-nums font-semibold text-amber-300">
                     {stressImpact.oasDeltaBps >= 0 ? '+' : ''}
-                    {stressImpact.oasDeltaBps} bps · YTW {stressImpact.shockedYtw.toFixed(2)}%
+                    {stressImpact.oasDeltaBps} bps
                   </div>
                 </div>
 
                 <div className="bg-[#090D16]/90 border border-slate-700/80 rounded-md p-3">
                   <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                    Collateral / Recovery Impact
+                    YTW (Base → Shock)
                   </div>
-                  <div className="mt-1 font-mono tabular-nums text-sm font-bold text-white flex items-baseline gap-1.5">
+                  <div className="mt-1 font-mono tabular-nums text-xs font-bold text-white flex items-baseline gap-1">
                     <span className="text-slate-400 font-normal">
-                      {stressImpact.baseRecoveryPct}%
+                      {stressImpact.baseYtw.toFixed(2)}%
                     </span>
                     <span className="text-slate-500">→</span>
-                    <span className="text-amber-300">{stressImpact.shockedRecoveryPct}%</span>
+                    <span>{stressImpact.shockedYtw.toFixed(2)}%</span>
                   </div>
-                  <div className="mt-0.5 text-xs font-mono tabular-nums text-slate-300">
-                    Coverage {stressImpact.effectiveCollateralCoveragePct}% (Base{' '}
-                    {stressImpact.baseTakeOrPayPct}%)
+                  <div className="mt-0.5 text-[11px] font-mono tabular-nums font-semibold text-amber-300">
+                    {stressImpact.ytwDeltaPct >= 0 ? '+' : ''}
+                    {stressImpact.ytwDeltaPct.toFixed(2)}%
+                  </div>
+                </div>
+
+                <div className="bg-[#090D16]/90 border border-slate-700/80 rounded-md p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                    Est. Dollar Loss ($M)
+                  </div>
+                  <div
+                    className={`mt-1 font-mono tabular-nums text-sm font-bold ${
+                      stressImpact.estDollarLossM < 0 ? 'text-red-400' : 'text-emerald-400'
+                    }`}
+                  >
+                    {stressImpact.estDollarLossM < 0 ? '-' : '+'}$
+                    {Math.abs(stressImpact.estDollarLossM).toLocaleString(undefined, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    })}
+                    M
+                  </div>
+                  <div className="mt-0.5 text-[10.5px] font-mono tabular-nums text-slate-400">
+                    on ${stressImpact.parBasisM.toLocaleString()}M par
                   </div>
                 </div>
               </div>
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px] leading-snug">
-                <p className="text-slate-200">{stressImpact.collateralCoverageNote}</p>
+                <p className="text-slate-200">
+                  <span className="font-mono text-amber-300 font-semibold">
+                    Rec {stressImpact.baseRecoveryPct}% → {stressImpact.shockedRecoveryPct}%:
+                  </span>{' '}
+                  {stressImpact.collateralCoverageNote}
+                </p>
                 <span className="font-mono tabular-nums text-slate-300 whitespace-nowrap shrink-0">
-                  Mkt Avg: {stressImpact.marketAvgOasDeltaBps >= 0 ? '+' : ''}
-                  {stressImpact.marketAvgOasDeltaBps} bps /{' '}
-                  {stressImpact.marketAvgPriceDeltaPts >= 0 ? '+' : ''}
-                  {stressImpact.marketAvgPriceDeltaPts.toFixed(2)} pts
+                  {shockScope === 'selected'
+                    ? 'Other bonds at Base'
+                    : `Mkt Avg: ${stressImpact.marketAvgOasDeltaBps >= 0 ? '+' : ''}${
+                        stressImpact.marketAvgOasDeltaBps
+                      } bp / ${stressImpact.marketAvgPriceDeltaPts >= 0 ? '+' : ''}${stressImpact.marketAvgPriceDeltaPts.toFixed(
+                        2
+                      )} pts`}
                 </span>
               </div>
             </section>
@@ -286,35 +371,37 @@ export function BondDetailDrawer({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={() => onSimulateGpuShock(bond.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-amber-100 bg-amber-950/80 border border-amber-600/80 hover:bg-amber-900/80 rounded-md transition-colors whitespace-nowrap"
+              >
+                <Zap className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                Simulate GPU Shock
+              </button>
+              <button
+                type="button"
                 onClick={() => onCreateAlertForBond(bond)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md transition-colors whitespace-nowrap"
               >
                 <BellPlus className="w-3.5 h-3.5" aria-hidden="true" />
                 Set Spread Alert
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (!isAuthenticated) {
-                    onRequestSignIn();
-                    return;
-                  }
-                  onToggleWatchlist(bond.id);
-                }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#111827] border border-[#1F2937] hover:border-slate-600 rounded-md transition-colors whitespace-nowrap"
+                onClick={() => onToggleWatchlist(bond.id)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-200 bg-[#111827] border border-[#1F2937] hover:border-slate-600 rounded-md transition-colors whitespace-nowrap"
               >
                 <Star
                   className={`w-3.5 h-3.5 ${isPinned ? 'fill-amber-400 text-amber-400' : ''}`}
                   aria-hidden="true"
                 />
-                {isPinned ? 'Pinned to Watchlist' : 'Pin to Watchlist'}
+                {isPinned ? 'Pinned' : 'Pin'}
               </button>
               {hasSafeSourceUrl && (
                 <a
                   href={bond.sourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-mono font-medium text-cyan-200 bg-[#0D1E2B] border border-cyan-500/50 hover:border-cyan-400 hover:text-white rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono font-medium text-cyan-200 bg-[#0D1E2B] border border-cyan-500/50 hover:border-cyan-400 hover:text-white rounded-md transition-colors whitespace-nowrap"
                 >
                   Primary Filing / Source
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -342,7 +429,12 @@ export function BondDetailDrawer({
                   <button
                     key={sc.id}
                     type="button"
-                    onClick={() => onApplyStressScenario(sc.id)}
+                    onClick={() =>
+                      onApplyStressScenario(sc.id, {
+                        scope: sc.id === 'base' ? 'market' : 'selected',
+                        targetBondId: sc.id === 'base' ? null : bond.id,
+                      })
+                    }
                     aria-pressed={active}
                     className={`px-2 py-1 text-[10.5px] font-mono rounded-xs transition-colors whitespace-nowrap ${
                       active ? activeCls : 'text-slate-400 hover:text-slate-100'
@@ -608,8 +700,8 @@ export function BondDetailDrawer({
                 >
                   <span>
                     {bond.aiSharePct === 100
-                      ? '100% Pure-Play AI Infrastructure (Filing Verified)'
-                      : 'Desk AI-Capex Attribution Estimate (Analyst Model)'}
+                      ? 'Desk Estimate — Pure-Play AI (100%)'
+                      : 'Desk Estimate — Corporate AI-Capex Share (50%–65%)'}
                   </span>
                   <span className="font-semibold tabular-nums">{bond.aiSharePct}% AI Share</span>
                 </dt>
@@ -639,7 +731,7 @@ export function BondDetailDrawer({
               </div>
               {hasSafeSourceUrl && (
                 <div className="col-span-2 pt-1 flex items-center justify-between gap-3">
-                  <dt className="text-slate-400">Verified Source Documentation</dt>
+                  <dt className="text-slate-400">Primary Source Documentation</dt>
                   <dd>
                     <a
                       href={bond.sourceUrl}
@@ -652,10 +744,15 @@ export function BondDetailDrawer({
                   </dd>
                 </div>
               )}
+              {bond.ticker === 'CRWV' && (
+                <div className="col-span-2 pt-1 border-t border-[#1F2937]/70 text-[11px] text-slate-400 italic">
+                  Note: Legacy CoreWeave loan rates reflect Q3 2026 Form 10-Q effective interest rates.
+                </div>
+              )}
             </dl>
           </div>
 
-          {/* Proprietary Desk Insights Preview / Auth Gate */}
+          {/* Proprietary Desk Insights */}
           <div className="pt-4 border-t border-[#1F2937] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-slate-100">
@@ -672,24 +769,7 @@ export function BondDetailDrawer({
               )}
             </div>
 
-            {!isAuthenticated ? (
-              <div className="border border-[#1F2937] rounded-lg p-4 bg-[#111827] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start gap-2.5">
-                  <Lock className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" aria-hidden="true" />
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Sign in to unlock proprietary GPU haircut recovery estimates, covenant leakage
-                    risk scores, and your private analyst memos for {bond.ticker}.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={onRequestSignIn}
-                  className="px-3.5 py-2 text-xs font-medium text-slate-950 bg-cyan-400 hover:bg-cyan-300 rounded-md whitespace-nowrap shrink-0"
-                >
-                  Sign In
-                </button>
-              </div>
-            ) : (
+            {!isAuthenticated ? null : (
               <div className="space-y-3">
                 <dl className="grid grid-cols-3 gap-3 bg-[#111827] border border-[#1F2937] rounded-lg p-3.5 text-xs">
                   <div>

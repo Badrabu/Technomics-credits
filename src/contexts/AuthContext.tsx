@@ -1,31 +1,5 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  type Timestamp,
-} from 'firebase/firestore';
-import {
-  auth,
-  BLUEPRINT_LIMITS,
-  db,
-  handleFirestoreError,
-  isFirebaseConfigured,
-  isValidBlueprintId,
-  OperationType,
-  sanitizeString,
-  signInWithGoogle,
-  signOutUser,
-} from '../lib/firebase';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { BLUEPRINT_LIMITS } from '../lib/firebase';
 
 export type DeskFocus =
   | 'All AI Credit'
@@ -37,22 +11,31 @@ export type DeskFocus =
 
 export type AlertMetric = 'oas_bps' | 'ytw_pct' | 'price_pts' | 'spread_delta_bps';
 export type AlertDirection = 'above' | 'below';
-export type AlertSeverity = 'critical' | 'warning' | 'info';
+export type AlertSeverity = 'info' | 'warning' | 'critical';
 export type AlertStatus = 'open' | 'acknowledged' | 'resolved';
 export type ConvictionStance = 'Overweight' | 'Market Weight' | 'Underweight' | 'Avoid';
 
-export interface UserProfileDoc {
+export interface LocalTimestamp {
+  toDate: () => Date;
+}
+
+export interface WorkspaceUser {
   uid: string;
   displayName: string;
   email: string;
+}
+
+export interface UserProfileDoc {
+  uid: string;
+  email: string;
+  displayName: string;
   deskFocus: DeskFocus;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  role: 'analyst';
 }
 
 export interface AlertRuleDoc {
   id: string;
-  ownerId: string;
+  ownerUid: string;
   bondId: string;
   bondLabel: string;
   metric: AlertMetric;
@@ -60,13 +43,12 @@ export interface AlertRuleDoc {
   threshold: number;
   severity: AlertSeverity;
   enabled: boolean;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: LocalTimestamp;
 }
 
 export interface AlertEventDoc {
   id: string;
-  ownerId: string;
+  ownerUid: string;
   ruleId: string;
   bondId: string;
   bondIssuer: string;
@@ -75,36 +57,92 @@ export interface AlertEventDoc {
   observedValue: number;
   severity: AlertSeverity;
   status: AlertStatus;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: LocalTimestamp;
 }
 
 export interface InsightNoteDoc {
   id: string;
-  ownerId: string;
+  ownerUid: string;
   bondId: string;
   bondIssuer: string;
   title: string;
   conviction: ConvictionStance;
   targetSpreadBps: number;
   thesis: string;
-  createdAt?: Timestamp;
-  updatedAt?: Timestamp;
+  createdAt?: LocalTimestamp;
+  updatedAt?: LocalTimestamp;
 }
 
-export interface WatchlistDoc {
-  id: string;
-  ownerId: string;
-  bondId: string;
-  addedAt?: Timestamp;
+interface StoredAlertRule extends Omit<AlertRuleDoc, 'createdAt'> {
+  createdAtIso: string;
+}
+
+interface StoredAlertEvent extends Omit<AlertEventDoc, 'createdAt'> {
+  createdAtIso: string;
+}
+
+interface StoredInsightNote extends Omit<InsightNoteDoc, 'createdAt' | 'updatedAt'> {
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+const STORAGE_KEYS = {
+  profile: 'technomics_profile_v1',
+  watchlist: 'technomics_watchlist_v1',
+  alertRules: 'technomics_alert_rules_v1',
+  alertEvents: 'technomics_alert_events_v1',
+  insightNotes: 'technomics_insight_notes_v1',
+} as const;
+
+const LOCAL_USER: WorkspaceUser = {
+  uid: 'local-desk-analyst',
+  displayName: 'Desk Analyst',
+  email: 'local@technomics.desk',
+};
+
+const DEFAULT_PROFILE: UserProfileDoc = {
+  uid: LOCAL_USER.uid,
+  email: LOCAL_USER.email,
+  displayName: LOCAL_USER.displayName,
+  deskFocus: 'All AI Credit',
+  role: 'analyst',
+};
+
+function makeTimestamp(iso: string): LocalTimestamp {
+  const date = new Date(iso);
+  return {
+    toDate: () => (Number.isNaN(date.getTime()) ? new Date() : date),
+  };
+}
+
+function readJsonStorage<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonStorage<T>(key: string, value: T): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
+function createId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 interface AuthContextValue {
-  user: User | null;
+  user: WorkspaceUser | null;
   profile: UserProfileDoc | null;
-  isFirebaseConfigured: boolean;
-  authReady: boolean;
+  authLoading: boolean;
   authBusy: boolean;
+  isFirebaseConfigured: boolean;
   authError: string | null;
   clearAuthError: () => void;
   signIn: () => Promise<void>;
@@ -114,7 +152,6 @@ interface AuthContextValue {
   alertEvents: AlertEventDoc[];
   insightNotes: InsightNoteDoc[];
   watchlistIds: Set<string>;
-  dataLoading: boolean;
   createAlertRule: (input: {
     bondId: string;
     bondLabel: string;
@@ -134,7 +171,7 @@ interface AuthContextValue {
     observedValue: number;
     severity: AlertSeverity;
   }) => Promise<void>;
-  updateAlertEventStatus: (eventId: string, nextStatus: 'acknowledged' | 'resolved') => Promise<void>;
+  updateAlertEventStatus: (eventId: string, status: AlertStatus) => Promise<void>;
   deleteAlertEvent: (eventId: string) => Promise<void>;
   createInsightNote: (input: {
     bondId: string;
@@ -159,223 +196,104 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function clampNumber(val: number, min: number, max: number): number {
-  if (!Number.isFinite(val)) return min;
-  return Math.max(min, Math.min(max, val));
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<UserProfileDoc | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [dataLoading, setDataLoading] = useState(false);
-
-  const [alertRules, setAlertRules] = useState<AlertRuleDoc[]>([]);
-  const [alertEvents, setAlertEvents] = useState<AlertEventDoc[]>([]);
-  const [insightNotes, setInsightNotes] = useState<InsightNoteDoc[]>([]);
-  const [watchlistDocs, setWatchlistDocs] = useState<WatchlistDoc[]>([]);
-
-  const watchlistIds = React.useMemo(
-    () => new Set(watchlistDocs.map((w) => w.bondId)),
-    [watchlistDocs]
+  const [profile, setProfile] = useState<UserProfileDoc>(() =>
+    readJsonStorage<UserProfileDoc>(STORAGE_KEYS.profile, DEFAULT_PROFILE)
+  );
+  const [storedRules, setStoredRules] = useState<StoredAlertRule[]>(() =>
+    readJsonStorage<StoredAlertRule[]>(STORAGE_KEYS.alertRules, [])
+  );
+  const [storedEvents, setStoredEvents] = useState<StoredAlertEvent[]>(() =>
+    readJsonStorage<StoredAlertEvent[]>(STORAGE_KEYS.alertEvents, [])
+  );
+  const [storedNotes, setStoredNotes] = useState<StoredInsightNote[]>(() =>
+    readJsonStorage<StoredInsightNote[]>(STORAGE_KEYS.insightNotes, [])
+  );
+  const [watchlistArray, setWatchlistArray] = useState<string[]>(() =>
+    readJsonStorage<string[]>(STORAGE_KEYS.watchlist, [])
   );
 
-  // Sync Firebase auth state and ensure private user profile exists
   useEffect(() => {
-    if (!isFirebaseConfigured || !auth || !db) {
-      setUser(null);
-      setProfile(null);
-      setAuthReady(true);
-      setDataLoading(false);
-      return;
-    }
+    writeJsonStorage(STORAGE_KEYS.profile, profile);
+  }, [profile]);
 
-    const activeDb = db;
-    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
-      setAuthReady(true);
-
-      if (!nextUser) {
-        setProfile(null);
-        setAlertRules([]);
-        setAlertEvents([]);
-        setInsightNotes([]);
-        setWatchlistDocs([]);
-        setDataLoading(false);
-        return;
-      }
-
-      const profilePath = `users/${nextUser.uid}`;
-      try {
-        const ref = doc(activeDb, 'users', nextUser.uid);
-        const snap = await getDoc(ref);
-        if (!snap.exists()) {
-          const safeName = sanitizeString(
-            nextUser.displayName || nextUser.email?.split('@')[0] || 'Credit Analyst',
-            BLUEPRINT_LIMITS.displayNameMaxLength
-          );
-          const safeEmail = sanitizeString(
-            nextUser.email || 'analyst@technomics.local',
-            BLUEPRINT_LIMITS.emailMaxLength
-          );
-          await setDoc(ref, {
-            uid: nextUser.uid,
-            displayName: safeName,
-            email: safeEmail,
-            deskFocus: 'All AI Credit' as DeskFocus,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          setProfile({
-            uid: nextUser.uid,
-            displayName: safeName,
-            email: safeEmail,
-            deskFocus: 'All AI Credit',
-          });
-        } else {
-          setProfile(snap.data() as UserProfileDoc);
-        }
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, profilePath);
-      }
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  // Attach Firestore real-time listeners strictly when authReady && user authenticated
   useEffect(() => {
-    if (!isFirebaseConfigured || !db || !authReady || !user) return;
-    const activeDb = db;
-    setDataLoading(true);
-    let loadedCount = 0;
-    const markLoaded = () => {
-      loadedCount += 1;
-      if (loadedCount >= 4) setDataLoading(false);
-    };
+    writeJsonStorage(STORAGE_KEYS.alertRules, storedRules);
+  }, [storedRules]);
 
-    const rulesQ = query(collection(activeDb, 'alertRules'), where('ownerId', '==', user.uid));
-    const unsubRules = onSnapshot(
-      rulesQ,
-      (snap) => {
-        const rows = snap.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<AlertRuleDoc, 'id'>) }))
-          .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
-        setAlertRules(rows);
-        markLoaded();
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'alertRules');
-      }
-    );
+  useEffect(() => {
+    writeJsonStorage(STORAGE_KEYS.alertEvents, storedEvents);
+  }, [storedEvents]);
 
-    const eventsQ = query(collection(activeDb, 'alertEvents'), where('ownerId', '==', user.uid));
-    const unsubEvents = onSnapshot(
-      eventsQ,
-      (snap) => {
-        const rows = snap.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<AlertEventDoc, 'id'>) }))
-          .sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
-        setAlertEvents(rows);
-        markLoaded();
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'alertEvents');
-      }
-    );
+  useEffect(() => {
+    writeJsonStorage(STORAGE_KEYS.insightNotes, storedNotes);
+  }, [storedNotes]);
 
-    const notesQ = query(collection(activeDb, 'insightNotes'), where('ownerId', '==', user.uid));
-    const unsubNotes = onSnapshot(
-      notesQ,
-      (snap) => {
-        const rows = snap.docs
-          .map((d) => ({ id: d.id, ...(d.data() as Omit<InsightNoteDoc, 'id'>) }))
-          .sort((a, b) => (b.updatedAt?.toMillis?.() ?? 0) - (a.updatedAt?.toMillis?.() ?? 0));
-        setInsightNotes(rows);
-        markLoaded();
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'insightNotes');
-      }
-    );
+  useEffect(() => {
+    writeJsonStorage(STORAGE_KEYS.watchlist, watchlistArray);
+  }, [watchlistArray]);
 
-    const watchQ = query(collection(activeDb, 'watchlist'), where('ownerId', '==', user.uid));
-    const unsubWatch = onSnapshot(
-      watchQ,
-      (snap) => {
-        const rows = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<WatchlistDoc, 'id'>) }));
-        setWatchlistDocs(rows);
-        markLoaded();
-      },
-      (error) => {
-        handleFirestoreError(error, OperationType.LIST, 'watchlist');
-      }
-    );
-
-    return () => {
-      unsubRules();
-      unsubEvents();
-      unsubNotes();
-      unsubWatch();
-    };
-  }, [authReady, user]);
-
-  const clearAuthError = useCallback(() => {
-    setAuthError(null);
-  }, []);
-
-  const signIn = useCallback(async () => {
-    if (!isFirebaseConfigured) {
-      setAuthError(
-        'Read-only guest mode is active. Configure VITE_FIREBASE_* environment variables to enable Google sign-in and cloud sync.'
-      );
-      return;
-    }
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to complete sign-in.';
-      if (!msg.includes('popup-closed-by-user')) {
-        setAuthError('Sign-in failed. Please allow popups and try again.');
-      }
-    } finally {
-      setAuthBusy(false);
-    }
-  }, []);
-
-  const signOut = useCallback(async () => {
-    if (!isFirebaseConfigured) return;
-    setAuthBusy(true);
-    setAuthError(null);
-    try {
-      await signOutUser();
-    } catch {
-      setAuthError('Unable to sign out right now.');
-    } finally {
-      setAuthBusy(false);
-    }
-  }, []);
-
-  const updateDeskFocus = useCallback(
-    async (focus: DeskFocus) => {
-      if (!isFirebaseConfigured || !db || !user) return;
-      const path = `users/${user.uid}`;
-      try {
-        await updateDoc(doc(db, 'users', user.uid), {
-          deskFocus: focus,
-          updatedAt: serverTimestamp(),
-        });
-        setProfile((prev) => (prev ? { ...prev, deskFocus: focus } : prev));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, path);
-      }
-    },
-    [user]
+  const alertRules = useMemo<AlertRuleDoc[]>(
+    () =>
+      storedRules.map((r) => ({
+        id: r.id,
+        ownerUid: r.ownerUid,
+        bondId: r.bondId,
+        bondLabel: r.bondLabel,
+        metric: r.metric,
+        direction: r.direction,
+        threshold: r.threshold,
+        severity: r.severity,
+        enabled: r.enabled,
+        createdAt: makeTimestamp(r.createdAtIso),
+      })),
+    [storedRules]
   );
+
+  const alertEvents = useMemo<AlertEventDoc[]>(
+    () =>
+      storedEvents.map((e) => ({
+        id: e.id,
+        ownerUid: e.ownerUid,
+        ruleId: e.ruleId,
+        bondId: e.bondId,
+        bondIssuer: e.bondIssuer,
+        headline: e.headline,
+        metricLabel: e.metricLabel,
+        observedValue: e.observedValue,
+        severity: e.severity,
+        status: e.status,
+        createdAt: makeTimestamp(e.createdAtIso),
+      })),
+    [storedEvents]
+  );
+
+  const insightNotes = useMemo<InsightNoteDoc[]>(
+    () =>
+      storedNotes.map((n) => ({
+        id: n.id,
+        ownerUid: n.ownerUid,
+        bondId: n.bondId,
+        bondIssuer: n.bondIssuer,
+        title: n.title,
+        conviction: n.conviction,
+        targetSpreadBps: n.targetSpreadBps,
+        thesis: n.thesis,
+        createdAt: makeTimestamp(n.createdAtIso),
+        updatedAt: makeTimestamp(n.updatedAtIso),
+      })),
+    [storedNotes]
+  );
+
+  const watchlistIds = useMemo(() => new Set(watchlistArray), [watchlistArray]);
+
+  const clearAuthError = useCallback(() => {}, []);
+  const signIn = useCallback(async () => {}, []);
+  const signOut = useCallback(async () => {}, []);
+
+  const updateDeskFocus = useCallback(async (focus: DeskFocus) => {
+    setProfile((prev) => ({ ...prev, deskFocus: focus }));
+  }, []);
 
   const createAlertRule = useCallback(
     async (input: {
@@ -386,64 +304,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       threshold: number;
       severity: AlertSeverity;
     }) => {
-      if (!isFirebaseConfigured || !db || !user) return;
-      const safeBondId = isValidBlueprintId(input.bondId, BLUEPRINT_LIMITS.bondIdMaxLength)
-        ? input.bondId
-        : 'ALL_BONDS';
-      const safeLabel = sanitizeString(input.bondLabel, BLUEPRINT_LIMITS.bondLabelMaxLength) || 'All AI Bonds';
-      const safeThreshold = clampNumber(
-        Number(input.threshold),
-        BLUEPRINT_LIMITS.thresholdMin,
-        BLUEPRINT_LIMITS.thresholdMax
-      );
-      try {
-        await addDoc(collection(db, 'alertRules'), {
-          ownerId: user.uid,
-          bondId: safeBondId,
-          bondLabel: safeLabel,
-          metric: input.metric,
-          direction: input.direction,
-          threshold: safeThreshold,
-          severity: input.severity,
-          enabled: true,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, 'alertRules');
-      }
+      const nextRule: StoredAlertRule = {
+        id: createId('rule'),
+        ownerUid: LOCAL_USER.uid,
+        bondId: input.bondId.slice(0, 64),
+        bondLabel: input.bondLabel.trim().slice(0, BLUEPRINT_LIMITS.labelMaxLength),
+        metric: input.metric,
+        direction: input.direction,
+        threshold: Number(input.threshold),
+        severity: input.severity,
+        enabled: true,
+        createdAtIso: new Date().toISOString(),
+      };
+      setStoredRules((prev) => [nextRule, ...prev].slice(0, 100));
     },
-    [user]
+    []
   );
 
-  const toggleAlertRule = useCallback(
-    async (ruleId: string, nextEnabled: boolean) => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(ruleId)) return;
-      const path = `alertRules/${ruleId}`;
-      try {
-        await updateDoc(doc(db, 'alertRules', ruleId), {
-          enabled: nextEnabled,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, path);
-      }
-    },
-    [user]
-  );
+  const toggleAlertRule = useCallback(async (ruleId: string, nextEnabled: boolean) => {
+    setStoredRules((prev) =>
+      prev.map((rule) => (rule.id === ruleId ? { ...rule, enabled: nextEnabled } : rule))
+    );
+  }, []);
 
-  const deleteAlertRule = useCallback(
-    async (ruleId: string) => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(ruleId)) return;
-      const path = `alertRules/${ruleId}`;
-      try {
-        await deleteDoc(doc(db, 'alertRules', ruleId));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, path);
-      }
-    },
-    [user]
-  );
+  const deleteAlertRule = useCallback(async (ruleId: string) => {
+    setStoredRules((prev) => prev.filter((rule) => rule.id !== ruleId));
+  }, []);
 
   const recordAlertEvent = useCallback(
     async (input: {
@@ -455,64 +341,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       observedValue: number;
       severity: AlertSeverity;
     }) => {
-      if (!isFirebaseConfigured || !db || !user) return;
-      const safeRuleId = isValidBlueprintId(input.ruleId) ? input.ruleId : 'system_auto';
-      const safeBondId = isValidBlueprintId(input.bondId, BLUEPRINT_LIMITS.bondIdMaxLength)
-        ? input.bondId
-        : 'ALL_BONDS';
-      try {
-        await addDoc(collection(db, 'alertEvents'), {
-          ownerId: user.uid,
-          ruleId: safeRuleId,
-          bondId: safeBondId,
-          bondIssuer: sanitizeString(input.bondIssuer, BLUEPRINT_LIMITS.bondIssuerMaxLength) || 'AI HY Universe',
-          headline: sanitizeString(input.headline, BLUEPRINT_LIMITS.headlineMaxLength) || 'Market shift detected',
-          metricLabel: sanitizeString(input.metricLabel, BLUEPRINT_LIMITS.metricLabelMaxLength) || 'OAS (bps)',
-          observedValue: clampNumber(
-            Number(input.observedValue),
-            BLUEPRINT_LIMITS.thresholdMin,
-            BLUEPRINT_LIMITS.thresholdMax
-          ),
-          severity: input.severity,
-          status: 'open' as AlertStatus,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, 'alertEvents');
-      }
+      const nextEvent: StoredAlertEvent = {
+        id: createId('evt'),
+        ownerUid: LOCAL_USER.uid,
+        ruleId: input.ruleId.slice(0, 64),
+        bondId: input.bondId.slice(0, 64),
+        bondIssuer: input.bondIssuer.slice(0, 120),
+        headline: input.headline.slice(0, 240),
+        metricLabel: input.metricLabel.slice(0, 64),
+        observedValue: Number(input.observedValue),
+        severity: input.severity,
+        status: 'open',
+        createdAtIso: new Date().toISOString(),
+      };
+      setStoredEvents((prev) => [nextEvent, ...prev].slice(0, 50));
     },
-    [user]
+    []
   );
 
-  const updateAlertEventStatus = useCallback(
-    async (eventId: string, nextStatus: 'acknowledged' | 'resolved') => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(eventId)) return;
-      const path = `alertEvents/${eventId}`;
-      try {
-        await updateDoc(doc(db, 'alertEvents', eventId), {
-          status: nextStatus,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, path);
-      }
-    },
-    [user]
-  );
+  const updateAlertEventStatus = useCallback(async (eventId: string, status: AlertStatus) => {
+    setStoredEvents((prev) =>
+      prev.map((ev) => (ev.id === eventId ? { ...ev, status } : ev))
+    );
+  }, []);
 
-  const deleteAlertEvent = useCallback(
-    async (eventId: string) => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(eventId)) return;
-      const path = `alertEvents/${eventId}`;
-      try {
-        await deleteDoc(doc(db, 'alertEvents', eventId));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, path);
-      }
-    },
-    [user]
-  );
+  const deleteAlertEvent = useCallback(async (eventId: string) => {
+    setStoredEvents((prev) => prev.filter((ev) => ev.id !== eventId));
+  }, []);
 
   const createInsightNote = useCallback(
     async (input: {
@@ -523,33 +378,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       targetSpreadBps: number;
       thesis: string;
     }) => {
-      if (!isFirebaseConfigured || !db || !user) return;
-      if (!isValidBlueprintId(input.bondId, BLUEPRINT_LIMITS.bondIdMaxLength)) return;
-      const safeTitle = sanitizeString(input.title, BLUEPRINT_LIMITS.titleMaxLength);
-      const safeThesis = sanitizeString(input.thesis, BLUEPRINT_LIMITS.thesisMaxLength);
-      if (!safeTitle || !safeThesis) return;
-
-      try {
-        await addDoc(collection(db, 'insightNotes'), {
-          ownerId: user.uid,
-          bondId: input.bondId,
-          bondIssuer: sanitizeString(input.bondIssuer, BLUEPRINT_LIMITS.bondIssuerMaxLength),
-          title: safeTitle,
-          conviction: input.conviction,
-          targetSpreadBps: clampNumber(
-            Math.round(Number(input.targetSpreadBps)),
-            BLUEPRINT_LIMITS.targetSpreadMin,
-            BLUEPRINT_LIMITS.targetSpreadMax
-          ),
-          thesis: safeThesis,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.CREATE, 'insightNotes');
-      }
+      const nowIso = new Date().toISOString();
+      const nextNote: StoredInsightNote = {
+        id: createId('note'),
+        ownerUid: LOCAL_USER.uid,
+        bondId: input.bondId.slice(0, 64),
+        bondIssuer: input.bondIssuer.trim().slice(0, BLUEPRINT_LIMITS.labelMaxLength),
+        title: input.title.trim().slice(0, BLUEPRINT_LIMITS.titleMaxLength),
+        conviction: input.conviction,
+        targetSpreadBps: Number(input.targetSpreadBps),
+        thesis: input.thesis.trim().slice(0, BLUEPRINT_LIMITS.thesisMaxLength),
+        createdAtIso: nowIso,
+        updatedAtIso: nowIso,
+      };
+      setStoredNotes((prev) => [nextNote, ...prev].slice(0, 200));
     },
-    [user]
+    []
   );
 
   const updateInsightNote = useCallback(
@@ -562,111 +406,92 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         thesis: string;
       }
     ) => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(noteId)) return;
-      const safeTitle = sanitizeString(input.title, BLUEPRINT_LIMITS.titleMaxLength);
-      const safeThesis = sanitizeString(input.thesis, BLUEPRINT_LIMITS.thesisMaxLength);
-      if (!safeTitle || !safeThesis) return;
-
-      const path = `insightNotes/${noteId}`;
-      try {
-        await updateDoc(doc(db, 'insightNotes', noteId), {
-          title: safeTitle,
-          conviction: input.conviction,
-          targetSpreadBps: clampNumber(
-            Math.round(Number(input.targetSpreadBps)),
-            BLUEPRINT_LIMITS.targetSpreadMin,
-            BLUEPRINT_LIMITS.targetSpreadMax
-          ),
-          thesis: safeThesis,
-          updatedAt: serverTimestamp(),
-        });
-      } catch (err) {
-        handleFirestoreError(err, OperationType.UPDATE, path);
-      }
+      const nowIso = new Date().toISOString();
+      setStoredNotes((prev) =>
+        prev.map((note) =>
+          note.id === noteId
+            ? {
+                ...note,
+                title: input.title.trim().slice(0, BLUEPRINT_LIMITS.titleMaxLength),
+                conviction: input.conviction,
+                targetSpreadBps: Number(input.targetSpreadBps),
+                thesis: input.thesis.trim().slice(0, BLUEPRINT_LIMITS.thesisMaxLength),
+                updatedAtIso: nowIso,
+              }
+            : note
+        )
+      );
     },
-    [user]
+    []
   );
 
-  const deleteInsightNote = useCallback(
-    async (noteId: string) => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(noteId)) return;
-      const path = `insightNotes/${noteId}`;
-      try {
-        await deleteDoc(doc(db, 'insightNotes', noteId));
-      } catch (err) {
-        handleFirestoreError(err, OperationType.DELETE, path);
-      }
-    },
-    [user]
+  const deleteInsightNote = useCallback(async (noteId: string) => {
+    setStoredNotes((prev) => prev.filter((note) => note.id !== noteId));
+  }, []);
+
+  const toggleWatchlist = useCallback(async (bondId: string) => {
+    setWatchlistArray((prev) =>
+      prev.includes(bondId) ? prev.filter((id) => id !== bondId) : [...prev, bondId]
+    );
+  }, []);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user: LOCAL_USER,
+      profile,
+      authLoading: false,
+      authBusy: false,
+      isFirebaseConfigured: false,
+      authError: null,
+      clearAuthError,
+      signIn,
+      signOut,
+      updateDeskFocus,
+      alertRules,
+      alertEvents,
+      insightNotes,
+      watchlistIds,
+      createAlertRule,
+      toggleAlertRule,
+      deleteAlertRule,
+      recordAlertEvent,
+      updateAlertEventStatus,
+      deleteAlertEvent,
+      createInsightNote,
+      updateInsightNote,
+      deleteInsightNote,
+      toggleWatchlist,
+    }),
+    [
+      profile,
+      clearAuthError,
+      signIn,
+      signOut,
+      updateDeskFocus,
+      alertRules,
+      alertEvents,
+      insightNotes,
+      watchlistIds,
+      createAlertRule,
+      toggleAlertRule,
+      deleteAlertRule,
+      recordAlertEvent,
+      updateAlertEventStatus,
+      deleteAlertEvent,
+      createInsightNote,
+      updateInsightNote,
+      deleteInsightNote,
+      toggleWatchlist,
+    ]
   );
 
-  const toggleWatchlist = useCallback(
-    async (bondId: string) => {
-      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(bondId, BLUEPRINT_LIMITS.bondIdMaxLength)) return;
-      const docId = `${user.uid}_${bondId}`;
-      if (!isValidBlueprintId(docId)) return;
-      const path = `watchlist/${docId}`;
-      const existing = watchlistDocs.find((w) => w.bondId === bondId);
-      try {
-        if (existing) {
-          await deleteDoc(doc(db, 'watchlist', existing.id));
-        } else {
-          await setDoc(doc(db, 'watchlist', docId), {
-            ownerId: user.uid,
-            bondId,
-            addedAt: serverTimestamp(),
-          });
-        }
-      } catch (err) {
-        handleFirestoreError(
-          err,
-          existing ? OperationType.DELETE : OperationType.CREATE,
-          path
-        );
-      }
-    },
-    [user, watchlistDocs]
-  );
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        profile,
-        isFirebaseConfigured,
-        authReady,
-        authBusy,
-        authError,
-        clearAuthError,
-        signIn,
-        signOut,
-        updateDeskFocus,
-        alertRules,
-        alertEvents,
-        insightNotes,
-        watchlistIds,
-        dataLoading,
-        createAlertRule,
-        toggleAlertRule,
-        deleteAlertRule,
-        recordAlertEvent,
-        updateAlertEventStatus,
-        deleteAlertEvent,
-        createInsightNote,
-        updateInsightNote,
-        deleteInsightNote,
-        toggleWatchlist,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth must be used inside AuthProvider');
+    throw new Error('useAuth must be used inside an AuthProvider');
   }
   return ctx;
 }

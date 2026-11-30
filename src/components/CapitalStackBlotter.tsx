@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, RotateCcw, Search, Star } from 'lucide-react';
 import {
   CAKE_LAYER_MAP,
+  formatAiShareBadgeLabel,
   formatBondCoupon,
+  isBondStale,
   type CakeLayer,
   type LiveBond,
   type ParViewMode,
@@ -398,6 +400,7 @@ export function CapitalStackBlotter({
                 const pinned = watchlistIds.has(bond.id);
                 const layerMeta = CAKE_LAYER_MAP[bond.cakeLayer];
                 const yearsToMat = Math.max(1, bond.maturityYear - 2026);
+                const bondStale = isBondStale(bond);
                 const oasColor =
                   bond.oasChange1D > 0
                     ? 'text-red-400'
@@ -417,6 +420,11 @@ export function CapitalStackBlotter({
                         {bond.dealStatus === 'Pending Syndication' && (
                           <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
                             PENDING SYNDICATION
+                          </span>
+                        )}
+                        {bondStale && (
+                          <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
+                            STALE (&gt;90d)
                           </span>
                         )}
                       </div>
@@ -447,6 +455,12 @@ export function CapitalStackBlotter({
                         <span>
                           {bond.oid ? `OID ${bond.oid}` : `Px ${bond.price.toFixed(2)}`}
                         </span>
+                        {bond.lastVerified && (
+                          <>
+                            <span className="text-slate-600">·</span>
+                            <span className="text-slate-500">Verified {bond.lastVerified}</span>
+                          </>
+                        )}
                         {bond.instrumentType && (
                           <>
                             <span className="text-slate-600">·</span>
@@ -472,7 +486,10 @@ export function CapitalStackBlotter({
                       {bond.recourseLabel}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                    <td
+                      className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap"
+                      title={formatAiShareBadgeLabel(bond.aiSharePct)}
+                    >
                       <div
                         className={
                           parViewMode === 'ai_capex'

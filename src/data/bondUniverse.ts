@@ -278,6 +278,9 @@ export interface BondStatic {
   structureBucket: TerminalStructureBucket;
   recourseLabel: string;
   debtToAssetPct: number;
+  lastVerified?: string;
+  asOf?: string;
+  cik?: string | null;
 }
 
 export function formatBondCoupon(bond: Pick<BondStatic, 'coupon' | 'couponDisplay'>): string {
@@ -285,6 +288,36 @@ export function formatBondCoupon(bond: Pick<BondStatic, 'coupon' | 'couponDispla
     return bond.couponDisplay;
   }
   return `${bond.coupon.toFixed(3).replace(/0$/, '')}%`;
+}
+
+export function formatAiShareBadgeLabel(aiSharePct: number): string {
+  if (aiSharePct === 100) {
+    return 'Desk Estimate — 100% Pure-Play AI';
+  }
+  return `Desk Estimate — ${aiSharePct}% AI Capex Share`;
+}
+
+export function isBondStale(
+  bond: Pick<BondStatic, 'lastVerified' | 'dealStatus'>,
+  referenceDate: Date = new Date()
+): boolean {
+  if ((bond.dealStatus ?? 'Closed') !== 'Closed') return false;
+  if (!bond.lastVerified || !bond.lastVerified.trim()) return false;
+  const parsed = Date.parse(`${bond.lastVerified.trim()}T00:00:00Z`);
+  if (Number.isNaN(parsed)) return false;
+  const ageDays = (referenceDate.getTime() - parsed) / 86400000;
+  return ageDays > 90;
+}
+
+export function formatShortAsOfDate(isoDate?: string): string {
+  if (!isoDate || !isoDate.trim()) return 'Nov 27';
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate.trim();
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthIdx = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  if (monthIdx < 0 || monthIdx > 11 || Number.isNaN(day)) return isoDate.trim();
+  return `${months[monthIdx]} ${day}`;
 }
 
 export interface LiveBond extends BondStatic {
@@ -397,7 +430,9 @@ export interface FedMacroFigures {
 export interface MacroBenchmarksPayload {
   lastDataSync: string;
   ust10y: number;
+  ust10y_as_of?: string;
   sofr: number;
+  sofr_as_of?: string;
   benchmarks: BenchmarkSpec[];
   fedMacro: FedMacroFigures;
 }
@@ -405,7 +440,9 @@ export interface MacroBenchmarksPayload {
 export const DEFAULT_MACRO_BENCHMARKS: MacroBenchmarksPayload = {
   lastDataSync: 'Nov 30, 2026',
   ust10y: UST_10Y_BASE,
+  ust10y_as_of: '2026-11-27',
   sofr: SOFR_BASE,
+  sofr_as_of: '2026-11-27',
   benchmarks: BENCHMARKS,
   fedMacro: {
     reportDate: 'Nov 13, 2026',
@@ -708,6 +745,18 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
           : undefined;
       const dealStatus: DealStatus =
         b.dealStatus === 'Pending Syndication' ? 'Pending Syndication' : 'Closed';
+      const lastVerified =
+        typeof b.lastVerified === 'string' && b.lastVerified.trim().length > 0
+          ? b.lastVerified.trim()
+          : undefined;
+      const asOf =
+        typeof b.asOf === 'string' && b.asOf.trim().length > 0 ? b.asOf.trim() : undefined;
+      const cik =
+        b.cik === null
+          ? null
+          : typeof b.cik === 'string' && b.cik.trim().length > 0
+          ? b.cik.trim()
+          : undefined;
       const { sourceUrl, aiShareRationale } = resolveSourceAndRationale(
         b.ticker,
         aiSharePct,
@@ -716,6 +765,7 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         b.aiShareRationale
       );
       valid.push({
+        ...(item as Record<string, unknown>),
         ...(b as BondStatic),
         structureType: normalizedType,
         structureBucket: normalizedBucket,
@@ -728,6 +778,9 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         ...(instrumentType !== undefined ? { instrumentType } : {}),
         ...(maturityLabel !== undefined ? { maturityLabel } : {}),
         ...(oidAmortizationPct !== undefined ? { oidAmortizationPct } : {}),
+        ...(lastVerified !== undefined ? { lastVerified } : {}),
+        ...(asOf !== undefined ? { asOf } : {}),
+        ...(cik !== undefined ? { cik } : {}),
       });
     }
   }
@@ -736,6 +789,7 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
 
 export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload | null {
   if (!raw || typeof raw !== 'object') return null;
+  const rawRecord = raw as Record<string, unknown>;
   const data = raw as Partial<MacroBenchmarksPayload>;
   const ust10y =
     typeof data.ust10y === 'number' && Number.isFinite(data.ust10y)
@@ -745,6 +799,14 @@ export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload |
     typeof data.sofr === 'number' && Number.isFinite(data.sofr)
       ? data.sofr
       : DEFAULT_MACRO_BENCHMARKS.sofr;
+  const ust10y_as_of =
+    typeof data.ust10y_as_of === 'string' && data.ust10y_as_of.trim().length > 0
+      ? data.ust10y_as_of.trim()
+      : DEFAULT_MACRO_BENCHMARKS.ust10y_as_of;
+  const sofr_as_of =
+    typeof data.sofr_as_of === 'string' && data.sofr_as_of.trim().length > 0
+      ? data.sofr_as_of.trim()
+      : DEFAULT_MACRO_BENCHMARKS.sofr_as_of;
   const lastDataSync =
     typeof data.lastDataSync === 'string' && data.lastDataSync.trim().length > 0
       ? data.lastDataSync.trim()
@@ -768,6 +830,9 @@ export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload |
       ? (data.fedMacro as Partial<FedMacroFigures>)
       : {};
   const fedMacro: FedMacroFigures = {
+    ...(data.fedMacro && typeof data.fedMacro === 'object'
+      ? (data.fedMacro as unknown as Record<string, unknown>)
+      : {}),
     reportDate:
       typeof incomingFed.reportDate === 'string' && incomingFed.reportDate.trim()
         ? incomingFed.reportDate.trim()
@@ -804,9 +869,12 @@ export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload |
   };
 
   return {
+    ...rawRecord,
     lastDataSync,
     ust10y,
+    ...(ust10y_as_of !== undefined ? { ust10y_as_of } : {}),
     sofr,
+    ...(sofr_as_of !== undefined ? { sofr_as_of } : {}),
     benchmarks: mergedBenchmarks,
     fedMacro,
   };
@@ -1040,7 +1108,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     projectSummary:
       '$4,300M 6-year standalone GPU-backed syndicated loan (CoreWeave Financing DDTL IV-V, LLC) currently Pending Syndication (launched Nov 30, 2026 at floating SOFR + 3.25%, 98.50–99.00 OID, ~7.92% YTW, Expected IG), backstopped by Nvidia GPUs deployed under Meta’s Dalton, GA data-center contract and shown pro-forma atop CoreWeave’s $47,505M Q3 2026 Form 10-Q reported debt ($51,805M pro-forma).',
     volatility: 0.85,
-    sourceUrl: 'https://investors.coreweave.com/news',
+    sourceUrl: 'https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus',
     aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
   },
   {
@@ -3700,8 +3768,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     ticker: 'GOOGL',
     issuer: 'Alphabet Inc Floating Rate Notes due 2029 (Aug 2026 424B2)',
     cusip: '02079KBU8',
-    coupon: 4.53,
-    couponDisplay: 'Compounded SOFR + 55 bps (est.)',
+    coupon: 4.58,
+    couponDisplay: 'Compounded SOFR + 60 bps',
     isFloatingRate: true,
     pricingDate: '2026-08-06',
     maturityYear: 2029,
@@ -3714,8 +3782,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     seniority: 'Senior Unsecured',
     issueSizeM: 500,
     basePrice: 100.0,
-    baseYtw: 4.53,
-    baseOas: 55,
+    baseYtw: 4.58,
+    baseOas: 60,
     duration: 0.25,
     netLeverage: 0.3,
     interestCoverage: 64.0,
@@ -3729,7 +3797,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 98,
     haircutRecoveryStressPct: 95,
     projectSummary:
-      '$500M 3-year floating-rate tranche (Compounded SOFR + 55 bps est. due Aug 10, 2029; Aa2 / AA+) from Alphabet’s Aug 6, 2026 $25.0B USD offering. Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches).',
+      '$500M 3-year floating-rate tranche (Compounded SOFR + 60 bps due Aug 10, 2029; Aa2 / AA+) from Alphabet’s Aug 6, 2026 $25.0B USD offering. Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches).',
     volatility: 0.15,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1652044/000119312526340264/d32286d424b2.htm',
   },
@@ -5882,6 +5950,7 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
 export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) => {
   const creditTier: CreditTier = bond.ratingBucket === 'IG' ? 'IG' : 'HY';
   const dealStatus: DealStatus = bond.dealStatus ?? 'Closed';
+  const lastVerified = bond.lastVerified ?? '2026-11-30';
   const enrichment = CAKE_ENRICHMENT_MAP[bond.id];
   if (enrichment) {
     const { sourceUrl, aiShareRationale } = resolveSourceAndRationale(
@@ -5896,6 +5965,7 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
       ...enrichment,
       creditTier,
       dealStatus,
+      lastVerified,
       sourceUrl,
       aiShareRationale,
     };
@@ -5913,6 +5983,7 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
     ...bond,
     creditTier,
     dealStatus,
+    lastVerified,
     cakeLayer: 3,
     structureBucket: fallbackBucket,
     recourseLabel:

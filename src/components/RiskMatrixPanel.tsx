@@ -247,7 +247,7 @@ export function RiskMatrixPanel({
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
             {parViewMode === 'ai_capex'
-              ? 'Weighted by Direct AI-Capex Share (100% SPVs/Neoclouds, 50–65% Big Tech).'
+              ? 'Weighted by per-issue Direct AI-Capex Share desk estimates.'
               : 'On-balance-sheet corporate recourse vs. off-balance-sheet SPVs & GPU-collateralized debt.'}{' '}
             Click a bucket to filter.
           </p>

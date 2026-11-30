@@ -37,6 +37,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.spacex.com/updates",
     "aiShareRationale": "100% dedicated terrestrial Nvidia AI GPU cluster equipment trust"
   },
@@ -78,6 +79,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.spacex.com/updates",
     "aiShareRationale": "100% dedicated terrestrial Nvidia AI GPU cluster equipment trust"
   },
@@ -119,6 +121,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://x.ai/news",
     "aiShareRationale": "100% dedicated Memphis Colossus AI training supercluster & GPU SPV financing"
   },
@@ -160,6 +163,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://x.ai/news",
     "aiShareRationale": "100% dedicated Memphis Colossus AI training supercluster & GPU SPV financing"
   },
@@ -201,6 +205,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.fluidstack.io/news",
     "aiShareRationale": "100% dedicated Blackwell GPU-as-a-service cluster ABS financing"
   },
@@ -241,14 +246,15 @@
     "haircutRecoveryStressPct": 64,
     "projectSummary": "$4,300M 6-year standalone GPU-backed syndicated loan (CoreWeave Financing DDTL IV-V, LLC) currently Pending Syndication (launched Nov 30, 2026 at floating SOFR + 3.25%, 98.50–99.00 OID, ~7.92% YTW, Expected IG), backstopped by Nvidia GPUs deployed under Meta’s Dalton, GA data-center contract and shown pro-forma atop CoreWeave’s $47,505M Q3 2026 Form 10-Q reported debt ($51,805M pro-forma).",
     "volatility": 0.85,
-    "sourceUrl": "https://investors.coreweave.com/news",
+    "sourceUrl": "https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus",
     "aiShareRationale": "100% dedicated AI GPU cloud infrastructure buildout",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL IV-V GPU Loan · Meta Dalton GA (OID 98.50–99.00)",
     "debtToAssetPct": 76,
     "aiSharePct": 100,
-    "creditTier": "IG"
+    "creditTier": "IG",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-40-flt-32",
@@ -293,7 +299,8 @@
     "debtToAssetPct": 78,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-40-fix-32",
@@ -338,7 +345,8 @@
     "debtToAssetPct": 78,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-50-31",
@@ -382,7 +390,8 @@
     "debtToAssetPct": 80,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-55-31",
@@ -426,7 +435,8 @@
     "debtToAssetPct": 81,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-10-28",
@@ -469,7 +479,8 @@
     "debtToAssetPct": 83,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-20-30",
@@ -512,7 +523,8 @@
     "debtToAssetPct": 82,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-21-31",
@@ -555,7 +567,8 @@
     "debtToAssetPct": 81,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-30-30",
@@ -598,7 +611,8 @@
     "debtToAssetPct": 81,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-sn-925-30",
@@ -640,7 +654,8 @@
     "debtToAssetPct": 68,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-sn-900-31",
@@ -682,7 +697,8 @@
     "debtToAssetPct": 68,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-sn-975-31",
@@ -724,7 +740,8 @@
     "debtToAssetPct": 68,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-sn-9625-32",
@@ -766,7 +783,8 @@
     "debtToAssetPct": 68,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-sn-eur-32",
@@ -809,7 +827,8 @@
     "debtToAssetPct": 68,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-conv-175-31",
@@ -852,7 +871,8 @@
     "debtToAssetPct": 65,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-conv-175-32",
@@ -895,7 +915,8 @@
     "debtToAssetPct": 65,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-conv-2875-33",
@@ -938,7 +959,8 @@
     "debtToAssetPct": 66,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-rcf-29",
@@ -983,7 +1005,8 @@
     "debtToAssetPct": 72,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-oem-equip-rec-30",
@@ -1028,7 +1051,8 @@
     "debtToAssetPct": 80,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-oem-equip-nr-28",
@@ -1073,7 +1097,8 @@
     "debtToAssetPct": 77,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "crwv-magnetar-29",
@@ -1116,7 +1141,8 @@
     "debtToAssetPct": 67,
     "aiSharePct": 100,
     "creditTier": "HY",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "hut-cloud-10375-30",
@@ -1156,6 +1182,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/hut-20260930.htm",
     "aiShareRationale": "100% dedicated AI HPC data-center & GPU-hosting infrastructure buildout"
   },
@@ -1197,6 +1224,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://lambdalabs.com/blog",
     "aiShareRationale": "100% dedicated AI cloud GPU cluster procurement & deployment"
   },
@@ -1238,6 +1266,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.crusoe.ai/resources/newsroom",
     "aiShareRationale": "100% dedicated AI compute factory & Abilene clean-power data-center buildout"
   },
@@ -1279,6 +1308,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126238/nbis-20261112x6k.htm",
     "aiShareRationale": "100% dedicated European & US neocloud GPU cluster capacity buildout"
   },
@@ -1321,6 +1351,7 @@
     "aiSharePct": 100,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://ir.blackrock.com/news-and-events/press-releases",
     "aiShareRationale": "100% ring-fenced single-purpose Meta El Paso AI data-center campus JV SPV"
   },
@@ -1362,6 +1393,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://openai.com/index/announcing-the-stargate-project/",
     "aiShareRationale": "100% ring-fenced Stargate Abilene 1.2GW AI supercluster campus SPV"
   },
@@ -1403,6 +1435,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.oracle.com/news/",
     "aiShareRationale": "100% ring-fenced New Mexico gigawatt AI campus & behind-the-meter power SPV"
   },
@@ -1444,6 +1477,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.vantage-dc.com/news/",
     "aiShareRationale": "100% ring-fenced 430MW hyperscaler AI data-center campus SPV"
   },
@@ -1485,6 +1519,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.vantage-dc.com/news/",
     "aiShareRationale": "100% ring-fenced AI data-center escrow campus leased to AA- hyperscaler"
   },
@@ -1526,6 +1561,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000030/core-20260930.htm",
     "aiShareRationale": "100% dedicated AI HPC hosting campus conversions under 12-year contracts"
   },
@@ -1567,6 +1603,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/apld-20260831.htm",
     "aiShareRationale": "100% ring-fenced Ellendale 400MW AI data-center campus SPV"
   },
@@ -1608,6 +1645,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm",
     "aiShareRationale": "100% dedicated ERCOT high-density AI compute & substation infrastructure"
   },
@@ -1649,6 +1687,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/wulf-20260930.htm",
     "aiShareRationale": "100% dedicated zero-carbon liquid-cooled AI hosting campus buildout"
   },
@@ -1690,6 +1729,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm",
     "aiShareRationale": "100% dedicated West Texas 1.4GW AI data-center shell & GPU hosting buildout"
   },
@@ -1731,6 +1771,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1622536/000162253626000086/tln-20260930.htm",
     "aiShareRationale": "100% co-located Susquehanna nuclear PPA SPV dedicated to hyperscale AI campus load"
   },
@@ -1772,6 +1813,7 @@
     "aiSharePct": 80,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1674101/000162828026067893/vrt-20260930.htm",
     "aiShareRationale": "80% attributed to direct-to-chip liquid cooling & AI power switchgear backlog; remainder general data-center"
   },
@@ -1813,6 +1855,7 @@
     "aiSharePct": 70,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1692819/000169281926000025/vistra-20260930.htm",
     "aiShareRationale": "70% attributed to incremental AI data-center grid peaker & nuclear baseload contracting; remainder retail/grid"
   },
@@ -1854,6 +1897,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.helionenergy.com/news/",
     "aiShareRationale": "100% ring-fenced AI campus high-voltage substation & grid-interconnection SPV"
   },
@@ -1895,6 +1939,7 @@
     "aiSharePct": 85,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/18926/000001892626000073/lumn-20260930.htm",
     "aiShareRationale": "85% attributed to hyperscaler AI Private Connectivity Fabric (PCF) dark-fiber routes; remainder enterprise telecom"
   },
@@ -1936,6 +1981,7 @@
     "aiSharePct": 80,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.zayo.com/newsroom/",
     "aiShareRationale": "80% attributed to low-latency metro AI cluster dark-fiber interconnect routes; remainder carrier wholesale"
   },
@@ -1977,6 +2023,7 @@
     "aiSharePct": 90,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000027/smci-20260930.htm",
     "aiShareRationale": "90% attributed to liquid-cooled Nvidia GPU AI server rack assembly & working capital"
   },
@@ -2018,6 +2065,7 @@
     "aiSharePct": 75,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm",
     "aiShareRationale": "75% attributed to 800G/1.6T AI optical transceivers & datacenter laser fabs; remainder industrial lasers"
   },
@@ -2059,6 +2107,7 @@
     "aiSharePct": 75,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026069615/lite-20260926.htm",
     "aiShareRationale": "75% attributed to hyperscale AI optical backhaul & EML laser capacity; remainder telecom"
   },
@@ -2100,6 +2149,7 @@
     "aiSharePct": 65,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/895419/000089541926000081/wolf-20260927.htm",
     "aiShareRationale": "65% attributed to silicon-carbide high-voltage AI data-center power conversion; remainder EV powertrains"
   },
@@ -2141,6 +2191,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://openai.com/news/",
     "aiShareRationale": "100% dedicated frontier AI model training & Stargate cluster lease SPV"
   },
@@ -2182,6 +2233,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.anthropic.com/news",
     "aiShareRationale": "100% dedicated Project Rainier frontier AI training cluster lease SPV"
   },
@@ -2223,6 +2275,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://mistral.ai/news",
     "aiShareRationale": "100% dedicated sovereign European frontier AI model compute buildout"
   },
@@ -2264,6 +2317,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://ssi.inc/",
     "aiShareRationale": "100% dedicated frontier AI superintelligence training GPU cluster SPV"
   },
@@ -2305,6 +2359,7 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.nscale.com/news",
     "aiShareRationale": "100% dedicated sovereign AI GPU cluster & hydro-powered campus buildout"
   },
@@ -2347,6 +2402,7 @@
     "aiSharePct": 100,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://ir.blueowl.com/news-events/press-releases",
     "aiShareRationale": "100% ring-fenced single-purpose Meta Richland Parish Hyperion AI data-center campus SPV"
   },
@@ -2388,6 +2444,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1101239/000110465926122752/tm2628000-4_424b2.htm",
     "aiShareRationale": "65% attributed to xScale hyperscale AI data-center & high-density liquid-cooled interconnection buildout"
   },
@@ -2429,6 +2486,7 @@
     "aiSharePct": 90,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm",
     "aiShareRationale": "90% attributed to Blackwell/Rubin AI accelerator supply-chain, NVLink & data-center ecosystem expansion"
   },
@@ -2470,6 +2528,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm",
     "aiShareRationale": "65% attributed to hyperscaler custom AI ASICs (XPUs) & Tomahawk Ethernet switching; remainder enterprise software"
   },
@@ -2511,6 +2570,7 @@
     "aiSharePct": 55,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm",
     "aiShareRationale": "55% attributed to advanced-node AI foundry & packaging capacity; remainder legacy client/server silicon"
   },
@@ -2552,6 +2612,7 @@
     "aiSharePct": 60,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000025/snps-20260731.htm",
     "aiShareRationale": "60% attributed to AI-driven EDA toolchains & hyperscaler custom silicon IP design infrastructure"
   },
@@ -2597,6 +2658,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2639,6 +2701,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2683,6 +2746,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2725,6 +2789,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2767,6 +2832,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2809,6 +2875,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2851,6 +2918,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2893,6 +2961,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2935,6 +3004,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -2977,6 +3047,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate"
   },
   {
@@ -3019,6 +3090,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3061,6 +3133,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3103,6 +3176,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3145,6 +3219,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3187,6 +3262,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3229,6 +3305,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3271,6 +3348,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3315,6 +3393,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3357,6 +3436,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3364,8 +3444,8 @@
     "ticker": "GOOGL",
     "issuer": "Alphabet Inc Floating Rate Notes due 2029 (Aug 2026 424B2)",
     "cusip": "02079KBU8",
-    "coupon": 4.53,
-    "couponDisplay": "Compounded SOFR + 55 bps (est.)",
+    "coupon": 4.58,
+    "couponDisplay": "Compounded SOFR + 60 bps",
     "isFloatingRate": true,
     "pricingDate": "2026-08-06",
     "maturityYear": 2029,
@@ -3378,8 +3458,8 @@
     "seniority": "Senior Unsecured",
     "issueSizeM": 500,
     "basePrice": 100,
-    "baseYtw": 4.53,
-    "baseOas": 55,
+    "baseYtw": 4.58,
+    "baseOas": 60,
     "duration": 0.25,
     "netLeverage": 0.3,
     "interestCoverage": 64,
@@ -3391,7 +3471,7 @@
     "unrestrictedSubLeakageRisk": "Low",
     "haircutRecoveryBasePct": 98,
     "haircutRecoveryStressPct": 95,
-    "projectSummary": "$500M 3-year floating-rate tranche (Compounded SOFR + 55 bps est. due Aug 10, 2029; Aa2 / AA+) from Alphabet’s Aug 6, 2026 $25.0B USD offering. Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches).",
+    "projectSummary": "$500M 3-year floating-rate tranche (Compounded SOFR + 60 bps due Aug 10, 2029; Aa2 / AA+) from Alphabet’s Aug 6, 2026 $25.0B USD offering. Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches).",
     "volatility": 0.15,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526340264/d32286d424b2.htm",
     "cakeLayer": 1,
@@ -3401,6 +3481,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3443,6 +3524,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3485,6 +3567,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3527,6 +3610,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3569,6 +3653,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3611,6 +3696,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3653,6 +3739,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3695,6 +3782,7 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))"
   },
   {
@@ -3741,7 +3829,8 @@
     "debtToAssetPct": 22,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-frn-29",
@@ -3785,7 +3874,8 @@
     "debtToAssetPct": 21,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-460-29",
@@ -3827,7 +3917,8 @@
     "debtToAssetPct": 21,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-480-31",
@@ -3869,7 +3960,8 @@
     "debtToAssetPct": 21,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-510-33",
@@ -3911,7 +4003,8 @@
     "debtToAssetPct": 22,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-530-36",
@@ -3953,7 +4046,8 @@
     "debtToAssetPct": 22,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-600-46",
@@ -3995,7 +4089,8 @@
     "debtToAssetPct": 22,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-610-56",
@@ -4037,7 +4132,8 @@
     "debtToAssetPct": 23,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "amzn-625-66",
@@ -4079,7 +4175,8 @@
     "debtToAssetPct": 23,
     "aiSharePct": 50,
     "creditTier": "IG",
-    "dealStatus": "Closed"
+    "dealStatus": "Closed",
+    "lastVerified": "2026-11-30"
   },
   {
     "id": "meta-555-36",
@@ -4121,6 +4218,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
   {
@@ -4162,6 +4260,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
@@ -4204,6 +4303,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
@@ -4246,6 +4346,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
@@ -4288,6 +4389,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
@@ -4330,6 +4432,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
@@ -4372,6 +4475,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
     "aiShareRationale": "65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate"
   },
@@ -4414,6 +4518,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
@@ -4456,6 +4561,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
@@ -4498,6 +4604,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
@@ -4540,6 +4647,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
@@ -4582,6 +4690,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
@@ -4627,6 +4736,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4669,6 +4779,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4711,6 +4822,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4753,6 +4865,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4795,6 +4908,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4837,6 +4951,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4879,6 +4994,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   },
   {
@@ -4921,6 +5037,7 @@
     "aiSharePct": 65,
     "creditTier": "IG",
     "dealStatus": "Closed",
+    "lastVerified": "2026-11-30",
     "aiShareRationale": "65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing"
   }
 ]

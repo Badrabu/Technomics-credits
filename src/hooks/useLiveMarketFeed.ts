@@ -85,6 +85,7 @@ function parsePendingDealsJson(raw: unknown): PendingDealFiling[] {
       isSafeExternalUrl(f.sourceUrl)
     ) {
       valid.push({
+        ...(item as Record<string, unknown>),
         id: f.id.trim(),
         issuer: f.issuer.trim(),
         filingType: f.filingType.trim(),

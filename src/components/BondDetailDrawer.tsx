@@ -22,7 +22,9 @@ import {
 import {
   buildBondHistoricalSeries,
   CAKE_LAYER_MAP,
+  formatAiShareBadgeLabel,
   formatBondCoupon,
+  isBondStale,
   type LiveBenchmark,
   type LiveBond,
   type TimeframeKey,
@@ -128,6 +130,7 @@ export function BondDetailDrawer({
       : 'text-red-300';
 
   const hasSafeSourceUrl = isSafeHttpUrl(bond.sourceUrl);
+  const bondStale = isBondStale(bond);
   const maturitySummary = bond.maturityLabel
     ? `${bond.maturityLabel} (${bond.duration.toFixed(1)}y dur)`
     : `due ${bond.maturityDate}`;
@@ -397,15 +400,27 @@ export function BondDetailDrawer({
                 {isPinned ? 'Pinned' : 'Pin'}
               </button>
               {hasSafeSourceUrl && (
-                <a
-                  href={bond.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono font-medium text-cyan-200 bg-[#0D1E2B] border border-cyan-500/50 hover:border-cyan-400 hover:text-white rounded-md transition-colors whitespace-nowrap"
-                >
-                  Primary Filing / Source
-                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                </a>
+                <div className="inline-flex flex-wrap items-center gap-1.5">
+                  <a
+                    href={bond.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-mono font-medium text-cyan-200 bg-[#0D1E2B] border border-cyan-500/50 hover:border-cyan-400 hover:text-white rounded-md transition-colors whitespace-nowrap"
+                  >
+                    Primary Filing / Source
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                  {bond.lastVerified && (
+                    <span className="font-mono text-[10.5px] tabular-nums text-slate-400 px-2 py-1 rounded bg-[#090D16] border border-[#1F2937] whitespace-nowrap">
+                      Verified {bond.lastVerified}
+                    </span>
+                  )}
+                  {bondStale && (
+                    <span className="font-mono text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
+                      STALE (&gt;90d)
+                    </span>
+                  )}
+                </div>
               )}
             </div>
 
@@ -698,11 +713,7 @@ export function BondDetailDrawer({
                     bond.aiSharePct === 100 ? 'text-emerald-300' : 'text-cyan-300'
                   }`}
                 >
-                  <span>
-                    {bond.aiSharePct === 100
-                      ? 'Desk Estimate — Pure-Play AI (100%)'
-                      : 'Desk Estimate — Corporate AI-Capex Share (50%–65%)'}
-                  </span>
+                  <span>{formatAiShareBadgeLabel(bond.aiSharePct)}</span>
                   <span className="font-semibold tabular-nums">{bond.aiSharePct}% AI Share</span>
                 </dt>
                 <dd className="text-xs text-slate-200 leading-relaxed mt-1">
@@ -730,9 +741,9 @@ export function BondDetailDrawer({
                 <dd className="font-medium text-slate-200 mt-0.5">{bond.specialCovenant}</dd>
               </div>
               {hasSafeSourceUrl && (
-                <div className="col-span-2 pt-1 flex items-center justify-between gap-3">
+                <div className="col-span-2 pt-1 flex flex-wrap items-center justify-between gap-3">
                   <dt className="text-slate-400">Primary Source Documentation</dt>
-                  <dd>
+                  <dd className="flex flex-wrap items-center gap-2">
                     <a
                       href={bond.sourceUrl}
                       target="_blank"
@@ -741,6 +752,16 @@ export function BondDetailDrawer({
                     >
                       Primary Filing / Source ↗
                     </a>
+                    {bond.lastVerified && (
+                      <span className="font-mono text-[10.5px] tabular-nums text-slate-400">
+                        Verified {bond.lastVerified}
+                      </span>
+                    )}
+                    {bondStale && (
+                      <span className="font-mono text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
+                        STALE (&gt;90d)
+                      </span>
+                    )}
                   </dd>
                 </div>
               )}

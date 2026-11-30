@@ -26,12 +26,13 @@ import { CapitalStackBlotter } from './components/CapitalStackBlotter';
 import { BondDetailDrawer } from './components/BondDetailDrawer';
 import { AlertsView } from './components/AlertsView';
 import { ProprietaryInsightsView } from './components/ProprietaryInsightsView';
-import type {
-  BenchmarkId,
-  CakeLayer,
-  LiveBond,
-  ParViewMode,
-  TerminalStructureBucket,
+import {
+  formatShortAsOfDate,
+  type BenchmarkId,
+  type CakeLayer,
+  type LiveBond,
+  type ParViewMode,
+  type TerminalStructureBucket,
 } from './data/bondUniverse';
 
 function DashboardTerminal() {
@@ -82,6 +83,7 @@ function DashboardTerminal() {
     selectedBondStressImpact,
     applyStressScenario,
     resetToBaseline,
+    benchmarks,
     activeBenchmark,
     ust10y,
     sofr,
@@ -106,6 +108,12 @@ function DashboardTerminal() {
   const activeScenarioMeta = STRESS_SCENARIO_MAP[activeScenario];
   const isShockActive = activeScenario !== 'base';
   const ustDeltaBps = Math.round((ust10y - baselineUst10y) * 100);
+  const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
+  const ust10yAsOfLabel = formatShortAsOfDate(macroBenchmarks.ust10y_as_of);
+  const benchmarkCardList = useMemo(
+    () => [benchmarks.ICE_HY, benchmarks.ICE_IG, benchmarks.BBG_HY_TECH, benchmarks.ICE_BB_B],
+    [benchmarks]
+  );
 
   const getScenarioButtonClasses = (id: StressScenarioId) => {
     const isActive = activeScenario === id;
@@ -622,8 +630,7 @@ function DashboardTerminal() {
                     {compositeMetrics.aiShareOfFullPct.toFixed(1)}%
                   </strong>{' '}
                   AI-attributed (${compositeMetrics.aiCapexParB.toFixed(1)}B of $
-                  {compositeMetrics.fullParB.toFixed(1)}B face · 100% SPVs/Neoclouds, 50–65% Big
-                  Tech)
+                  {compositeMetrics.fullParB.toFixed(1)}B face · per-issue desk estimates)
                 </>
               ) : (
                 <>
@@ -638,8 +645,11 @@ function DashboardTerminal() {
             <span className="hidden md:inline text-slate-700" aria-hidden="true">
               |
             </span>
-            <span className="hidden md:inline text-slate-400">
-              SOFR <strong className="text-slate-200">{sofr.toFixed(2)}%</strong>
+            <span className="text-slate-400">
+              SOFR <strong className="text-slate-200">{sofr.toFixed(2)}%</strong> (as of{' '}
+              {sofrAsOfLabel}) · UST 10Y{' '}
+              <strong className="text-slate-200">{ust10y.toFixed(2)}%</strong> (as of{' '}
+              {ust10yAsOfLabel})
             </span>
           </div>
         </section>
@@ -808,6 +818,78 @@ function DashboardTerminal() {
           </div>
         </section>
 
+        {/* Vendor Index Reference OAS Strip (4 ICE / Bloomberg Manual Desk Benchmarks) */}
+        <section
+          aria-label="Manual Desk Benchmarks"
+          className="bg-[#0D1321] border border-[#1F2937] rounded-lg p-3 space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-slate-300">
+                Credit Index Benchmarks (ICE BofA / Bloomberg OAS)
+              </span>
+              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700/80 whitespace-nowrap">
+                Manual Desk Benchmarks
+              </span>
+            </div>
+            <span className="font-mono text-[10.5px] text-slate-500">
+              Desk index snapshots · Click any index to set active spread basis
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {benchmarkCardList.map((bench) => {
+              const isActive = selectedBenchmark === bench.id;
+              return (
+                <button
+                  key={bench.id}
+                  type="button"
+                  onClick={() => setSelectedBenchmark(bench.id)}
+                  aria-pressed={isActive}
+                  className={`text-left rounded-md border px-3 py-2 transition-all ${
+                    isActive
+                      ? 'bg-[#111D30] border-cyan-500/70 ring-1 ring-cyan-500/30'
+                      : 'bg-[#111827] border-[#1F2937] hover:border-slate-600'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-slate-200 truncate">
+                      {bench.shortName}
+                    </span>
+                    <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                      {bench.code}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-baseline justify-between gap-2 font-mono tabular-nums">
+                    <span
+                      className={`text-sm font-semibold ${
+                        isActive ? 'text-cyan-300' : 'text-slate-100'
+                      }`}
+                    >
+                      {bench.oas} bps
+                    </span>
+                    <span className="text-[11px] text-slate-400">
+                      YTW {bench.ytw.toFixed(2)}% · {bench.duration.toFixed(2)}y
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500">
+                    <span>Manual Desk Benchmarks</span>
+                    {bench.oasChange1D !== 0 && (
+                      <span
+                        className={
+                          bench.oasChange1D > 0 ? 'text-red-400' : 'text-emerald-400'
+                        }
+                      >
+                        {bench.oasChange1D > 0 ? '+' : ''}
+                        {bench.oasChange1D} bp
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         {/* ROW 2: Two Side-by-Side Story Visualizations (60% / 40% Split) */}
         <div className="grid grid-cols-1 xl:grid-cols-[60fr_40fr] gap-4 items-stretch">
           <CapitalStackCake
@@ -846,13 +928,14 @@ function DashboardTerminal() {
 
       {/* Institutional Attribution Footer */}
       <footer className="border-t border-[#1F2937] bg-[#0B111E] px-3 sm:px-5 py-3">
-        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 text-[11px] font-mono text-slate-400">
+        <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
           <span>
             TECHNOMICS by Badrdeen · Data: {macroBenchmarks.fedMacro.reportLabel} &amp; Curated{' '}
             {bonds.length}-Issue Desk Sample
           </span>
-          <span className="text-slate-400 tabular-nums">
-            Desk Tape Updated:{' '}
+          <span className="text-slate-400 tabular-nums text-center md:text-right">
+            SOFR {sofr.toFixed(2)}% (as of {sofrAsOfLabel}) · UST 10Y {ust10y.toFixed(2)}% (as of{' '}
+            {ust10yAsOfLabel}) · Desk Tape Updated:{' '}
             <strong className="text-slate-200 font-semibold">
               {macroBenchmarks.lastDataSync}
             </strong>

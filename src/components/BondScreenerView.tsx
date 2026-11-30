@@ -237,7 +237,7 @@ export function BondScreenerView({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `meridian-ai-gpu-hy-bonds-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `technomics-ai-capital-stack-${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };

@@ -182,7 +182,7 @@ export function useLiveMarketFeed({
   const [benchmarks, setBenchmarks] = useState<Record<BenchmarkId, LiveBenchmark>>(initBenchmarks);
   const [ust10y, setUst10y] = useState<number>(UST_10Y_BASE);
   const [bonds, setBonds] = useState<LiveBond[]>(() => initBonds(BENCHMARKS[0].baseOas));
-  const [isLive, setIsLive] = useState<boolean>(true);
+  const [isLive, setIsLive] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(() => new Date());
   const [sessionAlerts, setSessionAlerts] = useState<SessionAlertItem[]>(buildInitialSessionAlerts);
   const [latestToastAlert, setLatestToastAlert] = useState<SessionAlertItem | null>(null);

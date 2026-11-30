@@ -29,7 +29,7 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error) {
-    console.error('Meridian Credit boundary caught:', error);
+    console.error('TECHNOMICS boundary caught:', error);
   }
 
   handleReset = () => {

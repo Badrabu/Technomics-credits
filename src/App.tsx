@@ -30,8 +30,10 @@ function DashboardTerminal() {
   const {
     user,
     profile,
+    isFirebaseConfigured,
     authBusy,
     authError,
+    clearAuthError,
     signIn,
     signOut,
     updateDeskFocus,
@@ -143,7 +145,7 @@ function DashboardTerminal() {
         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-xs sm:text-sm font-bold tracking-wider text-slate-100 whitespace-nowrap shrink-0">
-              MERIDIAN CREDIT
+              TECHNOMICS
             </span>
             <span
               className="hidden md:inline text-xs font-mono text-slate-600 shrink-0"
@@ -152,7 +154,7 @@ function DashboardTerminal() {
               //
             </span>
             <span className="hidden md:inline text-xs font-mono tracking-wide text-cyan-400 truncate">
-              AI INFRASTRUCTURE CAPITAL STACK
+              AI CAPITAL STACK
             </span>
           </div>
 
@@ -271,7 +273,7 @@ function DashboardTerminal() {
             <span className="hidden lg:inline">Notes</span>
           </button>
 
-          {/* Auth Button */}
+          {/* Auth Button / Guest Mode Fallback */}
           {user ? (
             <button
               type="button"
@@ -283,7 +285,7 @@ function DashboardTerminal() {
               <LogOut className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
               <span className="hidden sm:inline">Sign Out</span>
             </button>
-          ) : (
+          ) : isFirebaseConfigured ? (
             <button
               type="button"
               disabled={authBusy}
@@ -292,6 +294,16 @@ function DashboardTerminal() {
             >
               <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{authBusy ? '...' : 'Sign In'}</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void signIn()}
+              title="Read-only guest mode · Configure VITE_FIREBASE_* environment variables to enable Google sign-in"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-slate-300 bg-[#111827] border border-[#1F2937] hover:border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <LogIn className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+              <span className="hidden sm:inline">Guest Mode</span>
             </button>
           )}
         </div>
@@ -346,13 +358,21 @@ function DashboardTerminal() {
         </span>
       </div>
 
-      {/* Auth Error Notice */}
+      {/* Auth / Guest Mode Notice */}
       {authError && (
         <div
           role="alert"
-          className="bg-red-950/70 border-b border-red-800 px-4 sm:px-6 py-2 text-xs text-red-200"
+          className="bg-slate-900/95 border-b border-[#1F2937] px-4 sm:px-6 py-2 text-xs text-slate-200 flex items-center justify-between gap-4"
         >
-          {authError}
+          <span>{authError}</span>
+          <button
+            type="button"
+            onClick={clearAuthError}
+            aria-label="Dismiss notice"
+            className="text-slate-400 hover:text-slate-100 p-1 shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
@@ -556,6 +576,16 @@ function DashboardTerminal() {
           onSelectBond={(bond) => setSelectedBondId(bond.id)}
         />
       </main>
+
+      {/* Institutional Attribution Footer */}
+      <footer className="border-t border-[#1F2937] bg-[#0B111E] px-3 sm:px-5 py-3">
+        <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 text-[11px] font-mono text-slate-400">
+          <span>TECHNOMICS by Badrdeen · AI Infrastructure Credit &amp; Capital Stack Monitor</span>
+          <span className="text-slate-500">
+            Indicative credit benchmarks · Read-only snapshot mode by default
+          </span>
+        </div>
+      </footer>
 
       {/* Slide-Over Tearsheet Drawer (Bond Detail) */}
       <BondDetailDrawer

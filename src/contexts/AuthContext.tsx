@@ -19,6 +19,7 @@ import {
   BLUEPRINT_LIMITS,
   db,
   handleFirestoreError,
+  isFirebaseConfigured,
   isValidBlueprintId,
   OperationType,
   sanitizeString,
@@ -101,9 +102,11 @@ export interface WatchlistDoc {
 interface AuthContextValue {
   user: User | null;
   profile: UserProfileDoc | null;
+  isFirebaseConfigured: boolean;
   authReady: boolean;
   authBusy: boolean;
   authError: string | null;
+  clearAuthError: () => void;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
   updateDeskFocus: (focus: DeskFocus) => Promise<void>;
@@ -181,6 +184,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Sync Firebase auth state and ensure private user profile exists
   useEffect(() => {
+    if (!isFirebaseConfigured || !auth || !db) {
+      setUser(null);
+      setProfile(null);
+      setAuthReady(true);
+      setDataLoading(false);
+      return;
+    }
+
+    const activeDb = db;
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       setAuthReady(true);
@@ -197,7 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const profilePath = `users/${nextUser.uid}`;
       try {
-        const ref = doc(db, 'users', nextUser.uid);
+        const ref = doc(activeDb, 'users', nextUser.uid);
         const snap = await getDoc(ref);
         if (!snap.exists()) {
           const safeName = sanitizeString(
@@ -205,7 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             BLUEPRINT_LIMITS.displayNameMaxLength
           );
           const safeEmail = sanitizeString(
-            nextUser.email || 'analyst@meridiancredit.local',
+            nextUser.email || 'analyst@technomics.local',
             BLUEPRINT_LIMITS.emailMaxLength
           );
           await setDoc(ref, {
@@ -235,7 +247,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Attach Firestore real-time listeners strictly when authReady && user authenticated
   useEffect(() => {
-    if (!authReady || !user) return;
+    if (!isFirebaseConfigured || !db || !authReady || !user) return;
+    const activeDb = db;
     setDataLoading(true);
     let loadedCount = 0;
     const markLoaded = () => {
@@ -243,7 +256,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (loadedCount >= 4) setDataLoading(false);
     };
 
-    const rulesQ = query(collection(db, 'alertRules'), where('ownerId', '==', user.uid));
+    const rulesQ = query(collection(activeDb, 'alertRules'), where('ownerId', '==', user.uid));
     const unsubRules = onSnapshot(
       rulesQ,
       (snap) => {
@@ -258,7 +271,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
-    const eventsQ = query(collection(db, 'alertEvents'), where('ownerId', '==', user.uid));
+    const eventsQ = query(collection(activeDb, 'alertEvents'), where('ownerId', '==', user.uid));
     const unsubEvents = onSnapshot(
       eventsQ,
       (snap) => {
@@ -273,7 +286,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
-    const notesQ = query(collection(db, 'insightNotes'), where('ownerId', '==', user.uid));
+    const notesQ = query(collection(activeDb, 'insightNotes'), where('ownerId', '==', user.uid));
     const unsubNotes = onSnapshot(
       notesQ,
       (snap) => {
@@ -288,7 +301,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     );
 
-    const watchQ = query(collection(db, 'watchlist'), where('ownerId', '==', user.uid));
+    const watchQ = query(collection(activeDb, 'watchlist'), where('ownerId', '==', user.uid));
     const unsubWatch = onSnapshot(
       watchQ,
       (snap) => {
@@ -309,7 +322,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [authReady, user]);
 
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
+
   const signIn = useCallback(async () => {
+    if (!isFirebaseConfigured) {
+      setAuthError(
+        'Read-only guest mode is active. Configure VITE_FIREBASE_* environment variables to enable Google sign-in and cloud sync.'
+      );
+      return;
+    }
     setAuthBusy(true);
     setAuthError(null);
     try {
@@ -325,6 +348,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (!isFirebaseConfigured) return;
     setAuthBusy(true);
     setAuthError(null);
     try {
@@ -338,7 +362,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateDeskFocus = useCallback(
     async (focus: DeskFocus) => {
-      if (!user) return;
+      if (!isFirebaseConfigured || !db || !user) return;
       const path = `users/${user.uid}`;
       try {
         await updateDoc(doc(db, 'users', user.uid), {
@@ -362,7 +386,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       threshold: number;
       severity: AlertSeverity;
     }) => {
-      if (!user) return;
+      if (!isFirebaseConfigured || !db || !user) return;
       const safeBondId = isValidBlueprintId(input.bondId, BLUEPRINT_LIMITS.bondIdMaxLength)
         ? input.bondId
         : 'ALL_BONDS';
@@ -394,7 +418,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const toggleAlertRule = useCallback(
     async (ruleId: string, nextEnabled: boolean) => {
-      if (!user || !isValidBlueprintId(ruleId)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(ruleId)) return;
       const path = `alertRules/${ruleId}`;
       try {
         await updateDoc(doc(db, 'alertRules', ruleId), {
@@ -410,7 +434,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAlertRule = useCallback(
     async (ruleId: string) => {
-      if (!user || !isValidBlueprintId(ruleId)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(ruleId)) return;
       const path = `alertRules/${ruleId}`;
       try {
         await deleteDoc(doc(db, 'alertRules', ruleId));
@@ -431,7 +455,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       observedValue: number;
       severity: AlertSeverity;
     }) => {
-      if (!user) return;
+      if (!isFirebaseConfigured || !db || !user) return;
       const safeRuleId = isValidBlueprintId(input.ruleId) ? input.ruleId : 'system_auto';
       const safeBondId = isValidBlueprintId(input.bondId, BLUEPRINT_LIMITS.bondIdMaxLength)
         ? input.bondId
@@ -463,7 +487,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateAlertEventStatus = useCallback(
     async (eventId: string, nextStatus: 'acknowledged' | 'resolved') => {
-      if (!user || !isValidBlueprintId(eventId)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(eventId)) return;
       const path = `alertEvents/${eventId}`;
       try {
         await updateDoc(doc(db, 'alertEvents', eventId), {
@@ -479,7 +503,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAlertEvent = useCallback(
     async (eventId: string) => {
-      if (!user || !isValidBlueprintId(eventId)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(eventId)) return;
       const path = `alertEvents/${eventId}`;
       try {
         await deleteDoc(doc(db, 'alertEvents', eventId));
@@ -499,7 +523,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       targetSpreadBps: number;
       thesis: string;
     }) => {
-      if (!user) return;
+      if (!isFirebaseConfigured || !db || !user) return;
       if (!isValidBlueprintId(input.bondId, BLUEPRINT_LIMITS.bondIdMaxLength)) return;
       const safeTitle = sanitizeString(input.title, BLUEPRINT_LIMITS.titleMaxLength);
       const safeThesis = sanitizeString(input.thesis, BLUEPRINT_LIMITS.thesisMaxLength);
@@ -538,7 +562,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         thesis: string;
       }
     ) => {
-      if (!user || !isValidBlueprintId(noteId)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(noteId)) return;
       const safeTitle = sanitizeString(input.title, BLUEPRINT_LIMITS.titleMaxLength);
       const safeThesis = sanitizeString(input.thesis, BLUEPRINT_LIMITS.thesisMaxLength);
       if (!safeTitle || !safeThesis) return;
@@ -565,7 +589,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const deleteInsightNote = useCallback(
     async (noteId: string) => {
-      if (!user || !isValidBlueprintId(noteId)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(noteId)) return;
       const path = `insightNotes/${noteId}`;
       try {
         await deleteDoc(doc(db, 'insightNotes', noteId));
@@ -578,7 +602,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const toggleWatchlist = useCallback(
     async (bondId: string) => {
-      if (!user || !isValidBlueprintId(bondId, BLUEPRINT_LIMITS.bondIdMaxLength)) return;
+      if (!isFirebaseConfigured || !db || !user || !isValidBlueprintId(bondId, BLUEPRINT_LIMITS.bondIdMaxLength)) return;
       const docId = `${user.uid}_${bondId}`;
       if (!isValidBlueprintId(docId)) return;
       const path = `watchlist/${docId}`;
@@ -609,9 +633,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         profile,
+        isFirebaseConfigured,
         authReady,
         authBusy,
         authError,
+        clearAuthError,
         signIn,
         signOut,
         updateDeskFocus,

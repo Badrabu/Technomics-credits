@@ -7,12 +7,17 @@ import {
   LogOut,
   Pause,
   Play,
+  RotateCcw,
   X,
-  Zap,
 } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { useLiveMarketFeed } from './hooks/useLiveMarketFeed';
+import {
+  STRESS_SCENARIO_MAP,
+  STRESS_SCENARIOS,
+  useLiveMarketFeed,
+  type StressScenarioId,
+} from './hooks/useLiveMarketFeed';
 import { CapitalStackCake } from './components/CapitalStackCake';
 import { RiskMatrixPanel } from './components/RiskMatrixPanel';
 import { CapitalStackBlotter } from './components/CapitalStackBlotter';
@@ -65,6 +70,12 @@ function DashboardTerminal() {
 
   const {
     bonds,
+    macroBenchmarks,
+    baselineOasById,
+    baselineUst10y,
+    activeScenario,
+    applyStressScenario,
+    resetToBaseline,
     activeBenchmark,
     ust10y,
     compositeMetrics,
@@ -82,6 +93,27 @@ function DashboardTerminal() {
     isAuthenticated: Boolean(user),
     onPersistAlert: recordAlertEvent,
   });
+
+  const activeScenarioMeta = STRESS_SCENARIO_MAP[activeScenario];
+  const isShockActive = activeScenario !== 'base';
+  const ustDeltaBps = Math.round((ust10y - baselineUst10y) * 100);
+
+  const getScenarioButtonClasses = (id: StressScenarioId) => {
+    const isActive = activeScenario === id;
+    if (!isActive) {
+      return 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70';
+    }
+    if (id === 'gpu_obsolescence') {
+      return 'bg-[#EF4444] text-white font-semibold shadow-[0_0_12px_-2px_rgba(239,68,68,0.75)]';
+    }
+    if (id === 'capex_pause') {
+      return 'bg-[#F59E0B] text-slate-950 font-semibold shadow-[0_0_12px_-2px_rgba(245,158,11,0.75)]';
+    }
+    if (id === 'rates_100bps') {
+      return 'bg-[#06B6D4] text-slate-950 font-semibold shadow-[0_0_12px_-2px_rgba(6,182,212,0.75)]';
+    }
+    return 'bg-slate-800 text-slate-100 font-medium';
+  };
 
   useEffect(() => {
     if (!activeDrawer) return;
@@ -163,11 +195,23 @@ function DashboardTerminal() {
           {/* Live UST 10Y */}
           <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap shrink-0">
             <span className="text-slate-500">UST 10Y</span>
-            <span className="font-semibold text-slate-200">{ust10y.toFixed(2)}%</span>
+            <span
+              className={`font-semibold ${
+                ustDeltaBps >= 50 ? 'text-[#EF4444]' : 'text-slate-200'
+              }`}
+            >
+              {ust10y.toFixed(2)}%
+            </span>
+            {ustDeltaBps !== 0 && (
+              <span className="text-[10px] font-semibold text-[#F59E0B]">
+                ({ustDeltaBps > 0 ? '+' : ''}
+                {ustDeltaBps}bp)
+              </span>
+            )}
           </div>
 
           {/* Active Benchmark OAS + ICE_HY / IG Toggle */}
-          <div className="hidden xl:flex items-center gap-2 shrink-0">
+          <div className="hidden 2xl:flex items-center gap-2 shrink-0">
             <div
               role="group"
               aria-label="Toggle active credit benchmark"
@@ -205,8 +249,43 @@ function DashboardTerminal() {
           </div>
         </div>
 
-        {/* Right: Stream Control + Simulate GPU Shock + Alerts + Notes + Auth */}
+        {/* Right: 3-Scenario Stress-Test Switcher + Reset + Stream Control + Alerts + Notes + Auth */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Segmented 3-Scenario Stress-Test Bar (Desktop lg+) */}
+          <div
+            role="group"
+            aria-label="Wall Street credit stress-test scenarios"
+            className="hidden lg:inline-flex items-center p-0.5 bg-[#090D16] border border-[#1F2937] rounded shrink-0"
+          >
+            {STRESS_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => applyStressScenario(sc.id)}
+                aria-pressed={activeScenario === sc.id}
+                title={sc.bannerDetail}
+                className={`px-2 py-1 text-[11px] font-mono rounded-xs transition-all whitespace-nowrap ${getScenarioButtonClasses(
+                  sc.id
+                )}`}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Dedicated One-Click Reset Button whenever a non-base scenario is active */}
+          {isShockActive && (
+            <button
+              type="button"
+              onClick={resetToBaseline}
+              aria-label="Reset stress-test scenario to base snapshot"
+              className="hidden lg:inline-flex items-center gap-1 h-8 px-2.5 text-[11px] font-mono font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
+              <span>Reset</span>
+            </button>
+          )}
+
           {/* Live / Paused Stream Toggle */}
           <button
             type="button"
@@ -222,20 +301,9 @@ function DashboardTerminal() {
             <span className="hidden sm:inline text-[11px]">
               {isLive ? 'Live' : 'Paused'}
             </span>
-            <span className="font-mono tabular-nums text-[11px] text-slate-400">
+            <span className="hidden xl:inline font-mono tabular-nums text-[11px] text-slate-400">
               {formattedClock}
             </span>
-          </button>
-
-          {/* High-Contrast Simulate GPU Shock Button */}
-          <button
-            type="button"
-            onClick={() => simulateMarketShock()}
-            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold text-amber-100 bg-red-600/90 hover:bg-red-500 border border-red-400/50 rounded transition-colors whitespace-nowrap shrink-0"
-          >
-            <Zap className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
-            <span className="hidden sm:inline">Simulate GPU Shock</span>
-            <span className="sm:hidden">Shock</span>
           </button>
 
           {/* Alerts Drawer Trigger */}
@@ -317,17 +385,87 @@ function DashboardTerminal() {
       >
         <div className="max-w-[1600px] w-full mx-auto flex items-baseline gap-2 text-xs leading-snug">
           <span className="font-mono font-semibold tracking-wider text-[#F59E0B] whitespace-nowrap shrink-0">
-            DESK THESIS:
+            DESK THESIS (FED FSR NOV 2026):
           </span>
-          <p className="text-slate-300">
-            Big Tech&apos;s AI capex boom is shifting onto credit markets—masking 85–90% leverage
-            inside ring-fenced SPVs whose 10+ yr debt outlives 4-yr GPU depreciation cycles.
-          </p>
+          <p className="text-slate-300">{macroBenchmarks.fedMacro.deskThesisText}</p>
         </div>
       </div>
 
-      {/* Mobile Benchmark Toggle Sub-strip (visible only below xl so benchmark switcher stays reachable) */}
-      <div className="xl:hidden bg-[#0D1321] border-b border-[#1F2937] px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+      {/* Compact Stress-Test Switcher Sub-bar for Tablet & Mobile (< lg) */}
+      <div className="lg:hidden bg-[#0B111E] border-b border-[#1F2937] px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Wall Street credit stress-test scenarios"
+          className="inline-flex flex-wrap items-center gap-1 p-0.5 bg-[#090D16] border border-[#1F2937] rounded"
+        >
+          {STRESS_SCENARIOS.map((sc) => (
+            <button
+              key={sc.id}
+              type="button"
+              onClick={() => applyStressScenario(sc.id)}
+              aria-pressed={activeScenario === sc.id}
+              className={`px-2 py-1 text-[11px] font-mono rounded-xs transition-all whitespace-nowrap ${getScenarioButtonClasses(
+                sc.id
+              )}`}
+            >
+              {sc.label}
+            </button>
+          ))}
+        </div>
+        {isShockActive && (
+          <button
+            type="button"
+            onClick={resetToBaseline}
+            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded transition-colors whitespace-nowrap"
+          >
+            <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
+            <span>Reset</span>
+          </button>
+        )}
+      </div>
+
+      {/* Active Stress-Test Scenario Strip */}
+      {isShockActive && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`border-b px-3 sm:px-5 py-1.5 flex items-center ${
+            activeScenario === 'gpu_obsolescence'
+              ? 'bg-red-950/45 border-red-800/70'
+              : activeScenario === 'capex_pause'
+              ? 'bg-amber-950/45 border-amber-700/70'
+              : 'bg-cyan-950/45 border-cyan-700/70'
+          }`}
+        >
+          <div className="max-w-[1600px] w-full mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-baseline gap-2 min-w-0">
+              <span
+                className={`font-mono text-[11px] font-semibold tracking-wider uppercase whitespace-nowrap ${
+                  activeScenario === 'gpu_obsolescence'
+                    ? 'text-[#EF4444]'
+                    : activeScenario === 'capex_pause'
+                    ? 'text-[#F59E0B]'
+                    : 'text-[#06B6D4]'
+                }`}
+              >
+                STRESS TEST · {activeScenarioMeta.bannerTitle}:
+              </span>
+              <span className="text-slate-200">{activeScenarioMeta.bannerDetail}</span>
+            </div>
+            <button
+              type="button"
+              onClick={resetToBaseline}
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono font-semibold text-slate-100 bg-[#0B111E] hover:bg-slate-800 border border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
+              <span>Reset to Base</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Benchmark Toggle Sub-strip (visible below 2xl so benchmark switcher stays reachable) */}
+      <div className="2xl:hidden bg-[#0D1321] border-b border-[#1F2937] px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
         <div className="flex items-center gap-2">
           <span className="text-slate-400">Benchmark:</span>
           <button
@@ -423,27 +561,30 @@ function DashboardTerminal() {
           aria-label="Macro AI Credit Pulse"
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
         >
-          {/* KPI 1: Total AI Infra Debt Tracked ($B) */}
+          {/* KPI 1: Tracked Deal Sample vs. Fed Macro Benchmark */}
           <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-400">
-                Total AI Infra Debt Tracked
+              <span className="text-xs font-medium text-slate-300">
+                Tracked Deal Sample (${compositeMetrics.totalParB.toFixed(1)}B · {bonds.length}{' '}
+                Issues)
               </span>
-              <span className="font-mono tabular-nums text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 whitespace-nowrap">
-                +184% YoY Issuance
+              <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 whitespace-nowrap shrink-0">
+                Fed FSR
               </span>
             </div>
-            <div className="mt-2 flex items-baseline gap-2.5">
+            <div className="mt-2 flex items-baseline justify-between gap-2">
               <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
                 ${compositeMetrics.totalParB.toFixed(1)}B
               </span>
-              <span className="text-xs font-mono tabular-nums text-slate-400">
-                {bonds.length} issues · 5 layers
+              <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                Unsec ${compositeMetrics.seniorUnsecuredParB.toFixed(1)}B · SPV/GPU $
+                {compositeMetrics.spvAssetBackedParB.toFixed(1)}B
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[11px] font-mono tabular-nums text-slate-400 flex items-center justify-between">
-              <span>Unsec ${compositeMetrics.seniorUnsecuredParB.toFixed(1)}B</span>
-              <span>SPV/GPU ${compositeMetrics.spvAssetBackedParB.toFixed(1)}B</span>
+            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[10.5px] font-mono tabular-nums leading-snug text-emerald-300">
+              2026 AI Debt Issuance: {macroBenchmarks.fedMacro.aiDebtIssuance2026} (
+              {macroBenchmarks.fedMacro.igSharePct}) · {macroBenchmarks.fedMacro.aiDebtOutstanding}{' '}
+              Outstanding
             </div>
           </div>
 
@@ -506,7 +647,7 @@ function DashboardTerminal() {
                 vs {compositeMetrics.seniorUnsecuredSharePct.toFixed(1)}% Unsecured
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] space-y-1">
+            <div className="mt-2 pt-2 border-t border-[#1F2937] space-y-1.5">
               <div className="w-full h-1.5 bg-[#090D16] rounded-xs overflow-hidden flex">
                 <div
                   className="h-full bg-gradient-to-r from-amber-500 to-red-500"
@@ -517,6 +658,11 @@ function DashboardTerminal() {
                   style={{ width: `${compositeMetrics.seniorUnsecuredSharePct}%` }}
                 />
               </div>
+              <p className="text-[10.5px] font-mono tabular-nums text-slate-400 leading-snug">
+                <span className="text-amber-300">Big 7 Off-B/S Commitments:</span>{' '}
+                {macroBenchmarks.fedMacro.big7OffBsLeases} +{' '}
+                {macroBenchmarks.fedMacro.big7TakeOrPayGuarantees}
+              </p>
             </div>
           </div>
 
@@ -556,6 +702,8 @@ function DashboardTerminal() {
           />
           <RiskMatrixPanel
             bonds={bonds}
+            baselineOasById={baselineOasById}
+            activeScenario={activeScenario}
             selectedStructure={selectedStructure}
             onSelectStructure={setSelectedStructure}
             onSelectBond={(bond) => setSelectedBondId(bond.id)}
@@ -580,9 +728,15 @@ function DashboardTerminal() {
       {/* Institutional Attribution Footer */}
       <footer className="border-t border-[#1F2937] bg-[#0B111E] px-3 sm:px-5 py-3">
         <div className="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 text-[11px] font-mono text-slate-400">
-          <span>TECHNOMICS by Badrdeen · AI Infrastructure Credit &amp; Capital Stack Monitor</span>
-          <span className="text-slate-500">
-            Indicative credit benchmarks · Read-only snapshot mode by default
+          <span>
+            TECHNOMICS by Badrdeen · Data: {macroBenchmarks.fedMacro.reportLabel} &amp; Curated{' '}
+            {bonds.length}-Issue Desk Sample
+          </span>
+          <span className="text-slate-400 tabular-nums">
+            Desk Tape Updated:{' '}
+            <strong className="text-slate-200 font-semibold">
+              {macroBenchmarks.lastDataSync}
+            </strong>
           </span>
         </div>
       </footer>

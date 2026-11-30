@@ -1,0 +1,56 @@
+{
+  "lastDataSync": "Nov 30, 2026",
+  "ust10y": 4.14,
+  "benchmarks": [
+    {
+      "id": "ICE_HY",
+      "shortName": "ICE BofA US HY",
+      "name": "ICE BofA US High Yield Index",
+      "code": "H0A0",
+      "baseOas": 328,
+      "baseYtw": 7.42,
+      "duration": 3.24,
+      "description": "Broad US dollar below-investment-grade corporate bond benchmark."
+    },
+    {
+      "id": "ICE_IG",
+      "shortName": "ICE BofA US IG",
+      "name": "ICE BofA US Corporate IG Index",
+      "code": "C0A0",
+      "baseOas": 88,
+      "baseYtw": 5.02,
+      "duration": 6.85,
+      "description": "Broad US investment-grade corporate bond benchmark for hyperscaler & chipmakers."
+    },
+    {
+      "id": "BBG_HY_TECH",
+      "shortName": "BBG HY Tech & Infra",
+      "name": "Bloomberg US HY Technology & Infrastructure",
+      "code": "LF98-T",
+      "baseOas": 382,
+      "baseYtw": 7.96,
+      "duration": 3.55,
+      "description": "Non-investment-grade technology, compute hosting, and telecom infrastructure cohort."
+    },
+    {
+      "id": "ICE_BB_B",
+      "shortName": "ICE BofA BB-B HY",
+      "name": "ICE BofA BB-B US High Yield Index",
+      "code": "H0A4",
+      "baseOas": 286,
+      "baseYtw": 7.01,
+      "duration": 3.38,
+      "description": "Higher-quality sub-investment-grade corporate credit excluding CCC distressed tier."
+    }
+  ],
+  "fedMacro": {
+    "reportDate": "Nov 13, 2026",
+    "reportLabel": "Federal Reserve Financial Stability Report (Nov 13, 2026)",
+    "aiDebtIssuance2026": "$680B+",
+    "igSharePct": "31% of IG",
+    "aiDebtOutstanding": "$1.1T+",
+    "big7OffBsLeases": ">$1T Leases",
+    "big7TakeOrPayGuarantees": ">$2T Take-or-Pay / Guarantees",
+    "deskThesisText": "Advanced-computing debt hit $680B+ in 2026 (31% of IG supply), while >$3T in uncommenced leases and take-or-pay guarantees sit off Big Tech balance sheets."
+  }
+}

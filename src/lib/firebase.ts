@@ -36,37 +36,69 @@ const localConfig: LocalFirebaseConfig =
 
 const env = import.meta.env;
 
-const firebaseConfig = {
-  apiKey:
-    (env.VITE_FIREBASE_API_KEY as string | undefined)?.trim() ||
-    localConfig.apiKey?.trim() ||
-    '',
-  authDomain:
-    (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined)?.trim() ||
-    localConfig.authDomain?.trim() ||
-    '',
-  projectId:
-    (env.VITE_FIREBASE_PROJECT_ID as string | undefined)?.trim() ||
-    localConfig.projectId?.trim() ||
-    '',
-  storageBucket:
-    (env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined)?.trim() ||
-    localConfig.storageBucket?.trim() ||
-    '',
-  messagingSenderId:
-    (env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined)?.trim() ||
-    localConfig.messagingSenderId?.trim() ||
-    '',
-  appId:
-    (env.VITE_FIREBASE_APP_ID as string | undefined)?.trim() ||
-    localConfig.appId?.trim() ||
-    '',
+const cleanEnv = (val: unknown): string =>
+  typeof val === 'string' ? val.trim().replace(/^["']|["']$/g, '') : '';
+
+const envConfig = {
+  apiKey: cleanEnv(env.VITE_FIREBASE_API_KEY),
+  authDomain: cleanEnv(env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: cleanEnv(env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket: cleanEnv(env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: cleanEnv(env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId: cleanEnv(env.VITE_FIREBASE_APP_ID),
+  databaseId: cleanEnv(env.VITE_FIREBASE_DATABASE_ID),
 };
 
+const hasLocalConfig = Boolean(
+  localConfig.apiKey?.trim() && localConfig.projectId?.trim() && localConfig.appId?.trim()
+);
+const hasEnvConfig = Boolean(envConfig.apiKey && envConfig.projectId && envConfig.appId);
+
+// Use the provisioned firebase-applet-config.json when present locally (AI Studio preview; gitignored for GitHub).
+// On external deployments (Cloudflare Pages), firebase-applet-config.json is absent, so VITE_FIREBASE_* takes over cleanly.
+const firebaseConfig = hasLocalConfig
+  ? {
+      apiKey: localConfig.apiKey!.trim(),
+      authDomain: localConfig.authDomain?.trim() || '',
+      projectId: localConfig.projectId!.trim(),
+      storageBucket: localConfig.storageBucket?.trim() || '',
+      messagingSenderId: localConfig.messagingSenderId?.trim() || '',
+      appId: localConfig.appId!.trim(),
+    }
+  : hasEnvConfig
+  ? {
+      apiKey: envConfig.apiKey,
+      authDomain: envConfig.authDomain,
+      projectId: envConfig.projectId,
+      storageBucket: envConfig.storageBucket,
+      messagingSenderId: envConfig.messagingSenderId,
+      appId: envConfig.appId,
+    }
+  : {
+      apiKey: '',
+      authDomain: '',
+      projectId: '',
+      storageBucket: '',
+      messagingSenderId: '',
+      appId: '',
+    };
+
+const rawDatabaseId = hasLocalConfig
+  ? localConfig.firestoreDatabaseId?.trim() || ''
+  : hasEnvConfig
+  ? envConfig.databaseId
+  : '';
+
+// Firestore named database IDs must be strictly lowercase (4-63 chars).
+// Ignore empty, "(default)", "default", or accidentally pasted GA measurement IDs (e.g. "G-XXXXXXXXXX").
+const VALID_NAMED_DB_REGEX = /^[a-z][a-z0-9-]{2,62}[a-z0-9]$/;
 const firestoreDatabaseId =
-  (env.VITE_FIREBASE_DATABASE_ID as string | undefined)?.trim() ||
-  localConfig.firestoreDatabaseId?.trim() ||
-  '';
+  rawDatabaseId &&
+  rawDatabaseId !== '(default)' &&
+  rawDatabaseId !== 'default' &&
+  VALID_NAMED_DB_REGEX.test(rawDatabaseId)
+    ? rawDatabaseId
+    : undefined;
 
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId

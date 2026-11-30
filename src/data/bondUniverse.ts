@@ -368,6 +368,138 @@ export const BENCHMARKS: BenchmarkSpec[] = [
 
 export const UST_10Y_BASE = 4.14;
 
+export interface FedMacroFigures {
+  reportDate: string;
+  reportLabel: string;
+  aiDebtIssuance2026: string;
+  igSharePct: string;
+  aiDebtOutstanding: string;
+  big7OffBsLeases: string;
+  big7TakeOrPayGuarantees: string;
+  deskThesisText: string;
+}
+
+export interface MacroBenchmarksPayload {
+  lastDataSync: string;
+  ust10y: number;
+  benchmarks: BenchmarkSpec[];
+  fedMacro: FedMacroFigures;
+}
+
+export const DEFAULT_MACRO_BENCHMARKS: MacroBenchmarksPayload = {
+  lastDataSync: 'Nov 30, 2026',
+  ust10y: UST_10Y_BASE,
+  benchmarks: BENCHMARKS,
+  fedMacro: {
+    reportDate: 'Nov 13, 2026',
+    reportLabel: 'Federal Reserve Financial Stability Report (Nov 13, 2026)',
+    aiDebtIssuance2026: '$680B+',
+    igSharePct: '31% of IG',
+    aiDebtOutstanding: '$1.1T+',
+    big7OffBsLeases: '>$1T Leases',
+    big7TakeOrPayGuarantees: '>$2T Take-or-Pay / Guarantees',
+    deskThesisText:
+      'Advanced-computing debt hit $680B+ in 2026 (31% of IG supply), while >$3T in uncommenced leases and take-or-pay guarantees sit off Big Tech balance sheets.',
+  },
+};
+
+export function parseBondsJson(raw: unknown): BondStatic[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const valid: BondStatic[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const b = item as Partial<BondStatic>;
+    if (
+      typeof b.id === 'string' &&
+      typeof b.ticker === 'string' &&
+      typeof b.issuer === 'string' &&
+      typeof b.baseOas === 'number' &&
+      typeof b.basePrice === 'number' &&
+      typeof b.duration === 'number' &&
+      typeof b.issueSizeM === 'number' &&
+      typeof b.cakeLayer === 'number' &&
+      typeof b.structureBucket === 'string' &&
+      typeof b.debtToAssetPct === 'number'
+    ) {
+      valid.push(b as BondStatic);
+    }
+  }
+  return valid.length > 0 ? valid : null;
+}
+
+export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const data = raw as Partial<MacroBenchmarksPayload>;
+  const ust10y =
+    typeof data.ust10y === 'number' && Number.isFinite(data.ust10y)
+      ? data.ust10y
+      : DEFAULT_MACRO_BENCHMARKS.ust10y;
+  const lastDataSync =
+    typeof data.lastDataSync === 'string' && data.lastDataSync.trim().length > 0
+      ? data.lastDataSync.trim()
+      : DEFAULT_MACRO_BENCHMARKS.lastDataSync;
+
+  const incomingBenchmarks = Array.isArray(data.benchmarks) ? data.benchmarks : [];
+  const mergedBenchmarks: BenchmarkSpec[] = BENCHMARKS.map((fallback) => {
+    const found = incomingBenchmarks.find(
+      (b): b is BenchmarkSpec =>
+        Boolean(b) &&
+        typeof b === 'object' &&
+        (b as BenchmarkSpec).id === fallback.id &&
+        typeof (b as BenchmarkSpec).baseOas === 'number' &&
+        typeof (b as BenchmarkSpec).baseYtw === 'number'
+    );
+    return found ? { ...fallback, ...found } : fallback;
+  });
+
+  const incomingFed =
+    data.fedMacro && typeof data.fedMacro === 'object'
+      ? (data.fedMacro as Partial<FedMacroFigures>)
+      : {};
+  const fedMacro: FedMacroFigures = {
+    reportDate:
+      typeof incomingFed.reportDate === 'string' && incomingFed.reportDate.trim()
+        ? incomingFed.reportDate.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.reportDate,
+    reportLabel:
+      typeof incomingFed.reportLabel === 'string' && incomingFed.reportLabel.trim()
+        ? incomingFed.reportLabel.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.reportLabel,
+    aiDebtIssuance2026:
+      typeof incomingFed.aiDebtIssuance2026 === 'string' && incomingFed.aiDebtIssuance2026.trim()
+        ? incomingFed.aiDebtIssuance2026.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.aiDebtIssuance2026,
+    igSharePct:
+      typeof incomingFed.igSharePct === 'string' && incomingFed.igSharePct.trim()
+        ? incomingFed.igSharePct.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.igSharePct,
+    aiDebtOutstanding:
+      typeof incomingFed.aiDebtOutstanding === 'string' && incomingFed.aiDebtOutstanding.trim()
+        ? incomingFed.aiDebtOutstanding.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.aiDebtOutstanding,
+    big7OffBsLeases:
+      typeof incomingFed.big7OffBsLeases === 'string' && incomingFed.big7OffBsLeases.trim()
+        ? incomingFed.big7OffBsLeases.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.big7OffBsLeases,
+    big7TakeOrPayGuarantees:
+      typeof incomingFed.big7TakeOrPayGuarantees === 'string' &&
+      incomingFed.big7TakeOrPayGuarantees.trim()
+        ? incomingFed.big7TakeOrPayGuarantees.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.big7TakeOrPayGuarantees,
+    deskThesisText:
+      typeof incomingFed.deskThesisText === 'string' && incomingFed.deskThesisText.trim()
+        ? incomingFed.deskThesisText.trim()
+        : DEFAULT_MACRO_BENCHMARKS.fedMacro.deskThesisText,
+  };
+
+  return {
+    lastDataSync,
+    ust10y,
+    benchmarks: mergedBenchmarks,
+    fedMacro,
+  };
+}
+
 type RawBondStatic = Omit<
   BondStatic,
   'cakeLayer' | 'structureBucket' | 'recourseLabel' | 'debtToAssetPct'

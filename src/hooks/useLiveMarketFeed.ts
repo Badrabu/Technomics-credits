@@ -2,12 +2,74 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   AI_BOND_UNIVERSE,
   BENCHMARKS,
-  UST_10Y_BASE,
+  DEFAULT_MACRO_BENCHMARKS,
+  parseBondsJson,
+  parseMacroBenchmarksJson,
   type BenchmarkId,
+  type BenchmarkSpec,
+  type BondStatic,
   type LiveBenchmark,
   type LiveBond,
+  type MacroBenchmarksPayload,
 } from '../data/bondUniverse';
 import type { AlertRuleDoc, AlertSeverity } from '../contexts/AuthContext';
+
+export type StressScenarioId =
+  | 'base'
+  | 'gpu_obsolescence'
+  | 'capex_pause'
+  | 'rates_100bps';
+
+export interface StressScenarioSpec {
+  id: StressScenarioId;
+  label: string;
+  shortLabel: string;
+  bannerTitle: string;
+  bannerDetail: string;
+}
+
+export const STRESS_SCENARIOS: StressScenarioSpec[] = [
+  {
+    id: 'base',
+    label: 'Base (Reset)',
+    shortLabel: 'Base',
+    bannerTitle: 'Base Benchmark Snapshot',
+    bannerDetail: 'Unshocked institutional starting curves across all 5 AI infrastructure layers.',
+  },
+  {
+    id: 'gpu_obsolescence',
+    label: 'GPU Obsolescence',
+    shortLabel: 'GPU Obsol.',
+    bannerTitle: 'GPU Obsolescence (-35% Silicon Value)',
+    bannerDetail:
+      'SPV / Project-Backed & GPU-Collateralized spreads blow out +180–320 bps, L5 Model Labs +140 bps, while L1–2 Senior Unsecured widens only +8–18 bps.',
+  },
+  {
+    id: 'capex_pause',
+    label: 'Capex Pause',
+    shortLabel: 'Capex Pause',
+    bannerTitle: 'Capex / Lease Pullback',
+    bannerDetail:
+      'L3 Data Center SPVs & L5 Model Labs widen +220–280 bps, L4 Neoclouds +160 bps, and L2 Chipmakers +75 bps.',
+  },
+  {
+    id: 'rates_100bps',
+    label: '+100bps Rates',
+    shortLabel: '+100bps Rates',
+    bannerTitle: '+100 bps Rates Shock (UST 10Y +1.00%)',
+    bannerDetail:
+      'Long-duration L1 IG bonds (15–40 yr curve) reprice -10% to -16% in dollar price while credit spreads hold tight (+15–25 bps).',
+  },
+];
+
+export const STRESS_SCENARIO_MAP: Record<StressScenarioId, StressScenarioSpec> =
+  STRESS_SCENARIOS.reduce(
+    (acc, item) => {
+      acc[item.id] = item;
+      return acc;
+    },
+    {} as Record<StressScenarioId, StressScenarioSpec>
+  );
 
 export interface SessionAlertItem {
   id: string;
@@ -38,8 +100,33 @@ interface UseLiveMarketFeedOptions {
   }) => Promise<void>;
 }
 
-function initBenchmarks(): Record<BenchmarkId, LiveBenchmark> {
-  const byId = (id: BenchmarkId) => BENCHMARKS.find((b) => b.id === id) || BENCHMARKS[0];
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
+function unitHash(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    hash ^= id.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash >>> 0) % 1000) / 1000;
+}
+
+function getHalfBidAskSpread(ratingBucket: BondStatic['ratingBucket']): number {
+  if (ratingBucket === 'CCC') return 0.35;
+  if (ratingBucket === 'B') return 0.2;
+  if (ratingBucket === 'IG') return 0.06;
+  return 0.12;
+}
+
+function createBaselineBenchmarks(
+  specs: readonly BenchmarkSpec[] = BENCHMARKS
+): Record<BenchmarkId, LiveBenchmark> {
+  const byId = (id: BenchmarkId) =>
+    specs.find((b) => b.id === id) ||
+    BENCHMARKS.find((b) => b.id === id) ||
+    BENCHMARKS[0];
   const hy = byId('ICE_HY');
   const ig = byId('ICE_IG');
   const tech = byId('BBG_HY_TECH');
@@ -50,61 +137,43 @@ function initBenchmarks(): Record<BenchmarkId, LiveBenchmark> {
       ...hy,
       oas: hy.baseOas,
       ytw: hy.baseYtw,
-      oasChange1D: -3,
+      oasChange1D: 0,
       totalReturn1Y: 8.42,
     },
     ICE_IG: {
       ...ig,
       oas: ig.baseOas,
       ytw: ig.baseYtw,
-      oasChange1D: -1,
+      oasChange1D: 0,
       totalReturn1Y: 5.84,
     },
     BBG_HY_TECH: {
       ...tech,
       oas: tech.baseOas,
       ytw: tech.baseYtw,
-      oasChange1D: 4,
+      oasChange1D: 0,
       totalReturn1Y: 9.18,
     },
     ICE_BB_B: {
       ...bbb,
       oas: bbb.baseOas,
       ytw: bbb.baseYtw,
-      oasChange1D: -2,
+      oasChange1D: 0,
       totalReturn1Y: 7.85,
     },
   };
 }
 
-function initBonds(benchmarkOas: number): LiveBond[] {
-  const initialDrifts = [
-    -5, 9, 12, 18, 11,
-    8, 22, 34, 16, 11, 14, -4,
-    -3, 12, 29, 6, -6, 7, 24, 13, 5, 7,
-    -5, -7, -3, 19,
-    21, 26, 10, 2, 6, 27,
-    // New Layer 1-5 bonds (16 issues)
-    11, 7, 14, 19,
-    13,
-    -4, -2,
-    -1, -2, 6, -1,
-    -1, -1, -2, -1, 4,
-  ];
-  return AI_BOND_UNIVERSE.map((b, idx) => {
-    const oasDelta = initialDrifts[idx] ?? 0;
-    const oas = Math.max(40, b.baseOas + oasDelta);
-    const ytw = Number((UST_10Y_BASE + oas / 100).toFixed(2));
-    const priceChange1D = Number((-(oasDelta / 100) * b.duration).toFixed(2));
-    const price = Number(Math.max(55, Math.min(115, b.basePrice + priceChange1D)).toFixed(2));
-    const halfSpread =
-      b.ratingBucket === 'CCC'
-        ? 0.35
-        : b.ratingBucket === 'B'
-        ? 0.2
-        : b.ratingBucket === 'IG'
-        ? 0.06
-        : 0.12;
+function createBaselineBonds(
+  universe: readonly BondStatic[],
+  ust10yBase: number,
+  benchmarkOas: number
+): LiveBond[] {
+  return universe.map((b) => {
+    const oas = b.baseOas;
+    const price = Number(b.basePrice.toFixed(2));
+    const ytw = Number((ust10yBase + oas / 100).toFixed(2));
+    const halfSpread = getHalfBidAskSpread(b.ratingBucket);
     return {
       ...b,
       price,
@@ -112,11 +181,210 @@ function initBonds(benchmarkOas: number): LiveBond[] {
       askPrice: Number((price + halfSpread).toFixed(2)),
       ytw,
       oas,
-      priceChange1D,
-      oasChange1D: oasDelta,
-      ytwChange1D: Number((oasDelta / 100).toFixed(2)),
+      priceChange1D: 0,
+      oasChange1D: 0,
+      ytwChange1D: 0,
       spreadVsBenchmark: oas - benchmarkOas,
-      lastTickDirection: oasDelta > 0 ? 'down' : oasDelta < 0 ? 'up' : 'flat',
+      lastTickDirection: 'flat',
+    };
+  });
+}
+
+function cloneBenchmarks(
+  source: Record<BenchmarkId, LiveBenchmark>
+): Record<BenchmarkId, LiveBenchmark> {
+  return {
+    ICE_HY: { ...source.ICE_HY },
+    ICE_IG: { ...source.ICE_IG },
+    BBG_HY_TECH: { ...source.BBG_HY_TECH },
+    ICE_BB_B: { ...source.ICE_BB_B },
+  };
+}
+
+function cloneBonds(source: readonly LiveBond[]): LiveBond[] {
+  return source.map((b) => ({ ...b }));
+}
+
+function computeScenarioBenchmarks(
+  baseline: Record<BenchmarkId, LiveBenchmark>,
+  scenario: StressScenarioId,
+  ust10yBase: number
+): { benchmarks: Record<BenchmarkId, LiveBenchmark>; ust10y: number } {
+  if (scenario === 'base') {
+    return { benchmarks: cloneBenchmarks(baseline), ust10y: ust10yBase };
+  }
+
+  const rateDeltaPct = scenario === 'rates_100bps' ? 1.0 : 0;
+  const nextUst = Number((ust10yBase + rateDeltaPct).toFixed(2));
+
+  const oasShifts: Record<Exclude<StressScenarioId, 'base'>, Record<BenchmarkId, number>> = {
+    gpu_obsolescence: {
+      ICE_HY: 46,
+      ICE_IG: 8,
+      BBG_HY_TECH: 78,
+      ICE_BB_B: 34,
+    },
+    capex_pause: {
+      ICE_HY: 62,
+      ICE_IG: 14,
+      BBG_HY_TECH: 96,
+      ICE_BB_B: 48,
+    },
+    rates_100bps: {
+      ICE_HY: 22,
+      ICE_IG: 16,
+      BBG_HY_TECH: 24,
+      ICE_BB_B: 20,
+    },
+  };
+
+  const shifts = oasShifts[scenario];
+  const next = cloneBenchmarks(baseline);
+  (Object.keys(next) as BenchmarkId[]).forEach((key) => {
+    const base = baseline[key];
+    const delta = shifts[key];
+    const oas = base.oas + delta;
+    const ytw = Number((nextUst + oas / 100).toFixed(2));
+    next[key] = {
+      ...base,
+      oas,
+      ytw,
+      oasChange1D: delta,
+    };
+  });
+
+  return { benchmarks: next, ust10y: nextUst };
+}
+
+function computeScenarioBonds(
+  baselineBonds: readonly LiveBond[],
+  scenario: StressScenarioId,
+  nextUst10y: number,
+  activeBenchOas: number
+): LiveBond[] {
+  if (scenario === 'base') {
+    return baselineBonds.map((b) => ({
+      ...b,
+      spreadVsBenchmark: b.oas - activeBenchOas,
+    }));
+  }
+
+  return baselineBonds.map((base) => {
+    const h = unitHash(base.id);
+    const halfSpread = getHalfBidAskSpread(base.ratingBucket);
+
+    let oasShockBps = 0;
+    let priceChange1D = 0;
+    let ytwChange1D = 0;
+
+    if (scenario === 'gpu_obsolescence') {
+      // GPU Obsolescence (-35% Silicon Value):
+      // - GPU-Collateralized & SPV / Project-Backed: +180 to +320 bps (sharp price drops)
+      // - Layer 5 Model Labs (unsecured): +140 bps
+      // - Layer 1-2 Senior Unsecured: +8 to +18 bps
+      if (base.structureBucket === 'GPU-Backed HY') {
+        const riskFactor = clamp(
+          (base.gpuExposurePct / 100) * 0.55 +
+            clamp((base.debtToAssetPct - 74) / 20, 0, 1) * 0.35 +
+            h * 0.1,
+          0,
+          1
+        );
+        oasShockBps = Math.round(235 + riskFactor * 85); // +235 to +320 bps
+      } else if (base.structureBucket === 'SPV / Project-Backed') {
+        const riskFactor = clamp(
+          clamp((base.debtToAssetPct - 70) / 22, 0, 1) * 0.6 +
+            (base.gpuExposurePct / 100) * 0.25 +
+            h * 0.15,
+          0,
+          1
+        );
+        oasShockBps = Math.round(180 + riskFactor * 95); // +180 to +275 bps
+      } else if (base.cakeLayer === 5) {
+        oasShockBps = 140; // Layer 5 Model Labs: +140 bps
+      } else if (base.cakeLayer === 1 || base.cakeLayer === 2) {
+        const levFactor = clamp((base.debtToAssetPct - 12) / 64, 0, 1);
+        oasShockBps = Math.round(8 + levFactor * 10); // +8 to +18 bps
+      } else if (base.cakeLayer === 4) {
+        oasShockBps = Math.round(145 + h * 35);
+      } else {
+        oasShockBps = 28;
+      }
+
+      const distressMult =
+        base.structureBucket === 'GPU-Backed HY'
+          ? 1.25
+          : base.structureBucket === 'SPV / Project-Backed'
+          ? 1.15
+          : 1.0;
+      priceChange1D = Number((-(oasShockBps / 100) * base.duration * distressMult).toFixed(2));
+      ytwChange1D = Number((oasShockBps / 100).toFixed(2));
+    } else if (scenario === 'capex_pause') {
+      // Capex / Lease Pullback:
+      // - Layer 3 Data Center SPVs & Layer 5 Model Labs: +220 to +280 bps
+      // - Layer 4 Neoclouds: +160 bps
+      // - Layer 2 Chipmakers: +75 bps
+      if (
+        base.cakeLayer === 5 ||
+        (base.cakeLayer === 3 && base.structureBucket === 'SPV / Project-Backed')
+      ) {
+        const riskFactor = clamp(
+          clamp((base.debtToAssetPct - 58) / 34, 0, 1) * 0.7 + h * 0.3,
+          0,
+          1
+        );
+        oasShockBps = Math.round(220 + riskFactor * 60); // +220 to +280 bps
+      } else if (base.cakeLayer === 4) {
+        oasShockBps = Math.round(154 + h * 14); // centered at +160 bps
+      } else if (base.cakeLayer === 2) {
+        oasShockBps = Math.round(70 + h * 12); // centered at +75 bps
+      } else if (base.cakeLayer === 3) {
+        oasShockBps = 62;
+      } else {
+        oasShockBps =
+          base.structureBucket === 'SPV / Project-Backed'
+            ? Math.round(105 + h * 25)
+            : Math.round(12 + clamp((base.debtToAssetPct - 12) / 45, 0, 1) * 14);
+      }
+
+      priceChange1D = Number((-(oasShockBps / 100) * base.duration * 1.05).toFixed(2));
+      ytwChange1D = Number((oasShockBps / 100).toFixed(2));
+    } else if (scenario === 'rates_100bps') {
+      // +100 bps Rates Shock:
+      // - UST 10Y +1.00%
+      // - Credit spreads stay relatively tight (+15 to +25 bps)
+      // - Long-duration Layer 1 IG bonds (15-40 yr hyperscaler curve) drop -10% to -16% in dollar price
+      const levFactor = clamp((base.debtToAssetPct - 12) / 80, 0, 1);
+      oasShockBps = Math.round(15 + levFactor * 10); // +15 to +25 bps
+      const totalYieldDeltaPct = 1.0 + oasShockBps / 100;
+      ytwChange1D = Number(totalYieldDeltaPct.toFixed(2));
+
+      if (base.cakeLayer === 1 && base.ratingBucket === 'IG') {
+        const durFactor = clamp((base.duration - 6.1) / 1.4, 0, 1);
+        const dropPct = 0.105 + durFactor * 0.052;
+        priceChange1D = Number((-base.price * dropPct).toFixed(2));
+      } else {
+        priceChange1D = Number((-totalYieldDeltaPct * base.duration).toFixed(2));
+      }
+    }
+
+    const nextOas = Math.max(40, base.oas + oasShockBps);
+    const nextYtw = Number((nextUst10y + nextOas / 100).toFixed(2));
+    const nextPrice = Number(clamp(base.price + priceChange1D, 42, 115).toFixed(2));
+    const actualPriceDelta = Number((nextPrice - base.price).toFixed(2));
+
+    return {
+      ...base,
+      oas: nextOas,
+      ytw: nextYtw,
+      price: nextPrice,
+      bidPrice: Number((nextPrice - halfSpread).toFixed(2)),
+      askPrice: Number((nextPrice + halfSpread).toFixed(2)),
+      oasChange1D: oasShockBps,
+      ytwChange1D,
+      priceChange1D: actualPriceDelta,
+      spreadVsBenchmark: nextOas - activeBenchOas,
+      lastTickDirection: actualPriceDelta < 0 ? 'down' : actualPriceDelta > 0 ? 'up' : 'flat',
     };
   });
 }
@@ -136,7 +404,8 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
       ruleId: 'system_auto',
       bondId: 'crwv-unsec-1175-31',
       bondIssuer: 'CoreWeave HoldCo Distressed Unsecured Notes',
-      headline: 'Unsecured corporate junk widened +34 bps on priority equipment SPV issuance concerns',
+      headline:
+        'Unsecured corporate junk widened +34 bps on priority equipment SPV issuance concerns',
       metricLabel: '1D OAS Shift (bps)',
       observedValue: 34,
       severity: 'critical',
@@ -149,7 +418,8 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
       ruleId: 'system_auto',
       bondId: 'jptr-nm-10625-31',
       bondIssuer: 'Project Jupiter New Mexico AI Campus SPV',
-      headline: 'Contract-backed SPV widened +29 bps following behind-the-meter power permitting delay notice',
+      headline:
+        'Contract-backed SPV widened +29 bps following behind-the-meter power permitting delay notice',
       metricLabel: '1D OAS Shift (bps)',
       observedValue: 29,
       severity: 'critical',
@@ -162,7 +432,8 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
       ruleId: 'system_auto',
       bondId: 'zayo-metro-950-30',
       bondIssuer: 'Zayo AI Metro Dark Fiber Unsecured Notes',
-      headline: 'Unsecured fiber junk widened +26 bps vs ICE BofA US HY on conduit securitization headlines',
+      headline:
+        'Unsecured fiber junk widened +26 bps vs ICE BofA US HY on conduit securitization headlines',
       metricLabel: '1D OAS Shift (bps)',
       observedValue: 26,
       severity: 'warning',
@@ -179,9 +450,28 @@ export function useLiveMarketFeed({
   isAuthenticated,
   onPersistAlert,
 }: UseLiveMarketFeedOptions) {
-  const [benchmarks, setBenchmarks] = useState<Record<BenchmarkId, LiveBenchmark>>(initBenchmarks);
-  const [ust10y, setUst10y] = useState<number>(UST_10Y_BASE);
-  const [bonds, setBonds] = useState<LiveBond[]>(() => initBonds(BENCHMARKS[0].baseOas));
+  // Immutable baseline snapshots (initialized instantly from fallback, then hydrated from /data/*.json)
+  const baselineBenchmarksRef = useRef<Record<BenchmarkId, LiveBenchmark>>(
+    createBaselineBenchmarks(DEFAULT_MACRO_BENCHMARKS.benchmarks)
+  );
+  const baselineUst10yRef = useRef<number>(DEFAULT_MACRO_BENCHMARKS.ust10y);
+  const baselineBondsRef = useRef<readonly LiveBond[]>(
+    createBaselineBonds(
+      AI_BOND_UNIVERSE,
+      DEFAULT_MACRO_BENCHMARKS.ust10y,
+      baselineBenchmarksRef.current.ICE_HY.oas
+    )
+  );
+
+  const [macroBenchmarks, setMacroBenchmarks] =
+    useState<MacroBenchmarksPayload>(DEFAULT_MACRO_BENCHMARKS);
+  const [baselineVersion, setBaselineVersion] = useState<number>(0);
+  const [benchmarks, setBenchmarks] = useState<Record<BenchmarkId, LiveBenchmark>>(() =>
+    cloneBenchmarks(baselineBenchmarksRef.current)
+  );
+  const [ust10y, setUst10y] = useState<number>(baselineUst10yRef.current);
+  const [bonds, setBonds] = useState<LiveBond[]>(() => cloneBonds(baselineBondsRef.current));
+  const [activeScenario, setActiveScenario] = useState<StressScenarioId>('base');
   const [isLive, setIsLive] = useState<boolean>(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(() => new Date());
   const [sessionAlerts, setSessionAlerts] = useState<SessionAlertItem[]>(buildInitialSessionAlerts);
@@ -194,55 +484,166 @@ export function useLiveMarketFeed({
   authRef.current = isAuthenticated;
   const persistRef = useRef(onPersistAlert);
   persistRef.current = onPersistAlert;
+  const selectedBenchmarkRef = useRef<BenchmarkId>(selectedBenchmark);
+  selectedBenchmarkRef.current = selectedBenchmark;
+  const activeScenarioRef = useRef<StressScenarioId>(activeScenario);
+  activeScenarioRef.current = activeScenario;
 
-  const evaluateAlerts = useCallback(
-    (nextBonds: LiveBond[], forceEmitKey?: string) => {
-      const nowMs = Date.now();
-      const timeStr = new Date(nowMs).toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-      });
+  // Dynamically load bond tape & macro benchmarks from /data/bonds.json and /data/macro_benchmarks.json
+  // with instant fallback to hardcoded arrays if fetch fails.
+  useEffect(() => {
+    const controller = new AbortController();
+    const rawBase = import.meta.env.BASE_URL || '/';
+    const basePrefix = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+    const bondsUrl = `${basePrefix}data/bonds.json`;
+    const macroUrl = `${basePrefix}data/macro_benchmarks.json`;
 
-      const triggered: SessionAlertItem[] = [];
+    async function hydrateFromPublicData() {
+      const [bondsRes, macroRes] = await Promise.allSettled([
+        fetch(bondsUrl, { cache: 'no-cache', signal: controller.signal }),
+        fetch(macroUrl, { cache: 'no-cache', signal: controller.signal }),
+      ]);
 
-      // 1. Evaluate custom user alert rules
-      for (const rule of rulesRef.current) {
-        if (!rule.enabled) continue;
-        const targets =
-          rule.bondId === 'ALL_BONDS'
-            ? nextBonds
-            : nextBonds.filter((b) => b.id === rule.bondId);
+      let loadedBonds: BondStatic[] | null = null;
+      if (bondsRes.status === 'fulfilled' && bondsRes.value.ok) {
+        try {
+          const json: unknown = await bondsRes.value.json();
+          loadedBonds = parseBondsJson(json);
+        } catch {
+          loadedBonds = null;
+        }
+      }
 
-        for (const bond of targets) {
-          let observed = 0;
-          let metricLabel = 'OAS (bps)';
-          if (rule.metric === 'oas_bps') {
-            observed = bond.oas;
-            metricLabel = 'OAS (bps)';
-          } else if (rule.metric === 'ytw_pct') {
-            observed = bond.ytw;
-            metricLabel = 'YTW (%)';
-          } else if (rule.metric === 'price_pts') {
-            observed = bond.price;
-            metricLabel = 'Price (pts)';
-          } else {
-            observed = bond.oasChange1D;
-            metricLabel = '1D OAS Shift (bps)';
-          }
+      let loadedMacro: MacroBenchmarksPayload | null = null;
+      if (macroRes.status === 'fulfilled' && macroRes.value.ok) {
+        try {
+          const json: unknown = await macroRes.value.json();
+          loadedMacro = parseMacroBenchmarksJson(json);
+        } catch {
+          loadedMacro = null;
+        }
+      }
 
-          const breached =
-            rule.direction === 'above' ? observed >= rule.threshold : observed <= rule.threshold;
-          if (!breached) continue;
+      if (controller.signal.aborted || (!loadedBonds && !loadedMacro)) {
+        return;
+      }
 
-          const cdKey = `rule:${rule.id}:${bond.id}`;
-          const lastFired = cooldownRef.current[cdKey] ?? 0;
-          if (nowMs - lastFired < 45000 && forceEmitKey !== bond.id) continue;
-          cooldownRef.current[cdKey] = nowMs;
+      const resolvedMacro = loadedMacro ?? DEFAULT_MACRO_BENCHMARKS;
+      const resolvedBonds = loadedBonds ?? AI_BOND_UNIVERSE;
+      const nextBaseBenchmarks = createBaselineBenchmarks(resolvedMacro.benchmarks);
+      const activeBenchKey = selectedBenchmarkRef.current;
+      const nextBaseBonds = createBaselineBonds(
+        resolvedBonds,
+        resolvedMacro.ust10y,
+        nextBaseBenchmarks[activeBenchKey].oas
+      );
 
-          const headline = `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} breached ${metricLabel} ${rule.direction} ${rule.threshold} (live: ${observed})`;
-          const item: SessionAlertItem = {
-            id: `evt-${nowMs}-${bond.id}-${rule.id.slice(0, 6)}`,
+      baselineBenchmarksRef.current = nextBaseBenchmarks;
+      baselineUst10yRef.current = resolvedMacro.ust10y;
+      baselineBondsRef.current = nextBaseBonds;
+
+      const currentScenario = activeScenarioRef.current;
+      const { benchmarks: scenarioBenchmarks, ust10y: scenarioUst } = computeScenarioBenchmarks(
+        nextBaseBenchmarks,
+        currentScenario,
+        resolvedMacro.ust10y
+      );
+      const scenarioBonds = computeScenarioBonds(
+        nextBaseBonds,
+        currentScenario,
+        scenarioUst,
+        scenarioBenchmarks[activeBenchKey].oas
+      );
+
+      setMacroBenchmarks(resolvedMacro);
+      setBenchmarks(scenarioBenchmarks);
+      setUst10y(scenarioUst);
+      setBonds(scenarioBonds);
+      setBaselineVersion((v) => v + 1);
+    }
+
+    void hydrateFromPublicData();
+    return () => controller.abort();
+  }, []);
+
+  const baselineOasById = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const b of baselineBondsRef.current) {
+      map[b.id] = b.oas;
+    }
+    return map;
+  }, [baselineVersion]);
+
+  const baselinePriceById = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const b of baselineBondsRef.current) {
+      map[b.id] = b.price;
+    }
+    return map;
+  }, [baselineVersion]);
+
+  const evaluateAlerts = useCallback((nextBonds: LiveBond[], forceEmitKey?: string) => {
+    const nowMs = Date.now();
+    const timeStr = new Date(nowMs).toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+
+    const triggered: SessionAlertItem[] = [];
+
+    // 1. Evaluate custom user alert rules
+    for (const rule of rulesRef.current) {
+      if (!rule.enabled) continue;
+      const targets =
+        rule.bondId === 'ALL_BONDS'
+          ? nextBonds
+          : nextBonds.filter((b) => b.id === rule.bondId);
+
+      for (const bond of targets) {
+        let observed = 0;
+        let metricLabel = 'OAS (bps)';
+        if (rule.metric === 'oas_bps') {
+          observed = bond.oas;
+          metricLabel = 'OAS (bps)';
+        } else if (rule.metric === 'ytw_pct') {
+          observed = bond.ytw;
+          metricLabel = 'YTW (%)';
+        } else if (rule.metric === 'price_pts') {
+          observed = bond.price;
+          metricLabel = 'Price (pts)';
+        } else {
+          observed = bond.oasChange1D;
+          metricLabel = '1D OAS Shift (bps)';
+        }
+
+        const breached =
+          rule.direction === 'above' ? observed >= rule.threshold : observed <= rule.threshold;
+        if (!breached) continue;
+
+        const cdKey = `rule:${rule.id}:${bond.id}`;
+        const lastFired = cooldownRef.current[cdKey] ?? 0;
+        if (nowMs - lastFired < 45000 && forceEmitKey !== bond.id) continue;
+        cooldownRef.current[cdKey] = nowMs;
+
+        const headline = `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} breached ${metricLabel} ${rule.direction} ${rule.threshold} (live: ${observed})`;
+        const item: SessionAlertItem = {
+          id: `evt-${nowMs}-${bond.id}-${rule.id.slice(0, 6)}`,
+          ruleId: rule.id,
+          bondId: bond.id,
+          bondIssuer: bond.issuer,
+          headline,
+          metricLabel,
+          observedValue: observed,
+          severity: rule.severity,
+          status: 'open',
+          triggeredAt: timeStr,
+          persisted: authRef.current,
+        };
+        triggered.push(item);
+
+        if (authRef.current) {
+          void persistRef.current({
             ruleId: rule.id,
             bondId: bond.id,
             bondIssuer: bond.issuer,
@@ -250,43 +651,43 @@ export function useLiveMarketFeed({
             metricLabel,
             observedValue: observed,
             severity: rule.severity,
-            status: 'open',
-            triggeredAt: timeStr,
-            persisted: authRef.current,
-          };
-          triggered.push(item);
-
-          if (authRef.current) {
-            void persistRef.current({
-              ruleId: rule.id,
-              bondId: bond.id,
-              bondIssuer: bond.issuer,
-              headline,
-              metricLabel,
-              observedValue: observed,
-              severity: rule.severity,
-            });
-          }
-          break; // at most one trigger per rule per tick
+          });
         }
+        break;
       }
+    }
 
-      // 2. Built-in automated significant market-shift detector (single-tick or cumulative wide shock)
-      for (const bond of nextBonds) {
-        if (Math.abs(bond.oasChange1D) >= 28 || forceEmitKey === bond.id) {
-          const cdKey = `auto:${bond.id}`;
-          const lastFired = cooldownRef.current[cdKey] ?? 0;
-          if (nowMs - lastFired < 60000 && forceEmitKey !== bond.id) continue;
-          cooldownRef.current[cdKey] = nowMs;
+    // 2. Built-in automated significant market-shift detector
+    for (const bond of nextBonds) {
+      if (Math.abs(bond.oasChange1D) >= 28 || forceEmitKey === bond.id) {
+        const cdKey = `auto:${bond.id}`;
+        const lastFired = cooldownRef.current[cdKey] ?? 0;
+        if (nowMs - lastFired < 60000 && forceEmitKey !== bond.id) continue;
+        cooldownRef.current[cdKey] = nowMs;
 
-          const widening = bond.oasChange1D >= 0;
-          const severity: AlertSeverity = Math.abs(bond.oasChange1D) >= 35 ? 'critical' : 'warning';
-          const headline = widening
-            ? `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} OAS widened +${bond.oasChange1D} bps (${bond.oas} bps live)`
-            : `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} OAS tightened ${bond.oasChange1D} bps (${bond.oas} bps live)`;
+        const widening = bond.oasChange1D >= 0;
+        const severity: AlertSeverity = Math.abs(bond.oasChange1D) >= 35 ? 'critical' : 'warning';
+        const headline = widening
+          ? `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} OAS widened +${bond.oasChange1D} bps (${bond.oas} bps live)`
+          : `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} OAS tightened ${bond.oasChange1D} bps (${bond.oas} bps live)`;
 
-          const item: SessionAlertItem = {
-            id: `auto-${nowMs}-${bond.id}`,
+        const item: SessionAlertItem = {
+          id: `auto-${nowMs}-${bond.id}`,
+          ruleId: 'system_auto',
+          bondId: bond.id,
+          bondIssuer: bond.issuer,
+          headline,
+          metricLabel: '1D OAS Shift (bps)',
+          observedValue: bond.oasChange1D,
+          severity,
+          status: 'open',
+          triggeredAt: timeStr,
+          persisted: authRef.current,
+        };
+        triggered.push(item);
+
+        if (authRef.current) {
+          void persistRef.current({
             ruleId: 'system_auto',
             bondId: bond.id,
             bondIssuer: bond.issuer,
@@ -294,33 +695,16 @@ export function useLiveMarketFeed({
             metricLabel: '1D OAS Shift (bps)',
             observedValue: bond.oasChange1D,
             severity,
-            status: 'open',
-            triggeredAt: timeStr,
-            persisted: authRef.current,
-          };
-          triggered.push(item);
-
-          if (authRef.current) {
-            void persistRef.current({
-              ruleId: 'system_auto',
-              bondId: bond.id,
-              bondIssuer: bond.issuer,
-              headline,
-              metricLabel: '1D OAS Shift (bps)',
-              observedValue: bond.oasChange1D,
-              severity,
-            });
-          }
+          });
         }
       }
+    }
 
-      if (triggered.length > 0) {
-        setSessionAlerts((prev) => [...triggered, ...prev].slice(0, 30));
-        setLatestToastAlert(triggered[0]);
-      }
-    },
-    []
-  );
+    if (triggered.length > 0) {
+      setSessionAlerts((prev) => [...triggered, ...prev].slice(0, 30));
+      setLatestToastAlert(triggered[0]);
+    }
+  }, []);
 
   // Periodic real-time tick stream (every 2.5s when live)
   useEffect(() => {
@@ -328,7 +712,7 @@ export function useLiveMarketFeed({
 
     const timer = window.setInterval(() => {
       const rateTick = (Math.random() - 0.5) * 0.015;
-      const nextUst = Number(Math.max(3.6, Math.min(4.85, ust10y + rateTick)).toFixed(2));
+      const nextUst = Number(clamp(ust10y + rateTick, 3.6, 5.85).toFixed(2));
       setUst10y(nextUst);
 
       let activeBenchOas = benchmarks[selectedBenchmark].oas;
@@ -340,7 +724,7 @@ export function useLiveMarketFeed({
           const step = Math.round((Math.random() - 0.49) * 3 + pull);
           const bMinOas = key === 'ICE_IG' ? 60 : 160;
           const oas = Math.max(bMinOas, Math.min(620, b.oas + step));
-          const oasChange1D = Math.max(-40, Math.min(60, b.oasChange1D + step));
+          const oasChange1D = Math.max(-40, Math.min(120, b.oasChange1D + step));
           const ytw = Number((nextUst + oas / 100).toFixed(2));
           next[key] = { ...b, oas, ytw, oasChange1D };
           if (key === selectedBenchmark) activeBenchOas = oas;
@@ -364,17 +748,8 @@ export function useLiveMarketFeed({
           const nextOasChg1D = bond.oasChange1D + (nextOas - bond.oas);
           const nextYtw = Number((nextUst + nextOas / 100).toFixed(2));
           const nextPriceChg1D = Number((-(nextOasChg1D / 100) * bond.duration).toFixed(2));
-          const nextPrice = Number(
-            Math.max(52, Math.min(114, bond.basePrice + nextPriceChg1D)).toFixed(2)
-          );
-          const halfSpread =
-            bond.ratingBucket === 'CCC'
-              ? 0.35
-              : bond.ratingBucket === 'B'
-              ? 0.2
-              : bond.ratingBucket === 'IG'
-              ? 0.06
-              : 0.12;
+          const nextPrice = Number(clamp(bond.basePrice + nextPriceChg1D, 42, 115).toFixed(2));
+          const halfSpread = getHalfBidAskSpread(bond.ratingBucket);
           return {
             ...bond,
             oas: nextOas,
@@ -387,7 +762,11 @@ export function useLiveMarketFeed({
             priceChange1D: nextPriceChg1D,
             spreadVsBenchmark: nextOas - activeBenchOas,
             lastTickDirection:
-              nextOas < bond.oas ? ('up' as const) : nextOas > bond.oas ? ('down' as const) : ('flat' as const),
+              nextOas < bond.oas
+                ? ('up' as const)
+                : nextOas > bond.oas
+                ? ('down' as const)
+                : ('flat' as const),
           };
         });
         evaluateAlerts(updated);
@@ -409,47 +788,82 @@ export function useLiveMarketFeed({
     }));
   }, [bonds, benchmarks, selectedBenchmark]);
 
-  // Manual shock simulator for testing automated market-shift alerts on demand
-  const simulateMarketShock = useCallback(
-    (targetBondId?: string) => {
-      const activeBenchOas = benchmarks[selectedBenchmark].oas;
-      const chosenId = targetBondId || 'spcx-gpu-mezz-9625-31';
-      setBonds((prev) => {
-        const targetObj = prev.find((b) => b.id === chosenId);
-        const targetSector = targetObj?.subSector || 'GPU Financing SPVs';
-        const updated = prev.map((bond) => {
-          const isTarget = bond.id === chosenId;
-          const isPeer = bond.subSector === targetSector && !isTarget;
-          const shockBps = isTarget ? 34 : isPeer ? 12 : 0;
-          if (shockBps === 0) return bond;
+  // Apply one of the 3 Wall Street stress-test scenarios OR instant exact reset to Base
+  const applyStressScenario = useCallback(
+    (scenario: StressScenarioId) => {
+      setIsLive(false);
 
-          const nextOas = bond.oas + shockBps;
-          const nextOasChg1D = bond.oasChange1D + shockBps;
-          const nextYtw = Number((ust10y + nextOas / 100).toFixed(2));
-          const nextPriceChg1D = Number((-(nextOasChg1D / 100) * bond.duration).toFixed(2));
-          const nextPrice = Number(Math.max(50, bond.basePrice + nextPriceChg1D).toFixed(2));
-          const halfSpread =
-            bond.ratingBucket === 'CCC' ? 0.35 : bond.ratingBucket === 'B' ? 0.2 : 0.12;
-          return {
-            ...bond,
-            oas: nextOas,
-            ytw: nextYtw,
-            price: nextPrice,
-            bidPrice: Number((nextPrice - halfSpread).toFixed(2)),
-            askPrice: Number((nextPrice + halfSpread).toFixed(2)),
-            oasChange1D: nextOasChg1D,
-            ytwChange1D: Number((nextOasChg1D / 100).toFixed(2)),
-            priceChange1D: nextPriceChg1D,
-            spreadVsBenchmark: nextOas - activeBenchOas,
-            lastTickDirection: 'down' as const,
-          };
-        });
-        evaluateAlerts(updated, chosenId);
-        return updated;
-      });
+      const { benchmarks: nextBenchmarks, ust10y: nextUst } = computeScenarioBenchmarks(
+        baselineBenchmarksRef.current,
+        scenario,
+        baselineUst10yRef.current
+      );
+      const activeBenchOas = nextBenchmarks[selectedBenchmark].oas;
+      const nextBonds = computeScenarioBonds(
+        baselineBondsRef.current,
+        scenario,
+        nextUst,
+        activeBenchOas
+      );
+
+      setActiveScenario(scenario);
+      setUst10y(nextUst);
+      setBenchmarks(nextBenchmarks);
+      setBonds(nextBonds);
       setLastUpdated(new Date());
+
+      if (scenario === 'base') {
+        setLatestToastAlert(null);
+        return;
+      }
+
+      const spec = STRESS_SCENARIO_MAP[scenario];
+      const worstByOas = [...nextBonds].sort((a, b) => b.oasChange1D - a.oasChange1D)[0];
+      const worstByPrice = [...nextBonds].sort((a, b) => a.priceChange1D - b.priceChange1D)[0];
+      const focalBond = scenario === 'rates_100bps' ? worstByPrice : worstByOas;
+      if (!focalBond) return;
+
+      const nowStr = new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+
+      const headline =
+        scenario === 'rates_100bps'
+          ? `${spec.bannerTitle} — ${focalBond.ticker} ${focalBond.coupon}% ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live)`
+          : `${spec.bannerTitle} — ${focalBond.ticker} ${focalBond.coupon}% ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live)`;
+
+      const alertItem: SessionAlertItem = {
+        id: `stress-${Date.now()}-${scenario}`,
+        ruleId: 'system_auto',
+        bondId: focalBond.id,
+        bondIssuer: focalBond.issuer,
+        headline,
+        metricLabel: scenario === 'rates_100bps' ? 'Price Shift (pts)' : '1D OAS Shift (bps)',
+        observedValue:
+          scenario === 'rates_100bps' ? focalBond.priceChange1D : focalBond.oasChange1D,
+        severity: 'critical',
+        status: 'open',
+        triggeredAt: nowStr,
+        persisted: false,
+      };
+
+      setSessionAlerts((prev) => [alertItem, ...prev].slice(0, 30));
+      setLatestToastAlert(alertItem);
     },
-    [benchmarks, selectedBenchmark, ust10y, evaluateAlerts]
+    [selectedBenchmark]
+  );
+
+  const resetToBaseline = useCallback(() => {
+    applyStressScenario('base');
+  }, [applyStressScenario]);
+
+  const simulateMarketShock = useCallback(
+    (_targetBondId?: string) => {
+      applyStressScenario('gpu_obsolescence');
+    },
+    [applyStressScenario]
   );
 
   const updateSessionAlertStatus = useCallback(
@@ -472,13 +886,18 @@ export function useLiveMarketFeed({
       bondsAligned.reduce((sum, b) => sum + b.oas * b.issueSizeM, 0) / Math.max(1, totalParM)
     );
     const weightedYtw = Number(
-      (bondsAligned.reduce((sum, b) => sum + b.ytw * b.issueSizeM, 0) / Math.max(1, totalParM)).toFixed(2)
+      (
+        bondsAligned.reduce((sum, b) => sum + b.ytw * b.issueSizeM, 0) / Math.max(1, totalParM)
+      ).toFixed(2)
     );
     const weightedPrice = Number(
-      (bondsAligned.reduce((sum, b) => sum + b.price * b.issueSizeM, 0) / Math.max(1, totalParM)).toFixed(2)
+      (
+        bondsAligned.reduce((sum, b) => sum + b.price * b.issueSizeM, 0) / Math.max(1, totalParM)
+      ).toFixed(2)
     );
     const weightedOasChg1D = Math.round(
-      bondsAligned.reduce((sum, b) => sum + b.oasChange1D * b.issueSizeM, 0) / Math.max(1, totalParM)
+      bondsAligned.reduce((sum, b) => sum + b.oasChange1D * b.issueSizeM, 0) /
+        Math.max(1, totalParM)
     );
     const activeBench = benchmarks[selectedBenchmark];
     const spreadVsBench = weightedOas - activeBench.oas;
@@ -493,7 +912,6 @@ export function useLiveMarketFeed({
     );
     const seniorUnsecuredSharePct = Number((100 - spvAssetBackedSharePct).toFixed(1));
 
-    // Par-weighted years to maturity from reference date (2026-11-30) vs 4.0yr GPU economic life
     const refMs = new Date('2026-11-30T00:00:00Z').getTime();
     const weightedAvgMaturityYrs = Number(
       (
@@ -527,6 +945,13 @@ export function useLiveMarketFeed({
 
   return {
     bonds: bondsAligned,
+    macroBenchmarks,
+    baselineOasById,
+    baselinePriceById,
+    baselineUst10y: macroBenchmarks.ust10y,
+    activeScenario,
+    applyStressScenario,
+    resetToBaseline,
     benchmarks,
     activeBenchmark: benchmarks[selectedBenchmark],
     ust10y,

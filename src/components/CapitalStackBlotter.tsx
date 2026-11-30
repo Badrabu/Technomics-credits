@@ -5,11 +5,13 @@ import {
   formatBondCoupon,
   type CakeLayer,
   type LiveBond,
+  type ParViewMode,
   type TerminalStructureBucket,
 } from '../data/bondUniverse';
 
 interface CapitalStackBlotterProps {
   bonds: LiveBond[];
+  parViewMode: ParViewMode;
   selectedLayer: CakeLayer | null;
   selectedStructure: 'All' | TerminalStructureBucket;
   watchlistIds: Set<string>;
@@ -21,7 +23,7 @@ interface CapitalStackBlotterProps {
   onSelectBond: (bond: LiveBond) => void;
 }
 
-type SortKey = 'cakeLayer' | 'issueSizeM' | 'coupon' | 'oas' | 'maturityYear';
+type SortKey = 'cakeLayer' | 'effectiveParM' | 'coupon' | 'oas' | 'maturityYear';
 
 const STRUCTURE_FILTERS: Array<{
   id: 'All' | TerminalStructureBucket;
@@ -35,6 +37,7 @@ const STRUCTURE_FILTERS: Array<{
 
 export function CapitalStackBlotter({
   bonds,
+  parViewMode,
   selectedLayer,
   selectedStructure,
   watchlistIds,
@@ -307,11 +310,11 @@ export function CapitalStackBlotter({
               <th className="py-2.5 px-3 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  onClick={() => toggleSort('issueSizeM')}
+                  onClick={() => toggleSort('effectiveParM')}
                   className="hover:text-slate-100 transition-colors"
                 >
-                  Size ($M)
-                  <SortArrow col="issueSizeM" />
+                  {parViewMode === 'ai_capex' ? 'AI Share ($M)' : 'Size ($M)'}
+                  <SortArrow col="effectiveParM" />
                 </button>
               </th>
               <th className="py-2.5 px-3 text-right whitespace-nowrap">
@@ -435,8 +438,21 @@ export function CapitalStackBlotter({
                       {bond.recourseLabel}
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">
-                      ${bond.issueSizeM.toLocaleString()}
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
+                      <div
+                        className={
+                          parViewMode === 'ai_capex'
+                            ? 'font-semibold text-cyan-300'
+                            : 'text-slate-200'
+                        }
+                      >
+                        ${bond.effectiveParM.toLocaleString()}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {parViewMode === 'ai_capex'
+                          ? `${bond.aiSharePct}% of $${bond.issueSizeM.toLocaleString()}`
+                          : `${bond.aiSharePct}% AI`}
+                      </div>
                     </td>
 
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">

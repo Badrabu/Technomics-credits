@@ -5,10 +5,12 @@ import {
   type CakeLayer,
   type LiveBenchmark,
   type LiveBond,
+  type ParViewMode,
 } from '../data/bondUniverse';
 
 interface CapitalStackCakeProps {
   bonds: LiveBond[];
+  parViewMode: ParViewMode;
   activeBenchmark: LiveBenchmark;
   selectedLayer: CakeLayer | null;
   onSelectLayer: (layer: CakeLayer | null) => void;
@@ -16,6 +18,7 @@ interface CapitalStackCakeProps {
 
 export function CapitalStackCake({
   bonds,
+  parViewMode,
   activeBenchmark,
   selectedLayer,
   onSelectLayer,
@@ -23,32 +26,34 @@ export function CapitalStackCake({
   const layerStats = useMemo(() => {
     const rows = CAKE_LAYERS.map((meta) => {
       const group = bonds.filter((b) => b.cakeLayer === meta.layer);
-      const totalParM = group.reduce((s, b) => s + b.issueSizeM, 0);
+      const fullParM = group.reduce((s, b) => s + b.issueSizeM, 0);
+      const totalParM = group.reduce((s, b) => s + b.effectiveParM, 0);
       const unsecuredParM = group
         .filter((b) => b.structureBucket === 'Senior Unsecured')
-        .reduce((s, b) => s + b.issueSizeM, 0);
+        .reduce((s, b) => s + b.effectiveParM, 0);
       const spvParM = group
         .filter((b) => b.structureBucket === 'SPV / Project-Backed')
-        .reduce((s, b) => s + b.issueSizeM, 0);
+        .reduce((s, b) => s + b.effectiveParM, 0);
       const gpuHyParM = group
         .filter((b) => b.structureBucket === 'GPU-Collateralized')
-        .reduce((s, b) => s + b.issueSizeM, 0);
+        .reduce((s, b) => s + b.effectiveParM, 0);
 
       const weightedOas = Math.round(
-        group.reduce((s, b) => s + b.oas * b.issueSizeM, 0) / Math.max(1, totalParM)
+        group.reduce((s, b) => s + b.oas * b.effectiveParM, 0) / Math.max(1, totalParM)
       );
       const weightedLeveragePct = Math.round(
-        group.reduce((s, b) => s + b.debtToAssetPct * b.issueSizeM, 0) / Math.max(1, totalParM)
+        group.reduce((s, b) => s + b.debtToAssetPct * b.effectiveParM, 0) / Math.max(1, totalParM)
       );
       const weightedNetLevX = Number(
         (
-          group.reduce((s, b) => s + b.netLeverage * b.issueSizeM, 0) / Math.max(1, totalParM)
+          group.reduce((s, b) => s + b.netLeverage * b.effectiveParM, 0) / Math.max(1, totalParM)
         ).toFixed(1)
       );
 
       return {
         ...meta,
         count: group.length,
+        fullParB: Number((fullParM / 1000).toFixed(1)),
         totalParM,
         totalParB: Number((totalParM / 1000).toFixed(2)),
         unsecuredParM,
@@ -176,7 +181,13 @@ export function CapitalStackCake({
                 <div className="lg:col-span-5 space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-400">
                     <span>
-                      ${tier.totalParB.toFixed(1)}B · {tier.count} issues
+                      <strong className={parViewMode === 'ai_capex' ? 'text-cyan-300 font-semibold' : 'text-slate-200 font-medium'}>
+                        ${tier.totalParB.toFixed(1)}B
+                      </strong>
+                      {parViewMode === 'ai_capex' && tier.fullParB > tier.totalParB + 0.05 && (
+                        <span className="text-slate-500"> / ${tier.fullParB.toFixed(1)}B</span>
+                      )}{' '}
+                      · {tier.count} issues
                     </span>
                     <span>
                       <span className="text-[#06B6D4]">{Math.round(tier.unsecuredPct)}%</span>

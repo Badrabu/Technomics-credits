@@ -30,6 +30,7 @@ import type {
   BenchmarkId,
   CakeLayer,
   LiveBond,
+  ParViewMode,
   TerminalStructureBucket,
 } from './data/bondUniverse';
 
@@ -61,6 +62,7 @@ function DashboardTerminal() {
   } = useAuth();
 
   const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkId>('ICE_HY');
+  const [parViewMode, setParViewMode] = useState<ParViewMode>('full');
   const [selectedLayer, setSelectedLayer] = useState<CakeLayer | null>(null);
   const [selectedStructure, setSelectedStructure] = useState<'All' | TerminalStructureBucket>(
     'All'
@@ -82,6 +84,7 @@ function DashboardTerminal() {
     resetToBaseline,
     activeBenchmark,
     ust10y,
+    sofr,
     compositeMetrics,
     isLive,
     setIsLive,
@@ -93,6 +96,7 @@ function DashboardTerminal() {
     updateSessionAlertStatus,
   } = useLiveMarketFeed({
     selectedBenchmark,
+    parViewMode,
     userRules: alertRules,
     isAuthenticated: Boolean(user),
     onPersistAlert: recordAlertEvent,
@@ -590,6 +594,77 @@ function DashboardTerminal() {
         id="main-terminal"
         className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4"
       >
+        {/* Top Filter Strip: Full Issuance Par vs Direct AI-Capex Share Toggle */}
+        <section
+          aria-label="Par attribution basis selector"
+          className="bg-[#0D1321] border border-[#1F2937] rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+              Par Attribution Basis
+            </span>
+            <div
+              role="group"
+              aria-label="Toggle between Full Issuance Par and Direct AI-Capex Share"
+              className="inline-flex items-center p-0.5 bg-[#090D16] border border-[#1F2937] rounded-md"
+            >
+              <button
+                type="button"
+                onClick={() => setParViewMode('full')}
+                aria-pressed={parViewMode === 'full'}
+                className={`px-3 py-1.5 text-xs font-mono rounded transition-all whitespace-nowrap ${
+                  parViewMode === 'full'
+                    ? 'bg-slate-800 text-slate-100 font-semibold border border-slate-600/80 shadow-xs'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                Full Issuance Par (${Math.round(compositeMetrics.fullParB)}B)
+              </button>
+              <button
+                type="button"
+                onClick={() => setParViewMode('ai_capex')}
+                aria-pressed={parViewMode === 'ai_capex'}
+                className={`px-3 py-1.5 text-xs font-mono rounded transition-all whitespace-nowrap ${
+                  parViewMode === 'ai_capex'
+                    ? 'bg-cyan-950/90 text-cyan-200 font-semibold border border-cyan-500/70 shadow-[0_0_12px_-3px_rgba(6,182,212,0.65)]'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`}
+              >
+                Direct AI-Capex Share (${compositeMetrics.aiCapexParB.toFixed(1)}B)
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-slate-400">
+            <span>
+              {parViewMode === 'ai_capex' ? (
+                <>
+                  <strong className="text-cyan-300 font-semibold">
+                    {compositeMetrics.aiShareOfFullPct.toFixed(1)}%
+                  </strong>{' '}
+                  AI-attributed (${compositeMetrics.aiCapexParB.toFixed(1)}B of $
+                  {compositeMetrics.fullParB.toFixed(1)}B face · 100% SPVs/Neoclouds, 50–65% Big
+                  Tech)
+                </>
+              ) : (
+                <>
+                  Showing full face par · Direct AI-Capex Share:{' '}
+                  <strong className="text-cyan-300 font-semibold">
+                    ${compositeMetrics.aiCapexParB.toFixed(1)}B (
+                    {compositeMetrics.aiShareOfFullPct.toFixed(1)}%)
+                  </strong>
+                </>
+              )}
+            </span>
+            <span className="hidden md:inline text-slate-700" aria-hidden="true">
+              |
+            </span>
+            <span className="hidden md:inline text-slate-400">
+              SOFR <strong className="text-slate-200">{sofr.toFixed(2)}%</strong>
+            </span>
+          </div>
+        </section>
+
         {/* ROW 1: 4 Macro Pulse KPI Cards (The Thesis in 3 Seconds) */}
         <section
           aria-label="Macro AI Credit Pulse"
@@ -599,23 +674,38 @@ function DashboardTerminal() {
           <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-300">
-                Tracked AI Capital Stack Basket
+                {parViewMode === 'ai_capex'
+                  ? 'Direct AI-Capex Attributed Par'
+                  : 'Tracked AI Capital Stack Basket'}
               </span>
               <span className="font-mono tabular-nums text-[11px] text-slate-400 whitespace-nowrap shrink-0">
                 {bonds.length} Issues
               </span>
             </div>
             <div className="mt-2 flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-                ${compositeMetrics.totalParB.toFixed(1)}B
-              </span>
+              <div className="flex items-baseline gap-2">
+                <span
+                  className={`text-2xl font-bold font-mono tabular-nums ${
+                    parViewMode === 'ai_capex' ? 'text-cyan-300' : 'text-slate-100'
+                  }`}
+                >
+                  ${compositeMetrics.totalParB.toFixed(1)}B
+                </span>
+                {parViewMode === 'ai_capex' && (
+                  <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                    / ${compositeMetrics.fullParB.toFixed(1)}B face
+                  </span>
+                )}
+              </div>
               <span className="text-[11px] font-mono tabular-nums text-slate-400">
                 Unsec ${compositeMetrics.seniorUnsecuredParB.toFixed(1)}B · SPV/GPU $
                 {compositeMetrics.spvAssetBackedParB.toFixed(1)}B
               </span>
             </div>
             <div className="mt-2 pt-2 border-t border-[#1F2937] text-[10.5px] font-mono tabular-nums leading-snug text-slate-400">
-              Curated Multi-Layer Sample · Fed Nov 2026 Market Total:{' '}
+              {parViewMode === 'ai_capex'
+                ? `${compositeMetrics.aiShareOfFullPct.toFixed(1)}% AI Attribution · Fed Nov 2026 Market:`
+                : 'Curated Multi-Layer Sample · Fed Nov 2026 Market Total:'}{' '}
               <span className="text-emerald-300">
                 {macroBenchmarks.fedMacro.aiDebtIssuance2026} Issued /{' '}
                 {macroBenchmarks.fedMacro.aiDebtOutstanding} Public
@@ -731,12 +821,14 @@ function DashboardTerminal() {
         <div className="grid grid-cols-1 xl:grid-cols-[60fr_40fr] gap-4 items-stretch">
           <CapitalStackCake
             bonds={bonds}
+            parViewMode={parViewMode}
             activeBenchmark={activeBenchmark}
             selectedLayer={selectedLayer}
             onSelectLayer={setSelectedLayer}
           />
           <RiskMatrixPanel
             bonds={bonds}
+            parViewMode={parViewMode}
             baselineOasById={baselineOasById}
             activeScenario={activeScenario}
             selectedStructure={selectedStructure}
@@ -748,6 +840,7 @@ function DashboardTerminal() {
         {/* ROW 3: Live AI Capital Stack Blotter (Full-Width Table) */}
         <CapitalStackBlotter
           bonds={bonds}
+          parViewMode={parViewMode}
           selectedLayer={selectedLayer}
           selectedStructure={selectedStructure}
           watchlistIds={watchlistIds}
@@ -779,6 +872,7 @@ function DashboardTerminal() {
       {/* Slide-Over Tearsheet Drawer (Bond Detail) */}
       <BondDetailDrawer
         bond={selectedBond}
+        sofr={sofr}
         activeBenchmark={activeBenchmark}
         isPinned={selectedBond ? watchlistIds.has(selectedBond.id) : false}
         isAuthenticated={Boolean(user)}

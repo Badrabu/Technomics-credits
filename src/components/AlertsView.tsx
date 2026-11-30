@@ -196,6 +196,7 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     creditTier: preset.creditTier,
     seniority: preset.seniority,
     issueSizeM,
+    aiSharePct: filing.suggestedLayer === 1 ? 65 : 100,
     basePrice: 100.0,
     baseYtw,
     baseOas: preset.baseOas,

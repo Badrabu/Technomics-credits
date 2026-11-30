@@ -10,11 +10,12 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import type { LiveBond, TerminalStructureBucket } from '../data/bondUniverse';
+import type { LiveBond, ParViewMode, TerminalStructureBucket } from '../data/bondUniverse';
 import type { StressScenarioId } from '../hooks/useLiveMarketFeed';
 
 interface RiskMatrixPanelProps {
   bonds: LiveBond[];
+  parViewMode: ParViewMode;
   baselineOasById: Record<string, number>;
   activeScenario: StressScenarioId;
   selectedStructure: 'All' | TerminalStructureBucket;
@@ -100,7 +101,11 @@ function CustomScatterTooltip({ active, payload }: ScatterTooltipProps) {
         )}
         <span className="text-slate-400">Leverage (D/A):</span>
         <span className="text-right font-semibold text-slate-100">{b.debtToAssetPct}%</span>
-        <span className="text-slate-400">Issue Size:</span>
+        <span className="text-slate-400">AI-Capex Share:</span>
+        <span className="text-right text-cyan-300">
+          {b.aiSharePct}% (${Math.round(b.issueSizeM * (b.aiSharePct / 100)).toLocaleString()}M)
+        </span>
+        <span className="text-slate-400">Full Face Size:</span>
         <span className="text-right text-slate-200">${b.issueSizeM.toLocaleString()}M</span>
         <span className="text-slate-400">Maturity:</span>
         <span className="text-right text-slate-200">{b.maturityYear}</span>
@@ -111,6 +116,7 @@ function CustomScatterTooltip({ active, payload }: ScatterTooltipProps) {
 
 export function RiskMatrixPanel({
   bonds,
+  parViewMode,
   baselineOasById,
   activeScenario,
   selectedStructure,
@@ -122,16 +128,16 @@ export function RiskMatrixPanel({
   const comparison = useMemo(() => {
     const calc = (bucket: TerminalStructureBucket) => {
       const list = bonds.filter((b) => b.structureBucket === bucket);
-      const parM = list.reduce((s, b) => s + b.issueSizeM, 0);
+      const parM = list.reduce((s, b) => s + b.effectiveParM, 0);
       const avgOas = Math.round(
-        list.reduce((s, b) => s + b.oas * b.issueSizeM, 0) / Math.max(1, parM)
+        list.reduce((s, b) => s + b.oas * b.effectiveParM, 0) / Math.max(1, parM)
       );
       const avgBaseOas = Math.round(
-        list.reduce((s, b) => s + (baselineOasById[b.id] ?? b.baseOas) * b.issueSizeM, 0) /
+        list.reduce((s, b) => s + (baselineOasById[b.id] ?? b.baseOas) * b.effectiveParM, 0) /
           Math.max(1, parM)
       );
       const avgLev = Math.round(
-        list.reduce((s, b) => s + b.debtToAssetPct * b.issueSizeM, 0) / Math.max(1, parM)
+        list.reduce((s, b) => s + b.debtToAssetPct * b.effectiveParM, 0) / Math.max(1, parM)
       );
       return {
         count: list.length,
@@ -177,7 +183,7 @@ export function RiskMatrixPanel({
         y: b.oas,
         baseY,
         deltaOas: b.oas - baseY,
-        z: Math.max(40, Math.min(240, Math.round(Math.sqrt(b.issueSizeM) * 1.4))),
+        z: Math.max(40, Math.min(240, Math.round(Math.sqrt(b.effectiveParM) * 1.4))),
         label: b.ticker,
       };
     };
@@ -240,8 +246,10 @@ export function RiskMatrixPanel({
             Unsecured vs. SPV / Project-Backed Risk Matrix
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            On-balance-sheet corporate recourse vs. off-balance-sheet SPVs &amp; GPU-collateralized
-            debt. Click a bucket to filter.
+            {parViewMode === 'ai_capex'
+              ? 'Weighted by Direct AI-Capex Share (100% SPVs/Neoclouds, 50–65% Big Tech).'
+              : 'On-balance-sheet corporate recourse vs. off-balance-sheet SPVs & GPU-collateralized debt.'}{' '}
+            Click a bucket to filter.
           </p>
         </div>
         {isShockActive && (

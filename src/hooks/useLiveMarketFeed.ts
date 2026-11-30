@@ -13,6 +13,7 @@ import {
   type LiveBenchmark,
   type LiveBond,
   type MacroBenchmarksPayload,
+  type ParViewMode,
 } from '../data/bondUniverse';
 import type { AlertRuleDoc, AlertSeverity } from '../contexts/AuthContext';
 
@@ -199,6 +200,7 @@ export interface SessionAlertItem {
 
 interface UseLiveMarketFeedOptions {
   selectedBenchmark: BenchmarkId;
+  parViewMode: ParViewMode;
   userRules: AlertRuleDoc[];
   isAuthenticated: boolean;
   onPersistAlert: (input: {
@@ -210,6 +212,18 @@ interface UseLiveMarketFeedOptions {
     observedValue: number;
     severity: AlertSeverity;
   }) => Promise<void>;
+}
+
+function computeBondYtw(
+  bond: Pick<BondStatic, 'isFloatingRate' | 'oidAmortizationPct'>,
+  ust10y: number,
+  sofr: number,
+  oas: number
+): number {
+  if (bond.isFloatingRate) {
+    return Number((sofr + oas / 100 + (bond.oidAmortizationPct ?? 0)).toFixed(2));
+  }
+  return Number((ust10y + oas / 100).toFixed(2));
 }
 
 function clamp(val: number, min: number, max: number): number {
@@ -279,15 +293,17 @@ function createBaselineBenchmarks(
 function createBaselineBonds(
   universe: readonly BondStatic[],
   ust10yBase: number,
+  sofrBase: number,
   benchmarkOas: number
 ): LiveBond[] {
   return universe.map((b) => {
     const oas = b.baseOas;
     const price = Number(b.basePrice.toFixed(2));
-    const ytw = Number((ust10yBase + oas / 100).toFixed(2));
+    const ytw = computeBondYtw(b, ust10yBase, sofrBase, oas);
     const halfSpread = getHalfBidAskSpread(b.ratingBucket);
     return {
       ...b,
+      effectiveParM: b.issueSizeM,
       price,
       bidPrice: Number((price - halfSpread).toFixed(2)),
       askPrice: Number((price + halfSpread).toFixed(2)),
@@ -320,14 +336,16 @@ function cloneBonds(source: readonly LiveBond[]): LiveBond[] {
 function computeScenarioBenchmarks(
   baseline: Record<BenchmarkId, LiveBenchmark>,
   scenario: StressScenarioId,
-  ust10yBase: number
-): { benchmarks: Record<BenchmarkId, LiveBenchmark>; ust10y: number } {
+  ust10yBase: number,
+  sofrBase: number
+): { benchmarks: Record<BenchmarkId, LiveBenchmark>; ust10y: number; sofr: number } {
   if (scenario === 'base') {
-    return { benchmarks: cloneBenchmarks(baseline), ust10y: ust10yBase };
+    return { benchmarks: cloneBenchmarks(baseline), ust10y: ust10yBase, sofr: sofrBase };
   }
 
   const rateDeltaPct = scenario === 'rates_100bps' ? 1.0 : 0;
   const nextUst = Number((ust10yBase + rateDeltaPct).toFixed(2));
+  const nextSofr = Number((sofrBase + rateDeltaPct).toFixed(2));
 
   const oasShifts: Record<Exclude<StressScenarioId, 'base'>, Record<BenchmarkId, number>> = {
     gpu_obsolescence: {
@@ -365,13 +383,14 @@ function computeScenarioBenchmarks(
     };
   });
 
-  return { benchmarks: next, ust10y: nextUst };
+  return { benchmarks: next, ust10y: nextUst, sofr: nextSofr };
 }
 
 function computeScenarioBonds(
   baselineBonds: readonly LiveBond[],
   scenario: StressScenarioId,
   nextUst10y: number,
+  nextSofr: number,
   activeBenchOas: number
 ): LiveBond[] {
   if (scenario === 'base') {
@@ -471,7 +490,10 @@ function computeScenarioBonds(
       const totalYieldDeltaPct = 1.0 + oasShockBps / 100;
       ytwChange1D = Number(totalYieldDeltaPct.toFixed(2));
 
-      if (base.cakeLayer === 1 && base.ratingBucket === 'IG') {
+      if (base.isFloatingRate) {
+        // Floating-rate SOFR loans reset coupon higher with minimal rate-duration price loss
+        priceChange1D = Number((-(oasShockBps / 100) * base.duration - 0.25).toFixed(2));
+      } else if (base.cakeLayer === 1 && base.ratingBucket === 'IG') {
         const durFactor = clamp((base.duration - 6.1) / 6.0, 0, 1);
         const dropPct = 0.105 + durFactor * 0.052;
         priceChange1D = Number((-base.price * dropPct).toFixed(2));
@@ -481,7 +503,7 @@ function computeScenarioBonds(
     }
 
     const nextOas = Math.max(40, base.oas + oasShockBps);
-    const nextYtw = Number((nextUst10y + nextOas / 100).toFixed(2));
+    const nextYtw = computeBondYtw(base, nextUst10y, nextSofr, nextOas);
     const nextPrice = Number(clamp(base.price + priceChange1D, 42, 115).toFixed(2));
     const actualPriceDelta = Number((nextPrice - base.price).toFixed(2));
 
@@ -558,6 +580,7 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
 
 export function useLiveMarketFeed({
   selectedBenchmark,
+  parViewMode,
   userRules,
   isAuthenticated,
   onPersistAlert,
@@ -567,10 +590,12 @@ export function useLiveMarketFeed({
     createBaselineBenchmarks(DEFAULT_MACRO_BENCHMARKS.benchmarks)
   );
   const baselineUst10yRef = useRef<number>(DEFAULT_MACRO_BENCHMARKS.ust10y);
+  const baselineSofrRef = useRef<number>(DEFAULT_MACRO_BENCHMARKS.sofr);
   const baselineBondsRef = useRef<readonly LiveBond[]>(
     createBaselineBonds(
       AI_BOND_UNIVERSE,
       DEFAULT_MACRO_BENCHMARKS.ust10y,
+      DEFAULT_MACRO_BENCHMARKS.sofr,
       baselineBenchmarksRef.current.ICE_HY.oas
     )
   );
@@ -582,6 +607,7 @@ export function useLiveMarketFeed({
     cloneBenchmarks(baselineBenchmarksRef.current)
   );
   const [ust10y, setUst10y] = useState<number>(baselineUst10yRef.current);
+  const [sofr, setSofr] = useState<number>(baselineSofrRef.current);
   const [bonds, setBonds] = useState<LiveBond[]>(() => cloneBonds(baselineBondsRef.current));
   const [activeScenario, setActiveScenario] = useState<StressScenarioId>('base');
   const [isLive, setIsLive] = useState<boolean>(false);
@@ -683,29 +709,38 @@ export function useLiveMarketFeed({
       const nextBaseBonds = createBaselineBonds(
         resolvedBonds,
         resolvedMacro.ust10y,
+        resolvedMacro.sofr,
         nextBaseBenchmarks[activeBenchKey].oas
       );
 
       baselineBenchmarksRef.current = nextBaseBenchmarks;
       baselineUst10yRef.current = resolvedMacro.ust10y;
+      baselineSofrRef.current = resolvedMacro.sofr;
       baselineBondsRef.current = nextBaseBonds;
 
       const currentScenario = activeScenarioRef.current;
-      const { benchmarks: scenarioBenchmarks, ust10y: scenarioUst } = computeScenarioBenchmarks(
+      const {
+        benchmarks: scenarioBenchmarks,
+        ust10y: scenarioUst,
+        sofr: scenarioSofr,
+      } = computeScenarioBenchmarks(
         nextBaseBenchmarks,
         currentScenario,
-        resolvedMacro.ust10y
+        resolvedMacro.ust10y,
+        resolvedMacro.sofr
       );
       const scenarioBonds = computeScenarioBonds(
         nextBaseBonds,
         currentScenario,
         scenarioUst,
+        scenarioSofr,
         scenarioBenchmarks[activeBenchKey].oas
       );
 
       setMacroBenchmarks(resolvedMacro);
       setBenchmarks(scenarioBenchmarks);
       setUst10y(scenarioUst);
+      setSofr(scenarioSofr);
       setBonds(scenarioBonds);
       setBaselineVersion((v) => v + 1);
     }
@@ -861,7 +896,9 @@ export function useLiveMarketFeed({
     const timer = window.setInterval(() => {
       const rateTick = (Math.random() - 0.5) * 0.015;
       const nextUst = Number(clamp(ust10y + rateTick, 3.6, 5.85).toFixed(2));
+      const nextSofr = Number(clamp(sofr + rateTick * 0.5, 3.25, 5.75).toFixed(2));
       setUst10y(nextUst);
+      setSofr(nextSofr);
 
       let activeBenchOas = benchmarks[selectedBenchmark].oas;
       setBenchmarks((prev) => {
@@ -894,7 +931,7 @@ export function useLiveMarketFeed({
           }
           const nextOas = Math.max(40, Math.min(1850, bond.oas + deltaBps));
           const nextOasChg1D = bond.oasChange1D + (nextOas - bond.oas);
-          const nextYtw = Number((nextUst + nextOas / 100).toFixed(2));
+          const nextYtw = computeBondYtw(bond, nextUst, nextSofr, nextOas);
           const nextPriceChg1D = Number((-(nextOasChg1D / 100) * bond.duration).toFixed(2));
           const nextPrice = Number(clamp(bond.basePrice + nextPriceChg1D, 42, 115).toFixed(2));
           const halfSpread = getHalfBidAskSpread(bond.ratingBucket);
@@ -925,37 +962,46 @@ export function useLiveMarketFeed({
     }, 2500);
 
     return () => window.clearInterval(timer);
-  }, [isLive, selectedBenchmark, ust10y, benchmarks, evaluateAlerts]);
+  }, [isLive, selectedBenchmark, ust10y, sofr, benchmarks, evaluateAlerts]);
 
-  // Keep spreadVsBenchmark instantly aligned when user switches benchmark
+  // Keep spreadVsBenchmark and effectiveParM instantly aligned with benchmark & parViewMode
   const bondsAligned = useMemo(() => {
     const activeBenchOas = benchmarks[selectedBenchmark].oas;
     return bonds.map((b) => ({
       ...b,
+      effectiveParM:
+        parViewMode === 'ai_capex' ? Math.round(b.issueSizeM * (b.aiSharePct / 100)) : b.issueSizeM,
       spreadVsBenchmark: b.oas - activeBenchOas,
     }));
-  }, [bonds, benchmarks, selectedBenchmark]);
+  }, [bonds, benchmarks, selectedBenchmark, parViewMode]);
 
   // Apply one of the 3 Wall Street stress-test scenarios OR instant exact reset to Base
   const applyStressScenario = useCallback(
     (scenario: StressScenarioId) => {
       setIsLive(false);
 
-      const { benchmarks: nextBenchmarks, ust10y: nextUst } = computeScenarioBenchmarks(
+      const {
+        benchmarks: nextBenchmarks,
+        ust10y: nextUst,
+        sofr: nextSofr,
+      } = computeScenarioBenchmarks(
         baselineBenchmarksRef.current,
         scenario,
-        baselineUst10yRef.current
+        baselineUst10yRef.current,
+        baselineSofrRef.current
       );
       const activeBenchOas = nextBenchmarks[selectedBenchmark].oas;
       const nextBonds = computeScenarioBonds(
         baselineBondsRef.current,
         scenario,
         nextUst,
+        nextSofr,
         activeBenchOas
       );
 
       setActiveScenario(scenario);
       setUst10y(nextUst);
+      setSofr(nextSofr);
       setBenchmarks(nextBenchmarks);
       setBonds(nextBonds);
       setLastUpdated(new Date());
@@ -1044,24 +1090,29 @@ export function useLiveMarketFeed({
     setLatestToastAlert(null);
   }, []);
 
-  // Issue-size-weighted AI Infrastructure Capital Stack Composite metrics
+  // Effective-par-weighted AI Infrastructure Capital Stack Composite metrics
   const compositeMetrics = useMemo(() => {
-    const totalParM = bondsAligned.reduce((sum, b) => sum + b.issueSizeM, 0);
+    const fullParM = bondsAligned.reduce((sum, b) => sum + b.issueSizeM, 0);
+    const aiCapexParM = bondsAligned.reduce(
+      (sum, b) => sum + Math.round(b.issueSizeM * (b.aiSharePct / 100)),
+      0
+    );
+    const totalParM = bondsAligned.reduce((sum, b) => sum + b.effectiveParM, 0);
     const weightedOas = Math.round(
-      bondsAligned.reduce((sum, b) => sum + b.oas * b.issueSizeM, 0) / Math.max(1, totalParM)
+      bondsAligned.reduce((sum, b) => sum + b.oas * b.effectiveParM, 0) / Math.max(1, totalParM)
     );
     const weightedYtw = Number(
       (
-        bondsAligned.reduce((sum, b) => sum + b.ytw * b.issueSizeM, 0) / Math.max(1, totalParM)
+        bondsAligned.reduce((sum, b) => sum + b.ytw * b.effectiveParM, 0) / Math.max(1, totalParM)
       ).toFixed(2)
     );
     const weightedPrice = Number(
       (
-        bondsAligned.reduce((sum, b) => sum + b.price * b.issueSizeM, 0) / Math.max(1, totalParM)
+        bondsAligned.reduce((sum, b) => sum + b.price * b.effectiveParM, 0) / Math.max(1, totalParM)
       ).toFixed(2)
     );
     const weightedOasChg1D = Math.round(
-      bondsAligned.reduce((sum, b) => sum + b.oasChange1D * b.issueSizeM, 0) /
+      bondsAligned.reduce((sum, b) => sum + b.oasChange1D * b.effectiveParM, 0) /
         Math.max(1, totalParM)
     );
     const activeBench = benchmarks[selectedBenchmark];
@@ -1070,7 +1121,7 @@ export function useLiveMarketFeed({
 
     const spvAssetBackedParM = bondsAligned
       .filter((b) => b.structureBucket !== 'Senior Unsecured')
-      .reduce((sum, b) => sum + b.issueSizeM, 0);
+      .reduce((sum, b) => sum + b.effectiveParM, 0);
     const seniorUnsecuredParM = totalParM - spvAssetBackedParM;
     const spvAssetBackedSharePct = Number(
       ((spvAssetBackedParM / Math.max(1, totalParM)) * 100).toFixed(1)
@@ -1083,7 +1134,7 @@ export function useLiveMarketFeed({
         bondsAligned.reduce((sum, b) => {
           const matMs = new Date(`${b.maturityDate}T00:00:00Z`).getTime();
           const yrs = Math.max(1.0, (matMs - refMs) / (365.25 * 86400000));
-          return sum + yrs * b.issueSizeM;
+          return sum + yrs * b.effectiveParM;
         }, 0) / Math.max(1, totalParM)
       ).toFixed(1)
     );
@@ -1092,6 +1143,9 @@ export function useLiveMarketFeed({
 
     return {
       totalParB: Number((totalParM / 1000).toFixed(2)),
+      fullParB: Number((fullParM / 1000).toFixed(2)),
+      aiCapexParB: Number((aiCapexParM / 1000).toFixed(2)),
+      aiShareOfFullPct: Number(((aiCapexParM / Math.max(1, fullParM)) * 100).toFixed(1)),
       weightedOas,
       weightedYtw,
       weightedPrice,
@@ -1122,6 +1176,7 @@ export function useLiveMarketFeed({
     benchmarks,
     activeBenchmark: benchmarks[selectedBenchmark],
     ust10y,
+    sofr,
     compositeMetrics,
     isLive,
     setIsLive,

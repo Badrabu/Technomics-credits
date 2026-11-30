@@ -21,6 +21,7 @@ import type { InsightNoteDoc } from '../contexts/AuthContext';
 
 interface BondDetailDrawerProps {
   bond: LiveBond | null;
+  sofr: number;
   activeBenchmark: LiveBenchmark;
   isPinned: boolean;
   isAuthenticated: boolean;
@@ -36,6 +37,7 @@ const TIMEFRAMES: TimeframeKey[] = ['1M', '3M', '6M', '1Y'];
 
 export function BondDetailDrawer({
   bond,
+  sofr,
   activeBenchmark,
   isPinned,
   isAuthenticated,
@@ -170,8 +172,16 @@ export function BondDetailDrawer({
                 {bond.ytw.toFixed(2)}%
               </div>
               <div className="text-xs font-mono tabular-nums text-slate-400 mt-0.5">
-                {bond.couponDisplay ? `Rate: ${bond.couponDisplay}` : `Coupon: ${formatBondCoupon(bond)}`}
-                {bond.oid ? ` · OID ${bond.oid}` : ''}
+                {bond.isFloatingRate
+                  ? `SOFR ${sofr.toFixed(2)}% + ${bond.oas}bp${
+                      bond.oidAmortizationPct
+                        ? ` + ${bond.oidAmortizationPct.toFixed(2)}% OID`
+                        : ''
+                    }`
+                  : bond.couponDisplay
+                  ? `Rate: ${bond.couponDisplay}`
+                  : `Coupon: ${formatBondCoupon(bond)}`}
+                {bond.oid && !bond.isFloatingRate ? ` · OID ${bond.oid}` : ''}
               </div>
             </div>
             <div className="p-3.5">
@@ -362,9 +372,15 @@ export function BondDetailDrawer({
                 <dd className="font-medium text-slate-100 mt-0.5">{bond.recourseLabel}</dd>
               </div>
               <div>
-                <dt className="text-slate-400">Issue Size{bond.pricingDate ? ' / Pricing Date' : ''}</dt>
+                <dt className="text-slate-400">
+                  Issue Size &amp; AI-Capex Share{bond.pricingDate ? ' / Pricing' : ''}
+                </dt>
                 <dd className="font-mono tabular-nums font-medium text-slate-100 mt-0.5">
-                  ${bond.issueSizeM.toLocaleString()}M
+                  ${bond.issueSizeM.toLocaleString()}M ·{' '}
+                  <span className="text-cyan-300">
+                    {bond.aiSharePct}% AI ($
+                    {Math.round(bond.issueSizeM * (bond.aiSharePct / 100)).toLocaleString()}M)
+                  </span>
                   {bond.pricingDate ? ` · ${bond.pricingDate}` : ''}
                 </dd>
               </div>

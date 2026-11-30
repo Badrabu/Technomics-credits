@@ -1,0 +1,2602 @@
+export type SubSector =
+  | 'GPU Financing SPVs'
+  | 'Neocloud Compute'
+  | 'AI Data Centers'
+  | 'Power & Thermal'
+  | 'Servers & Optical';
+
+export type BondStructure =
+  | 'GPU Lease SPV'
+  | 'Contract-Backed SPV'
+  | 'Unsecured Corporate Junk'
+  | '1L Asset-Secured Corp';
+
+export type CreditRating =
+  | 'AAA'
+  | 'AA+'
+  | 'AA'
+  | 'AA-'
+  | 'A+'
+  | 'A'
+  | 'A-'
+  | 'BBB+'
+  | 'BBB'
+  | 'BBB-'
+  | 'BB+'
+  | 'BB'
+  | 'BB-'
+  | 'B+'
+  | 'B'
+  | 'B-'
+  | 'CCC+';
+
+export type RatingBucket = 'IG' | 'BB' | 'B' | 'CCC';
+
+export type BenchmarkId = 'ICE_HY' | 'ICE_IG' | 'BBG_HY_TECH' | 'ICE_BB_B';
+
+export type TimeframeKey = '1M' | '3M' | '6M' | '1Y' | '2Y';
+
+export type CakeLayer = 5 | 4 | 3 | 2 | 1;
+
+export type TerminalStructureBucket =
+  | 'Senior Unsecured'
+  | 'SPV / Project-Backed'
+  | 'GPU-Backed HY';
+
+export interface CakeLayerMeta {
+  layer: CakeLayer;
+  code: string;
+  name: string;
+  shortName: string;
+  exemplars: string;
+  creditProfile: string;
+}
+
+export const CAKE_LAYERS: CakeLayerMeta[] = [
+  {
+    layer: 5,
+    code: 'L5',
+    name: 'Model Labs & AI Apps',
+    shortName: 'Model Labs',
+    exemplars: 'OpenAI, Anthropic, xAI, Mistral, SSI',
+    creditProfile: 'Frontier compute burn; off-balance-sheet GPU & cluster lease SPVs',
+  },
+  {
+    layer: 4,
+    code: 'L4',
+    name: 'Neoclouds & GPU-aaS',
+    shortName: 'Neoclouds',
+    exemplars: 'CoreWeave, Nebius, Lambda, Crusoe, Nscale, SpaceX Saturn',
+    creditProfile: 'High-yield GPU-collateralized trusts & subordinated HoldCo debt',
+  },
+  {
+    layer: 3,
+    code: 'L3',
+    name: 'Data Center Shells & SPVs',
+    shortName: 'DC Shells & SPVs',
+    exemplars: 'Hyperion/Blue Owl JVs, Stargate, Applied Digital, Equinix',
+    creditProfile: 'Ring-fenced 80–90% LTV campus JVs backed by hyperscaler RVG leases',
+  },
+  {
+    layer: 2,
+    code: 'L2',
+    name: 'Chips & Networking Hardware',
+    shortName: 'Chips & Optical',
+    exemplars: 'Nvidia, Broadcom, Intel, Coherent, Synopsys',
+    creditProfile: 'Investment-grade silicon leaders paired with high-yield fiber & rack debt',
+  },
+  {
+    layer: 1,
+    code: 'L1',
+    name: 'Hyperscalers & Power Base',
+    shortName: 'Hyperscalers & Power',
+    exemplars: 'Microsoft, Alphabet, Amazon, Meta, Oracle + Utilities',
+    creditProfile: 'Fortress parent balance sheets funding foundational AI & nuclear power',
+  },
+];
+
+export const CAKE_LAYER_MAP: Record<CakeLayer, CakeLayerMeta> = CAKE_LAYERS.reduce(
+  (acc, item) => {
+    acc[item.layer] = item;
+    return acc;
+  },
+  {} as Record<CakeLayer, CakeLayerMeta>
+);
+
+export interface CategoryMeta {
+  id: SubSector;
+  shortLabel: string;
+  description: string;
+  primaryCollateral: string;
+  keyCreditDriver: string;
+  ret3M: number;
+  ret1Y: number;
+}
+
+export interface StructureMeta {
+  id: BondStructure;
+  shortLabel: string;
+  description: string;
+  collateralProfile: string;
+  ret3M: number;
+  ret1Y: number;
+}
+
+export const STRUCTURE_LIST: StructureMeta[] = [
+  {
+    id: 'Contract-Backed SPV',
+    shortLabel: 'Contract SPVs',
+    description:
+      'Ring-fenced single-project AI campus & power SPVs (Stargate Abilene, Meta/Blue Owl Sopaipilla, Project Jupiter, Meridian Arc, Vantage, Talen) backed by 10–15y hyperscaler leases, PPAs, or Residual Value Guarantees.',
+    collateralProfile: 'Dedicated project real estate, power lockbox & long-dated offtake contracts',
+    ret3M: 2.34,
+    ret1Y: 9.18,
+  },
+  {
+    id: 'Unsecured Corporate Junk',
+    shortLabel: 'Unsecured Junk',
+    description:
+      'Structurally subordinated corporate high-yield notes without direct asset liens (CoreWeave HoldCo, Lumen AI Fiber, Zayo Metro Fiber, Hut 8, Supermicro, Coherent, Lumentum, Vertiv).',
+    collateralProfile: 'General corporate guarantee; subordinate to 1L revolvers & equipment SPVs',
+    ret3M: 0.96,
+    ret1Y: 7.42,
+  },
+  {
+    id: 'GPU Lease SPV',
+    shortLabel: 'GPU Lease SPVs',
+    description:
+      'Bankruptcy-remote silicon trusts (SpaceX Saturn, xAI Colossus 2, Fluidstack) acquiring Nvidia GPU fleets leased on hell-or-high-water terms.',
+    collateralProfile: 'Ring-fenced terrestrial GPU clusters + non-cancellable lease waterfalls',
+    ret3M: 2.68,
+    ret1Y: 9.84,
+  },
+  {
+    id: '1L Asset-Secured Corp',
+    shortLabel: '1L Corp Secured',
+    description:
+      'First-lien operating company debt secured directly by multi-site GPU racks, energized data centers, peaker plants, or semiconductor fabs.',
+    collateralProfile: 'Direct 1L perfected lien on operating facilities & contracted backlog',
+    ret3M: 2.41,
+    ret1Y: 9.95,
+  },
+];
+
+export const STRUCTURE_MAP: Record<BondStructure, StructureMeta> = STRUCTURE_LIST.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<BondStructure, StructureMeta>
+);
+
+export const CATEGORY_LIST: CategoryMeta[] = [
+  {
+    id: 'GPU Financing SPVs',
+    shortLabel: 'GPU SPVs',
+    description:
+      'Off-balance-sheet silicon trusts (SpaceX Saturn, xAI Colossus, Fluidstack) buying Nvidia GPUs on hell-or-high-water leases.',
+    primaryCollateral: 'Ring-fenced Hopper / Blackwell GPU fleets + lease waterfalls',
+    keyCreditDriver: '36-month silicon residual value & lease counterparty solvency',
+    ret3M: 2.68,
+    ret1Y: 9.84,
+  },
+  {
+    id: 'Neocloud Compute',
+    shortLabel: 'Neoclouds',
+    description:
+      'Corporate secured and unsecured junk debt issued by specialized GPU-as-a-service cloud builders funding rapid multi-site cluster capex.',
+    primaryCollateral: 'Multi-site GPU racks, InfiniBand fabrics & hyperscaler contracts',
+    keyCreditDriver: 'Utilization ramp, refinancing wall & contract duration match',
+    ret3M: 2.42,
+    ret1Y: 10.35,
+  },
+  {
+    id: 'AI Data Centers',
+    shortLabel: 'Data Centers',
+    description:
+      'Contract-backed mega-campus SPVs (Stargate, Sopaipilla, Meridian Arc, Project Jupiter) and retrofitted HPC hosting campuses.',
+    primaryCollateral: 'Fee-simple land, energized substations & 10–15y hyperscaler leases',
+    keyCreditDriver: 'Construction delivery timing, power permits & anchor tenant credit quality',
+    ret3M: 2.08,
+    ret1Y: 8.64,
+  },
+  {
+    id: 'Power & Thermal',
+    shortLabel: 'Power & Thermal',
+    description:
+      'Dedicated nuclear PPAs, fast-ramping grid peakers, high-voltage substations, and direct-to-chip liquid cooling manufacturers.',
+    primaryCollateral: 'Long-dated PPA cash flows, generation units & cooling backlog',
+    keyCreditDriver: 'Interconnection queue clearance & rising-star upgrade path',
+    ret3M: 2.48,
+    ret1Y: 9.25,
+  },
+  {
+    id: 'Servers & Optical',
+    shortLabel: 'Servers & Fiber',
+    description:
+      'Unsecured corporate junk & 1L hardware debt funding AI server racks, dark-fiber backbones (Lumen, Zayo), 1.6T photonics, and SiC power semis.',
+    primaryCollateral: 'Fiber networks, optical fabs, server integration lines & working capital',
+    keyCreditDriver: 'Hyperscaler fiber bookings, gross margin durability & refinancing liquidity',
+    ret3M: 1.38,
+    ret1Y: 7.28,
+  },
+];
+
+export const CATEGORY_MAP: Record<SubSector, CategoryMeta> = CATEGORY_LIST.reduce(
+  (acc, item) => {
+    acc[item.id] = item;
+    return acc;
+  },
+  {} as Record<SubSector, CategoryMeta>
+);
+
+export interface BondStatic {
+  id: string;
+  ticker: string;
+  issuer: string;
+  cusip: string;
+  coupon: number;
+  maturityYear: number;
+  maturityDate: string;
+  nextCallDate: string;
+  subSector: SubSector;
+  structureType: BondStructure;
+  rating: CreditRating;
+  ratingBucket: RatingBucket;
+  seniority:
+    | 'Senior GPU SPV'
+    | 'Mezzanine GPU SPV'
+    | 'Contract-Backed SPV'
+    | '1L Senior Secured'
+    | 'Senior Secured'
+    | 'Senior Unsecured'
+    | 'Subordinated';
+  issueSizeM: number;
+  basePrice: number;
+  baseYtw: number;
+  baseOas: number;
+  duration: number;
+  netLeverage: number;
+  interestCoverage: number;
+  collateralType: string;
+  specialCovenant: string;
+  gpuExposurePct: number;
+  takeOrPayCoveragePct: number;
+  covenantScore: number;
+  unrestrictedSubLeakageRisk: 'Low' | 'Moderate' | 'Elevated' | 'High';
+  haircutRecoveryBasePct: number;
+  haircutRecoveryStressPct: number;
+  projectSummary: string;
+  volatility: number;
+  cakeLayer: CakeLayer;
+  structureBucket: TerminalStructureBucket;
+  recourseLabel: string;
+  debtToAssetPct: number;
+}
+
+export interface LiveBond extends BondStatic {
+  price: number;
+  bidPrice: number;
+  askPrice: number;
+  ytw: number;
+  oas: number;
+  priceChange1D: number;
+  oasChange1D: number;
+  ytwChange1D: number;
+  spreadVsBenchmark: number;
+  lastTickDirection: 'up' | 'down' | 'flat';
+}
+
+export interface BenchmarkSpec {
+  id: BenchmarkId;
+  shortName: string;
+  name: string;
+  code: string;
+  baseOas: number;
+  baseYtw: number;
+  duration: number;
+  description: string;
+}
+
+export interface LiveBenchmark extends BenchmarkSpec {
+  oas: number;
+  ytw: number;
+  oasChange1D: number;
+  totalReturn1Y: number;
+}
+
+export interface HistoricalPoint {
+  date: string;
+  label: string;
+  aiCompositeOas: number;
+  aiCompositeYtw: number;
+  aiCompositeReturn: number;
+  iceHyOas: number;
+  iceHyYtw: number;
+  iceHyReturn: number;
+  bbgTechOas: number;
+  bbgTechYtw: number;
+  bbgTechReturn: number;
+  iceBbBOas: number;
+  iceBbBYtw: number;
+  iceBbBReturn: number;
+  ust10y: number;
+}
+
+export const BENCHMARKS: BenchmarkSpec[] = [
+  {
+    id: 'ICE_HY',
+    shortName: 'ICE BofA US HY',
+    name: 'ICE BofA US High Yield Index',
+    code: 'H0A0',
+    baseOas: 328,
+    baseYtw: 7.42,
+    duration: 3.24,
+    description: 'Broad US dollar below-investment-grade corporate bond benchmark.',
+  },
+  {
+    id: 'ICE_IG',
+    shortName: 'ICE BofA US IG',
+    name: 'ICE BofA US Corporate IG Index',
+    code: 'C0A0',
+    baseOas: 88,
+    baseYtw: 5.02,
+    duration: 6.85,
+    description: 'Broad US investment-grade corporate bond benchmark for hyperscaler & chipmakers.',
+  },
+  {
+    id: 'BBG_HY_TECH',
+    shortName: 'BBG HY Tech & Infra',
+    name: 'Bloomberg US HY Technology & Infrastructure',
+    code: 'LF98-T',
+    baseOas: 382,
+    baseYtw: 7.96,
+    duration: 3.55,
+    description: 'Non-investment-grade technology, compute hosting, and telecom infrastructure cohort.',
+  },
+  {
+    id: 'ICE_BB_B',
+    shortName: 'ICE BofA BB-B HY',
+    name: 'ICE BofA BB-B US High Yield Index',
+    code: 'H0A4',
+    baseOas: 286,
+    baseYtw: 7.01,
+    duration: 3.38,
+    description: 'Higher-quality sub-investment-grade corporate credit excluding CCC distressed tier.',
+  },
+];
+
+export const UST_10Y_BASE = 4.14;
+
+type RawBondStatic = Omit<
+  BondStatic,
+  'cakeLayer' | 'structureBucket' | 'recourseLabel' | 'debtToAssetPct'
+>;
+
+const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
+  // =========================================================================
+  // 1. GPU FINANCING SPVs (SpaceX Saturn, xAI Colossus, Fluidstack)
+  // =========================================================================
+  {
+    id: 'spcx-saturn-8375-30',
+    ticker: 'SPCX',
+    issuer: 'SpaceX Saturn Funding Trust (GPU SPV)',
+    cusip: '80414SAA2',
+    coupon: 8.375,
+    maturityYear: 2030,
+    maturityDate: '2030-06-15',
+    nextCallDate: '2028-06-15',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU Lease SPV',
+    rating: 'BB+',
+    ratingBucket: 'BB',
+    seniority: 'Senior GPU SPV',
+    issueSizeM: 4500,
+    basePrice: 100.4,
+    baseYtw: 8.26,
+    baseOas: 412,
+    duration: 2.95,
+    netLeverage: 3.9,
+    interestCoverage: 3.7,
+    collateralType: 'Bankruptcy-Remote SPV Holding Nvidia Blackwell/Rubin GPUs + SpaceX Lease',
+    specialCovenant: 'No-Orbit Terrestrial Collateral Clause + Hell-or-High-Water Lease Payments',
+    gpuExposurePct: 98,
+    takeOrPayCoveragePct: 100,
+    covenantScore: 8.7,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 84,
+    haircutRecoveryStressPct: 62,
+    projectSummary:
+      'Apollo/Goldman-arranged bankruptcy-remote GPU equipment trust leasing massive Nvidia AI processor clusters to SpaceX under non-cancellable hell-or-high-water terms, with an explicit covenant barring collateral chips from orbital launch.',
+    volatility: 0.92,
+  },
+  {
+    id: 'spcx-gpu-mezz-9625-31',
+    ticker: 'SPCX',
+    issuer: 'SpaceX Terrestrial GPU Mezzanine SPV',
+    cusip: '80414SAB0',
+    coupon: 9.625,
+    maturityYear: 2031,
+    maturityDate: '2031-03-15',
+    nextCallDate: '2028-09-15',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU Lease SPV',
+    rating: 'B+',
+    ratingBucket: 'B',
+    seniority: 'Mezzanine GPU SPV',
+    issueSizeM: 2200,
+    basePrice: 98.15,
+    baseYtw: 10.14,
+    baseOas: 600,
+    duration: 3.24,
+    netLeverage: 4.9,
+    interestCoverage: 2.7,
+    collateralType: 'Junior Tranche Lien on SpaceX Terrestrial AI Compute Clusters & Lease Waterfall',
+    specialCovenant: 'No-Orbit Restriction + Cash Sweep Trigger if Residual LTV > 72%',
+    gpuExposurePct: 97,
+    takeOrPayCoveragePct: 96,
+    covenantScore: 7.5,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 69,
+    haircutRecoveryStressPct: 44,
+    projectSummary:
+      'Subordinated high-yield mezzanine tranche sitting behind senior Saturn Trust GPU notes, capturing wide spread carry on SpaceX AI hardware buildout with strict Earth-bound physical repossession rights.',
+    volatility: 1.24,
+  },
+  {
+    id: 'xai-colossus2-950-30',
+    ticker: 'XAI',
+    issuer: 'xAI Colossus 2 GPU Funding SPV',
+    cusip: '98377KAA6',
+    coupon: 9.5,
+    maturityYear: 2030,
+    maturityDate: '2030-08-01',
+    nextCallDate: '2028-02-01',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU Lease SPV',
+    rating: 'B+',
+    ratingBucket: 'B',
+    seniority: 'Senior GPU SPV',
+    issueSizeM: 3000,
+    basePrice: 97.9,
+    baseYtw: 10.18,
+    baseOas: 604,
+    duration: 2.88,
+    netLeverage: 5.0,
+    interestCoverage: 2.5,
+    collateralType: 'Memphis Colossus 2 Nvidia GB200 NVL72 Supercluster + Hell-or-High-Water Lease',
+    specialCovenant: 'Mandatory GPU Maintenance Reserve + Accelerated Amortization Schedule',
+    gpuExposurePct: 96,
+    takeOrPayCoveragePct: 94,
+    covenantScore: 7.6,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 77,
+    haircutRecoveryStressPct: 52,
+    projectSummary:
+      'Structured asset-backed debt vehicle financing xAI’s Memphis Colossus 2 supercomputer expansion via bankruptcy-remote silicon ownership and 5-year lease-to-own payments.',
+    volatility: 1.28,
+  },
+  {
+    id: 'xai-memphis-10875-31',
+    ticker: 'XAI',
+    issuer: 'xAI Memphis Compute Mezzanine Notes',
+    cusip: '98377KAB4',
+    coupon: 10.875,
+    maturityYear: 2031,
+    maturityDate: '2031-08-01',
+    nextCallDate: '2028-08-01',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU Lease SPV',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Mezzanine GPU SPV',
+    issueSizeM: 1500,
+    basePrice: 94.6,
+    baseYtw: 12.42,
+    baseOas: 828,
+    duration: 3.16,
+    netLeverage: 5.9,
+    interestCoverage: 1.9,
+    collateralType: 'Second-Lien Silicon Residual Value & Subordinated Lease Cash Flows',
+    specialCovenant: 'PIK Toggle Option (Up to 2 Semiannual Periods) + Equity Cure Cap',
+    gpuExposurePct: 98,
+    takeOrPayCoveragePct: 86,
+    covenantScore: 5.6,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 59,
+    haircutRecoveryStressPct: 34,
+    projectSummary:
+      'High-beta mezzanine tranche financing auxiliary cooling, networking switches, and secondary GPU tranches for xAI’s Memphis campus buildout.',
+    volatility: 1.58,
+  },
+  {
+    id: 'flds-gpu-10125-29',
+    ticker: 'FLDS',
+    issuer: 'Fluidstack Blackwell Cluster ABS',
+    cusip: '34386PAA9',
+    coupon: 10.125,
+    maturityYear: 2029,
+    maturityDate: '2029-11-15',
+    nextCallDate: '2027-11-15',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU Lease SPV',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Senior GPU SPV',
+    issueSizeM: 900,
+    basePrice: 95.75,
+    baseYtw: 11.72,
+    baseOas: 758,
+    duration: 2.46,
+    netLeverage: 5.4,
+    interestCoverage: 2.1,
+    collateralType: 'Ring-Fenced Blackwell GPU Pods + Frontier AI Lab Reserved-Compute Contracts',
+    specialCovenant: 'DSCR Cash Trap at 1.25x + Replacement Lessee Step-In Rights',
+    gpuExposurePct: 95,
+    takeOrPayCoveragePct: 82,
+    covenantScore: 6.7,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 72,
+    haircutRecoveryStressPct: 47,
+    projectSummary:
+      'Asset-backed GPU financing SPV backed by multi-year AI model training contracts across tier-3 European and US data center halls.',
+    volatility: 1.42,
+  },
+
+  // =========================================================================
+  // 2. NEOCLOUD COMPUTE (CoreWeave 1L & Unsecured Junk, Hut 8 Unsecured, Lambda, Crusoe, Nebius)
+  // =========================================================================
+  {
+    id: 'crwv-925-29',
+    ticker: 'CRWV',
+    issuer: 'CoreWeave Infrastructure Holdings',
+    cusip: '21873VAA4',
+    coupon: 9.25,
+    maturityYear: 2029,
+    maturityDate: '2029-05-15',
+    nextCallDate: '2027-05-15',
+    subSector: 'Neocloud Compute',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'B+',
+    ratingBucket: 'B',
+    seniority: '1L Senior Secured',
+    issueSizeM: 2250,
+    basePrice: 98.45,
+    baseYtw: 9.72,
+    baseOas: 558,
+    duration: 2.38,
+    netLeverage: 4.8,
+    interestCoverage: 2.6,
+    collateralType: 'Pledged Blackwell & Hopper GPU Clusters + Hyperscaler Contracts',
+    specialCovenant: 'Contracted Backlog Floor >= 1.4x Principal + Anti-Priming Supermajority',
+    gpuExposurePct: 92,
+    takeOrPayCoveragePct: 84,
+    covenantScore: 7.4,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 76,
+    haircutRecoveryStressPct: 51,
+    projectSummary:
+      'Dedicated multi-site liquid-cooled GPU cloud clusters backed by multi-year hyperscaler compute commitments.',
+    volatility: 1.15,
+  },
+  {
+    id: 'crwv-1050-30',
+    ticker: 'CRWV',
+    issuer: 'CoreWeave CapEx Holdings II (Unsecured)',
+    cusip: '21873VAB2',
+    coupon: 10.5,
+    maturityYear: 2030,
+    maturityDate: '2030-11-01',
+    nextCallDate: '2028-05-01',
+    subSector: 'Neocloud Compute',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'B',
+    ratingBucket: 'B',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1400,
+    basePrice: 91.2,
+    baseYtw: 13.45,
+    baseOas: 931,
+    duration: 3.04,
+    netLeverage: 5.7,
+    interestCoverage: 2.0,
+    collateralType: 'Unsecured Corporate HoldCo (Structurally Subordinated to GPU Equipment SPVs)',
+    specialCovenant: 'Broad Equipment SPV Debt Carve-Out Basket ($4.5B Permitted)',
+    gpuExposurePct: 94,
+    takeOrPayCoveragePct: 78,
+    covenantScore: 5.1,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 52,
+    haircutRecoveryStressPct: 27,
+    projectSummary:
+      'Unsecured corporate high-yield notes funding second-phase high-density racks and InfiniBand fabric procurement without direct physical GPU collateral.',
+    volatility: 1.65,
+  },
+  {
+    id: 'crwv-unsec-1175-31',
+    ticker: 'CRWV',
+    issuer: 'CoreWeave HoldCo Distressed Unsecured Notes',
+    cusip: '21873VAC0',
+    coupon: 11.75,
+    maturityYear: 2031,
+    maturityDate: '2031-05-15',
+    nextCallDate: '2028-11-15',
+    subSector: 'Neocloud Compute',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'CCC+',
+    ratingBucket: 'CCC',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1100,
+    basePrice: 80.4,
+    baseYtw: 17.85,
+    baseOas: 1371,
+    duration: 2.92,
+    netLeverage: 6.4,
+    interestCoverage: 1.6,
+    collateralType: 'Unsecured Parent Guarantee Subordinate to $12B+ Priority Equipment Debt',
+    specialCovenant: 'Permits Additional Priority GPU SPV Facilities Without Unsecured Consent',
+    gpuExposurePct: 95,
+    takeOrPayCoveragePct: 74,
+    covenantScore: 3.9,
+    unrestrictedSubLeakageRisk: 'High',
+    haircutRecoveryBasePct: 41,
+    haircutRecoveryStressPct: 18,
+    projectSummary:
+      'Deeply subordinated corporate unsecured junk tranche reflecting elevated secondary market sensitivity to neocloud capex burn and refinancing wall.',
+    volatility: 2.35,
+  },
+  {
+    id: 'hut-cloud-10375-30',
+    ticker: 'HUT',
+    issuer: 'Hut 8 AI Infrastructure Unsecured Notes',
+    cusip: '44812JAA5',
+    coupon: 10.375,
+    maturityYear: 2030,
+    maturityDate: '2030-09-15',
+    nextCallDate: '2028-03-15',
+    subSector: 'Neocloud Compute',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 650,
+    basePrice: 92.6,
+    baseYtw: 12.88,
+    baseOas: 874,
+    duration: 2.98,
+    netLeverage: 5.5,
+    interestCoverage: 1.9,
+    collateralType: 'Unsecured Corporate Obligation Backing GPU-as-a-Service & Energy Sites',
+    specialCovenant: 'General Debt Basket Flexibility for Project-Level JV Financing',
+    gpuExposurePct: 68,
+    takeOrPayCoveragePct: 64,
+    covenantScore: 5.3,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 55,
+    haircutRecoveryStressPct: 31,
+    projectSummary:
+      'Corporate unsecured high-yield bond funding Hut 8’s transition into managed GPU clusters and power-first AI compute hosting.',
+    volatility: 1.58,
+  },
+  {
+    id: 'lmbd-9875-29',
+    ticker: 'LMBD',
+    issuer: 'Lambda Compute Finance LLC',
+    cusip: '51327KAA8',
+    coupon: 9.875,
+    maturityYear: 2029,
+    maturityDate: '2029-09-15',
+    nextCallDate: '2027-09-15',
+    subSector: 'Neocloud Compute',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: '1L Senior Secured',
+    issueSizeM: 850,
+    basePrice: 96.25,
+    baseYtw: 11.15,
+    baseOas: 701,
+    duration: 2.52,
+    netLeverage: 5.2,
+    interestCoverage: 2.2,
+    collateralType: '1L Lien on Colocated GPU Compute Pods & Reserved-Instance Receivables',
+    specialCovenant: 'Minimum Liquidity Covenant ($150M) + Quarterly GPU Valuation Audit',
+    gpuExposurePct: 89,
+    takeOrPayCoveragePct: 71,
+    covenantScore: 6.2,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 68,
+    haircutRecoveryStressPct: 42,
+    projectSummary:
+      'On-demand and reserved enterprise AI training clusters across tier-3 US colocation sites.',
+    volatility: 1.35,
+  },
+  {
+    id: 'crso-1025-30',
+    ticker: 'CRSO',
+    issuer: 'Crusoe Energy & AI Compute',
+    cusip: '22876MAA3',
+    coupon: 10.25,
+    maturityYear: 2030,
+    maturityDate: '2030-03-15',
+    nextCallDate: '2028-03-15',
+    subSector: 'Neocloud Compute',
+    structureType: 'Contract-Backed SPV',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 750,
+    basePrice: 94.9,
+    baseYtw: 11.78,
+    baseOas: 764,
+    duration: 2.86,
+    netLeverage: 5.6,
+    interestCoverage: 1.9,
+    collateralType: 'Abilene AI Campus Leasehold + Behind-the-Meter Generation Assets',
+    specialCovenant: 'Construction Milestone Escrow Release + Power Delivery Guarantee',
+    gpuExposurePct: 74,
+    takeOrPayCoveragePct: 81,
+    covenantScore: 6.5,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 71,
+    haircutRecoveryStressPct: 46,
+    projectSummary:
+      'Vertically integrated energy-first AI data centers pairing stranded natural gas and wind power with GPU compute.',
+    volatility: 1.4,
+  },
+  {
+    id: 'nbis-875-28',
+    ticker: 'NBIS',
+    issuer: 'Nebius Capacity Funding BV',
+    cusip: '63909BAA7',
+    coupon: 8.75,
+    maturityYear: 2028,
+    maturityDate: '2028-12-01',
+    nextCallDate: '2027-06-01',
+    subSector: 'Neocloud Compute',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'BB-',
+    ratingBucket: 'BB',
+    seniority: 'Senior Secured',
+    issueSizeM: 1100,
+    basePrice: 100.65,
+    baseYtw: 8.42,
+    baseOas: 428,
+    duration: 1.92,
+    netLeverage: 3.4,
+    interestCoverage: 3.8,
+    collateralType: 'Owned Nordic Data Center Real Estate + Sovereign AI Cloud Receivables',
+    specialCovenant: 'Strict Restricted Payment Blocker + Net Leverage Maintenance < 4.25x',
+    gpuExposurePct: 82,
+    takeOrPayCoveragePct: 68,
+    covenantScore: 7.9,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 82,
+    haircutRecoveryStressPct: 61,
+    projectSummary:
+      'European and US custom-built full-stack AI compute facilities anchored by low-cost hydroelectric cooling.',
+    volatility: 0.9,
+  },
+
+  // =========================================================================
+  // 3. AI DATA CENTERS (Contract-Backed Mega-SPVs: Stargate, Sopaipilla, Project Jupiter, Meridian Arc + Campus Builders)
+  // =========================================================================
+  {
+    id: 'sopp-meta-8125-34',
+    ticker: 'SOPP',
+    issuer: 'Project Sopaipilla El Paso AI SPV (Mezz)',
+    cusip: '83578PAA1',
+    coupon: 8.125,
+    maturityYear: 2034,
+    maturityDate: '2034-10-15',
+    nextCallDate: '2029-10-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'BB',
+    ratingBucket: 'BB',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 2400,
+    basePrice: 99.65,
+    baseYtw: 8.19,
+    baseOas: 405,
+    duration: 5.12,
+    netLeverage: 4.3,
+    interestCoverage: 3.3,
+    collateralType: '80/20 Blue Owl–Hyperscaler JV SPV + 15-Year Operating Lease & Residual Value Guarantee',
+    specialCovenant: 'Bankruptcy-Remote Lockbox + Hyperscaler Residual Value Guarantee (RVG)',
+    gpuExposurePct: 12,
+    takeOrPayCoveragePct: 98,
+    covenantScore: 8.5,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 87,
+    haircutRecoveryStressPct: 72,
+    projectSummary:
+      'Sub-investment-grade mezzanine project-bond tranche structured on the Hyperion/Beignet off-balance-sheet template for a multi-gigawatt El Paso AI campus backed by long-term hyperscaler lease payments.',
+    volatility: 0.85,
+  },
+  {
+    id: 'stgt-abilene-9375-32',
+    ticker: 'STGT',
+    issuer: 'Stargate Abilene 1.2GW Campus SPV',
+    cusip: '85239KAA7',
+    coupon: 9.375,
+    maturityYear: 2032,
+    maturityDate: '2032-06-01',
+    nextCallDate: '2029-06-01',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'B+',
+    ratingBucket: 'B',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 3200,
+    basePrice: 97.4,
+    baseYtw: 10.02,
+    baseOas: 588,
+    duration: 4.18,
+    netLeverage: 5.1,
+    interestCoverage: 2.4,
+    collateralType: '1.2GW Abilene TX Hyperscale AI Campus + Long-Term Stargate Compute Offtake',
+    specialCovenant: 'Phase-Gated Construction Drawdowns + 12-Month Debt Service Reserve Account',
+    gpuExposurePct: 28,
+    takeOrPayCoveragePct: 91,
+    covenantScore: 7.4,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 78,
+    haircutRecoveryStressPct: 57,
+    projectSummary:
+      'Contract-backed project finance bond funding Abilene Texas gigawatt-scale AI training halls linked to Stargate network infrastructure buildout.',
+    volatility: 1.22,
+  },
+  {
+    id: 'jptr-nm-10625-31',
+    ticker: 'JPTR',
+    issuer: 'Project Jupiter New Mexico AI Campus SPV',
+    cusip: '48206MAA3',
+    coupon: 10.625,
+    maturityYear: 2031,
+    maturityDate: '2031-09-15',
+    nextCallDate: '2028-09-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 1650,
+    basePrice: 90.85,
+    baseYtw: 13.28,
+    baseOas: 914,
+    duration: 3.45,
+    netLeverage: 6.1,
+    interestCoverage: 1.7,
+    collateralType: 'New Mexico AI Campus SPV + Behind-the-Meter Natural Gas Generation Assets',
+    specialCovenant: 'Power Force-Majeure Cure Window (180 Days) + Delayed Completion Step-Up (+100 bps)',
+    gpuExposurePct: 20,
+    takeOrPayCoveragePct: 79,
+    covenantScore: 5.8,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 64,
+    haircutRecoveryStressPct: 39,
+    projectSummary:
+      'High-yield contract-backed SPV project bond experiencing secondary repricing amid behind-the-meter power permitting friction and construction timeline scrutiny.',
+    volatility: 1.78,
+  },
+  {
+    id: 'marc-indiana-8875-32',
+    ticker: 'MARC',
+    issuer: 'Meridian Arc Indiana 430MW Campus SPV',
+    cusip: '58958RAA4',
+    coupon: 8.875,
+    maturityYear: 2032,
+    maturityDate: '2032-11-15',
+    nextCallDate: '2029-05-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'BB-',
+    ratingBucket: 'BB',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 2850,
+    basePrice: 99.1,
+    baseYtw: 9.08,
+    baseOas: 494,
+    duration: 4.36,
+    netLeverage: 4.6,
+    interestCoverage: 2.9,
+    collateralType: '430MW Indiana Powered-Shell Campus + 15-Year Single-Tenant AI Lease',
+    specialCovenant: 'Direct Tenant Rent Lockbox + Mandatory Cash Sweep if DSCR < 1.30x',
+    gpuExposurePct: 16,
+    takeOrPayCoveragePct: 94,
+    covenantScore: 7.9,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 83,
+    haircutRecoveryStressPct: 65,
+    projectSummary:
+      'Flagship single-site high-yield project bond financing a 430MW Midwest liquid-cooled AI campus supported by an institutional 15-year lease commitment.',
+    volatility: 0.96,
+  },
+  {
+    id: 'vntg-7875-31',
+    ticker: 'VNTG',
+    issuer: 'Vantage AI Campus Escrow',
+    cusip: '92211PAA1',
+    coupon: 7.875,
+    maturityYear: 2031,
+    maturityDate: '2031-06-15',
+    nextCallDate: '2028-06-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'BB',
+    ratingBucket: 'BB',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 1800,
+    basePrice: 101.2,
+    baseYtw: 7.56,
+    baseOas: 342,
+    duration: 3.74,
+    netLeverage: 4.1,
+    interestCoverage: 3.4,
+    collateralType: 'Fee-Simple Campus Land, Powered Shells & IG Tenant Leases (12y WALT)',
+    specialCovenant: 'Ring-Fenced Lease Waterfall + 75% Supermajority Anti-Priming Vote',
+    gpuExposurePct: 18,
+    takeOrPayCoveragePct: 95,
+    covenantScore: 8.3,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 89,
+    haircutRecoveryStressPct: 74,
+    projectSummary:
+      '400MW hyperscale AI campus buildout across Northern Virginia and Ohio with investment-grade anchor leases.',
+    volatility: 0.72,
+  },
+  {
+    id: 'corz-9125-29',
+    ticker: 'CORZ',
+    issuer: 'Core Scientific AI Hosting Holdings',
+    cusip: '21874AAA9',
+    coupon: 9.125,
+    maturityYear: 2029,
+    maturityDate: '2029-07-15',
+    nextCallDate: '2027-07-15',
+    subSector: 'AI Data Centers',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'B',
+    ratingBucket: 'B',
+    seniority: '1L Senior Secured',
+    issueSizeM: 1150,
+    basePrice: 97.85,
+    baseYtw: 9.94,
+    baseOas: 580,
+    duration: 2.54,
+    netLeverage: 4.4,
+    interestCoverage: 2.7,
+    collateralType: '590MW Energized HPC Hosting Campuses + 12-Year Contracted Neocloud Leases',
+    specialCovenant: 'CapEx Reimbursement Prepayment Sweep + Tenant Concentration Cap',
+    gpuExposurePct: 24,
+    takeOrPayCoveragePct: 89,
+    covenantScore: 7.2,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 80,
+    haircutRecoveryStressPct: 59,
+    projectSummary:
+      'Large-scale retrofitted multi-state HPC hosting footprint anchored by multi-billion-dollar contracted AI infrastructure leases.',
+    volatility: 1.18,
+  },
+  {
+    id: 'apld-1125-29',
+    ticker: 'APLD',
+    issuer: 'Applied Digital HPC Holdings',
+    cusip: '03824RAA9',
+    coupon: 11.25,
+    maturityYear: 2029,
+    maturityDate: '2029-08-01',
+    nextCallDate: '2027-08-01',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'CCC+',
+    ratingBucket: 'CCC',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 625,
+    basePrice: 87.4,
+    baseYtw: 15.85,
+    baseOas: 1171,
+    duration: 2.28,
+    netLeverage: 7.1,
+    interestCoverage: 1.3,
+    collateralType: 'Ellendale HPC Campus Construction Collateral & Pending Lease Milestones',
+    specialCovenant: 'Unrestricted Sub Transfer Basket Lacks Strict Interconnect Blocker',
+    gpuExposurePct: 45,
+    takeOrPayCoveragePct: 54,
+    covenantScore: 4.2,
+    unrestrictedSubLeakageRisk: 'High',
+    haircutRecoveryBasePct: 58,
+    haircutRecoveryStressPct: 33,
+    projectSummary:
+      'High-beta North Dakota purpose-built AI hosting campus subject to construction completion and lease ramp execution.',
+    volatility: 2.1,
+  },
+  {
+    id: 'cifr-10125-30',
+    ticker: 'CIFR',
+    issuer: 'Cipher Compute Facilities',
+    cusip: '17253FAA5',
+    coupon: 10.125,
+    maturityYear: 2030,
+    maturityDate: '2030-04-15',
+    nextCallDate: '2028-04-15',
+    subSector: 'AI Data Centers',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Senior Secured',
+    issueSizeM: 550,
+    basePrice: 93.15,
+    baseYtw: 12.24,
+    baseOas: 810,
+    duration: 2.91,
+    netLeverage: 5.8,
+    interestCoverage: 1.8,
+    collateralType: 'West Texas Energized Substations & HPC Conversion Shells',
+    specialCovenant: 'ERCOT Power Curtailment Reserve + Step-Up Coupon (+75 bps) if Unleased',
+    gpuExposurePct: 30,
+    takeOrPayCoveragePct: 62,
+    covenantScore: 5.7,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 67,
+    haircutRecoveryStressPct: 44,
+    projectSummary:
+      'Conversion of 300MW energized ERCOT interconnection sites into liquid-cooled AI inference and training halls.',
+    volatility: 1.55,
+  },
+  {
+    id: 'wulf-975-29',
+    ticker: 'WULF',
+    issuer: 'TeraWulf AI Hosting Corp',
+    cusip: '88080TAA2',
+    coupon: 9.75,
+    maturityYear: 2029,
+    maturityDate: '2029-10-15',
+    nextCallDate: '2027-10-15',
+    subSector: 'AI Data Centers',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'B',
+    ratingBucket: 'B',
+    seniority: '1L Senior Secured',
+    issueSizeM: 600,
+    basePrice: 97.6,
+    baseYtw: 10.58,
+    baseOas: 644,
+    duration: 2.58,
+    netLeverage: 4.5,
+    interestCoverage: 2.5,
+    collateralType: 'Lake Mariner Zero-Carbon Campus + 10-Year HPC Hosting Contracts',
+    specialCovenant: 'Excess Cash Flow Offer at 101 + Zero-Carbon Power Supply Covenant',
+    gpuExposurePct: 22,
+    takeOrPayCoveragePct: 86,
+    covenantScore: 7.1,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 79,
+    haircutRecoveryStressPct: 58,
+    projectSummary:
+      'Zero-carbon nuclear-and-hydro-powered New York facility converting legacy compute capacity into long-term AI hosting.',
+    volatility: 1.25,
+  },
+  {
+    id: 'iren-950-30',
+    ticker: 'IREN',
+    issuer: 'Iris AI Campus Funding',
+    cusip: '46268HAA6',
+    coupon: 9.5,
+    maturityYear: 2030,
+    maturityDate: '2030-07-01',
+    nextCallDate: '2028-01-01',
+    subSector: 'AI Data Centers',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'B',
+    ratingBucket: 'B',
+    seniority: 'Senior Secured',
+    issueSizeM: 700,
+    basePrice: 96.4,
+    baseYtw: 10.68,
+    baseOas: 654,
+    duration: 3.04,
+    netLeverage: 4.7,
+    interestCoverage: 2.4,
+    collateralType: 'Childress Substation Infrastructure & Liquid-Cooled Hall Phases 1-4',
+    specialCovenant: 'Substation Ownership Ring-Fence + Minimum 1.5x Interest Reserve',
+    gpuExposurePct: 35,
+    takeOrPayCoveragePct: 74,
+    covenantScore: 6.8,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 75,
+    haircutRecoveryStressPct: 53,
+    projectSummary:
+      'High-density West Texas AI data center buildout leveraging direct 345kV substation ownership.',
+    volatility: 1.3,
+  },
+
+  // =========================================================================
+  // 4. POWER & THERMAL (Talen SPV, Vertiv Unsecured, Vistra, Helion SPV)
+  // =========================================================================
+  {
+    id: 'tln-7625-31',
+    ticker: 'TLN',
+    issuer: 'Talen Nuclear AI Power SPV',
+    cusip: '87422QAA0',
+    coupon: 7.625,
+    maturityYear: 2031,
+    maturityDate: '2031-03-01',
+    nextCallDate: '2028-03-01',
+    subSector: 'Power & Thermal',
+    structureType: 'Contract-Backed SPV',
+    rating: 'BB',
+    ratingBucket: 'BB',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 1500,
+    basePrice: 102.35,
+    baseYtw: 7.04,
+    baseOas: 290,
+    duration: 3.62,
+    netLeverage: 3.6,
+    interestCoverage: 4.2,
+    collateralType: 'Susquehanna Co-Located Nuclear PPA Cash Flows & Campus Interconnect',
+    specialCovenant: '15-Year Hyperscaler PPA Lockbox + Debt Service Reserve (12 Months)',
+    gpuExposurePct: 5,
+    takeOrPayCoveragePct: 97,
+    covenantScore: 8.6,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 92,
+    haircutRecoveryStressPct: 79,
+    projectSummary:
+      'Baseload nuclear power delivery and substation buildout contracted directly to a hyperscale AI campus.',
+    volatility: 0.68,
+  },
+  {
+    id: 'vrt-7125-30',
+    ticker: 'VRT',
+    issuer: 'Vertiv Thermal Infrastructure (Unsecured)',
+    cusip: '92537NAA7',
+    coupon: 7.125,
+    maturityYear: 2030,
+    maturityDate: '2030-09-15',
+    nextCallDate: '2027-09-15',
+    subSector: 'Power & Thermal',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BB+',
+    ratingBucket: 'BB',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1250,
+    basePrice: 102.8,
+    baseYtw: 6.36,
+    baseOas: 222,
+    duration: 3.28,
+    netLeverage: 2.7,
+    interestCoverage: 5.9,
+    collateralType: 'Operating Company Unsecured Guarantee Across Liquid Cooling & Switchgear Backlog',
+    specialCovenant: 'Investment-Grade Fall-Away Trigger (Dual BBB-/Baa3 Upgrade)',
+    gpuExposurePct: 12,
+    takeOrPayCoveragePct: 88,
+    covenantScore: 8.1,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 86,
+    haircutRecoveryStressPct: 71,
+    projectSummary:
+      'Rising-star corporate unsecured candidate financing CDU liquid cooling manufacturing and high-voltage UPS capacity for AI server racks.',
+    volatility: 0.62,
+  },
+  {
+    id: 'vst-7375-32',
+    ticker: 'VST',
+    issuer: 'Vistra AI Grid Peaker Notes',
+    cusip: '92840VAA8',
+    coupon: 7.375,
+    maturityYear: 2032,
+    maturityDate: '2032-02-15',
+    nextCallDate: '2029-02-15',
+    subSector: 'Power & Thermal',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'BB',
+    ratingBucket: 'BB',
+    seniority: 'Senior Secured',
+    issueSizeM: 1600,
+    basePrice: 101.05,
+    baseYtw: 7.14,
+    baseOas: 300,
+    duration: 4.18,
+    netLeverage: 3.5,
+    interestCoverage: 4.4,
+    collateralType: 'ERCOT Dispatchable Gas Peakers & Battery Storage Serving AI Campuses',
+    specialCovenant: 'Hedged Capacity Revenue Floor + Change-of-Control Put at 101',
+    gpuExposurePct: 8,
+    takeOrPayCoveragePct: 91,
+    covenantScore: 8.2,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 88,
+    haircutRecoveryStressPct: 73,
+    projectSummary:
+      'Dedicated fast-ramping generation and grid-stabilizing storage capacity engineered for AI campus load profiles.',
+    volatility: 0.75,
+  },
+  {
+    id: 'hgrd-1075-29',
+    ticker: 'HGRD',
+    issuer: 'Helion Grid Interconnect SPV',
+    cusip: '42328MAA4',
+    coupon: 10.75,
+    maturityYear: 2029,
+    maturityDate: '2029-12-15',
+    nextCallDate: '2027-12-15',
+    subSector: 'Power & Thermal',
+    structureType: 'Contract-Backed SPV',
+    rating: 'CCC+',
+    ratingBucket: 'CCC',
+    seniority: 'Subordinated',
+    issueSizeM: 480,
+    basePrice: 89.2,
+    baseYtw: 14.92,
+    baseOas: 1078,
+    duration: 2.41,
+    netLeverage: 6.8,
+    interestCoverage: 1.4,
+    collateralType: 'Junior Lien on High-Voltage Transformer Queue & Interconnect Easements',
+    specialCovenant: 'Permitted Project SPV Drop-Down Basket Creates Subordination Risk',
+    gpuExposurePct: 15,
+    takeOrPayCoveragePct: 58,
+    covenantScore: 4.5,
+    unrestrictedSubLeakageRisk: 'High',
+    haircutRecoveryBasePct: 52,
+    haircutRecoveryStressPct: 28,
+    projectSummary:
+      'Speculative-grade project finance notes funding multi-year substation transformer procurement for greenfield AI parks.',
+    volatility: 1.95,
+  },
+
+  // =========================================================================
+  // 5. SERVERS & OPTICAL (Lumen & Zayo AI Fiber Unsecured Junk, Supermicro, Coherent, Lumentum, Wolfspeed)
+  // =========================================================================
+  {
+    id: 'lumn-fiber-1000-32',
+    ticker: 'LUMN',
+    issuer: 'Lumen Technologies AI Fiber Unsecured Notes',
+    cusip: '550241AA9',
+    coupon: 10.0,
+    maturityYear: 2032,
+    maturityDate: '2032-10-15',
+    nextCallDate: '2028-10-15',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'CCC+',
+    ratingBucket: 'CCC',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1450,
+    basePrice: 86.25,
+    baseYtw: 13.48,
+    baseOas: 934,
+    duration: 4.02,
+    netLeverage: 6.3,
+    interestCoverage: 1.7,
+    collateralType: 'Unsecured Corporate Debt Junior to Level 3 Super-Priority Secured Fiber Tranches',
+    specialCovenant: 'Up-Tiering Priming Exposure via Separate Super-Priority PCF Fiber Silos',
+    gpuExposurePct: 26,
+    takeOrPayCoveragePct: 76,
+    covenantScore: 4.4,
+    unrestrictedSubLeakageRisk: 'High',
+    haircutRecoveryBasePct: 48,
+    haircutRecoveryStressPct: 24,
+    projectSummary:
+      'Unsecured corporate junk bond funding Lumen’s Private Connectivity Fabric (PCF) dark-fiber backbone linking hyperscale AI training campuses.',
+    volatility: 1.85,
+  },
+  {
+    id: 'zayo-metro-950-30',
+    ticker: 'ZAYO',
+    issuer: 'Zayo AI Metro Dark Fiber Unsecured Notes',
+    cusip: '98919VAA6',
+    coupon: 9.5,
+    maturityYear: 2030,
+    maturityDate: '2030-03-01',
+    nextCallDate: '2028-03-01',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'CCC+',
+    ratingBucket: 'CCC',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1100,
+    basePrice: 83.9,
+    baseYtw: 15.95,
+    baseOas: 1181,
+    duration: 2.74,
+    netLeverage: 6.9,
+    interestCoverage: 1.4,
+    collateralType: 'Unsecured HoldCo Notes Subordinate to Senior Secured Metro Fiber Facilities',
+    specialCovenant: 'Permitted ABS Securitization Basket Allows Fiber Conduit Carve-Outs',
+    gpuExposurePct: 22,
+    takeOrPayCoveragePct: 68,
+    covenantScore: 4.6,
+    unrestrictedSubLeakageRisk: 'High',
+    haircutRecoveryBasePct: 45,
+    haircutRecoveryStressPct: 21,
+    projectSummary:
+      'High-yield unsecured corporate notes financing low-latency metro dark fiber routes interconnecting Northern Virginia, Dallas, and Phoenix AI data center clusters.',
+    volatility: 1.98,
+  },
+  {
+    id: 'smci-8625-29',
+    ticker: 'SMCI',
+    issuer: 'Supermicro Liquid-Cooled Rack Notes (Unsecured)',
+    cusip: '86800UAA4',
+    coupon: 8.625,
+    maturityYear: 2029,
+    maturityDate: '2029-06-01',
+    nextCallDate: '2027-06-01',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BB-',
+    ratingBucket: 'BB',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1350,
+    basePrice: 97.3,
+    baseYtw: 9.76,
+    baseOas: 562,
+    duration: 2.44,
+    netLeverage: 3.8,
+    interestCoverage: 3.3,
+    collateralType: 'OpCo Unsecured Guarantee Backed by DLC Blackwell Rack Integration Facilities',
+    specialCovenant: 'Timely Financial Reporting Step-Up (+50 bps) + Inventory Borrowing Cap',
+    gpuExposurePct: 76,
+    takeOrPayCoveragePct: 60,
+    covenantScore: 6.4,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 71,
+    haircutRecoveryStressPct: 48,
+    projectSummary:
+      'Unsecured corporate working-capital and liquid-cooled AI server rack assembly financing supporting rapid hyperscaler and neocloud deployments.',
+    volatility: 1.38,
+  },
+  {
+    id: 'cohr-775-30',
+    ticker: 'COHR',
+    issuer: 'Coherent AI Photonics Notes (Unsecured)',
+    cusip: '19247GAA3',
+    coupon: 7.75,
+    maturityYear: 2030,
+    maturityDate: '2030-05-01',
+    nextCallDate: '2027-11-01',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BB-',
+    ratingBucket: 'BB',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 950,
+    basePrice: 100.35,
+    baseYtw: 7.64,
+    baseOas: 350,
+    duration: 3.08,
+    netLeverage: 3.7,
+    interestCoverage: 3.9,
+    collateralType: 'OpCo Unsecured Guarantee Backed by 800G/1.6T Optical Transceiver Fab Lines',
+    specialCovenant: 'Asset Sale Reinvestment Mandate (365 Days) + CoC Put at 101',
+    gpuExposurePct: 48,
+    takeOrPayCoveragePct: 72,
+    covenantScore: 7.3,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 78,
+    haircutRecoveryStressPct: 57,
+    projectSummary:
+      'Capital expansion for 800G and 1.6T silicon photonics optical transceivers linking hyperscale AI training clusters.',
+    volatility: 0.88,
+  },
+  {
+    id: 'lite-825-29',
+    ticker: 'LITE',
+    issuer: 'Lumentum Optical Backhaul (Unsecured)',
+    cusip: '55024UAA5',
+    coupon: 8.25,
+    maturityYear: 2029,
+    maturityDate: '2029-11-15',
+    nextCallDate: '2027-11-15',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'B+',
+    ratingBucket: 'B',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 800,
+    basePrice: 98.9,
+    baseYtw: 8.65,
+    baseOas: 451,
+    duration: 2.66,
+    netLeverage: 4.3,
+    interestCoverage: 3.1,
+    collateralType: 'OpCo Unsecured Guarantee & Optical Circuit Switch Manufacturing Footprint',
+    specialCovenant: 'Negative Pledge on Core Photonics IP + Debt Incurrence Ratio 2.0x',
+    gpuExposurePct: 42,
+    takeOrPayCoveragePct: 66,
+    covenantScore: 6.9,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 73,
+    haircutRecoveryStressPct: 50,
+    projectSummary:
+      'High-speed laser diode and optical circuit switch expansion supplying inter-campus AI data center fabrics.',
+    volatility: 1.02,
+  },
+  {
+    id: 'wolf-1150-29',
+    ticker: 'WOLF',
+    issuer: 'Wolfspeed SiC AI Power Semi Notes',
+    cusip: '977852AA1',
+    coupon: 11.5,
+    maturityYear: 2029,
+    maturityDate: '2029-10-01',
+    nextCallDate: '2027-10-01',
+    subSector: 'Servers & Optical',
+    structureType: '1L Asset-Secured Corp',
+    rating: 'CCC+',
+    ratingBucket: 'CCC',
+    seniority: '1L Senior Secured',
+    issueSizeM: 725,
+    basePrice: 84.8,
+    baseYtw: 17.65,
+    baseOas: 1351,
+    duration: 2.15,
+    netLeverage: 7.4,
+    interestCoverage: 1.2,
+    collateralType: 'Mohawk Valley 200mm SiC Fab + High-Voltage AI Server Power Module IP',
+    specialCovenant: 'Minimum Cash Liquidity Covenant ($500M) + Fab Utilization Milestones',
+    gpuExposurePct: 38,
+    takeOrPayCoveragePct: 49,
+    covenantScore: 5.4,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 62,
+    haircutRecoveryStressPct: 36,
+    projectSummary:
+      'Distressed-tier silicon carbide wafer and power-delivery semiconductor notes supplying 800V DC power conversion stages for next-gen GPU racks.',
+    volatility: 2.25,
+  },
+  // =========================================================================
+  // 6. LAYER 5 — MODEL LABS & AI APPS (OpenAI, Anthropic, Mistral, SSI)
+  // =========================================================================
+  {
+    id: 'oai-stargate-8875-31',
+    ticker: 'OAI',
+    issuer: 'OpenAI Stargate Compute Facility SPV',
+    cusip: '68371PAA4',
+    coupon: 8.875,
+    maturityYear: 2031,
+    maturityDate: '2031-09-15',
+    nextCallDate: '2028-09-15',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'Contract-Backed SPV',
+    rating: 'B+',
+    ratingBucket: 'B',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 3500,
+    basePrice: 99.6,
+    baseYtw: 9.29,
+    baseOas: 515,
+    duration: 3.62,
+    netLeverage: 5.8,
+    interestCoverage: 2.4,
+    collateralType: 'Ring-Fenced Frontier Training Cluster + SoftBank/Oracle Joint Capacity Commitment',
+    specialCovenant: '12-Month Debt Service Reserve + API Revenue Waterfall Sweeps',
+    gpuExposurePct: 92,
+    takeOrPayCoveragePct: 88,
+    covenantScore: 7.4,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 75,
+    haircutRecoveryStressPct: 48,
+    projectSummary:
+      'Dedicated off-balance-sheet compute SPV funding multi-gigawatt Nvidia GB200/Rubin training clusters for OpenAI frontier model runs.',
+    volatility: 1.38,
+  },
+  {
+    id: 'anth-rainier-850-31',
+    ticker: 'ANTH',
+    issuer: 'Anthropic Rainier Cluster Lease SPV',
+    cusip: '03678RAA9',
+    coupon: 8.5,
+    maturityYear: 2031,
+    maturityDate: '2031-06-01',
+    nextCallDate: '2028-06-01',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'Contract-Backed SPV',
+    rating: 'BB-',
+    ratingBucket: 'BB',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 2600,
+    basePrice: 100.1,
+    baseYtw: 8.62,
+    baseOas: 448,
+    duration: 3.54,
+    netLeverage: 4.9,
+    interestCoverage: 2.8,
+    collateralType: 'Ring-Fenced Custom Trainium/TPU & GPU Cluster + Hyperscaler Anchor Backstop',
+    specialCovenant: 'Hyperscaler Cloud Credit Lockbox + Minimum Enterprise ARR Maintenance',
+    gpuExposurePct: 84,
+    takeOrPayCoveragePct: 91,
+    covenantScore: 7.9,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 79,
+    haircutRecoveryStressPct: 54,
+    projectSummary:
+      'Structured compute lease trust financing dedicated frontier-model training clusters backed by enterprise API revenue sweeps and cloud partner step-in rights.',
+    volatility: 1.15,
+  },
+  {
+    id: 'mstr-sovereign-925-30',
+    ticker: 'MSTR',
+    issuer: 'Mistral Sovereign AI Compute Notes',
+    cusip: '60651EAA2',
+    coupon: 9.25,
+    maturityYear: 2030,
+    maturityDate: '2030-11-15',
+    nextCallDate: '2028-05-15',
+    subSector: 'Neocloud Compute',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'B',
+    ratingBucket: 'B',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 950,
+    basePrice: 97.4,
+    baseYtw: 10.04,
+    baseOas: 590,
+    duration: 3.18,
+    netLeverage: 5.4,
+    interestCoverage: 2.1,
+    collateralType: 'General Corporate Obligation + European Sovereign Cloud Backlog',
+    specialCovenant: 'Negative Pledge on Core Model IP + Minimum Cash Floor ($400M)',
+    gpuExposurePct: 68,
+    takeOrPayCoveragePct: 72,
+    covenantScore: 6.3,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 58,
+    haircutRecoveryStressPct: 34,
+    projectSummary:
+      'Senior unsecured notes funding European sovereign frontier-model training capacity and enterprise inference infrastructure.',
+    volatility: 1.48,
+  },
+  {
+    id: 'ssi-compute-1025-30',
+    ticker: 'SSI',
+    issuer: 'Safe Superintelligence (SSI) Compute SPV',
+    cusip: '78652SAA7',
+    coupon: 10.25,
+    maturityYear: 2030,
+    maturityDate: '2030-08-15',
+    nextCallDate: '2028-02-15',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU Lease SPV',
+    rating: 'B-',
+    ratingBucket: 'B',
+    seniority: 'Mezzanine GPU SPV',
+    issueSizeM: 800,
+    basePrice: 94.8,
+    baseYtw: 11.99,
+    baseOas: 785,
+    duration: 2.85,
+    netLeverage: 6.8,
+    interestCoverage: 1.6,
+    collateralType: 'Ring-Fenced Blackwell GPU Cluster + Pre-Funded 18M Interest Reserve Escrow',
+    specialCovenant: 'Cash-Funded Reserve Escrow + Mandatory Silicon Remarketing Trigger',
+    gpuExposurePct: 100,
+    takeOrPayCoveragePct: 76,
+    covenantScore: 6.1,
+    unrestrictedSubLeakageRisk: 'Elevated',
+    haircutRecoveryBasePct: 66,
+    haircutRecoveryStressPct: 38,
+    projectSummary:
+      'Pre-revenue frontier lab GPU financing vehicle relying on cash-funded interest escrow and secondary GPU remarketing covenants.',
+    volatility: 1.85,
+  },
+  // =========================================================================
+  // 7. LAYER 4 — NSCALE NEOCLOUD GPU SPV
+  // =========================================================================
+  {
+    id: 'nscl-gpu-9625-30',
+    ticker: 'NSCL',
+    issuer: 'Nscale Sovereign GPU SPV',
+    cusip: '67019RAA1',
+    coupon: 9.625,
+    maturityYear: 2030,
+    maturityDate: '2030-04-15',
+    nextCallDate: '2027-10-15',
+    subSector: 'Neocloud Compute',
+    structureType: 'GPU Lease SPV',
+    rating: 'B',
+    ratingBucket: 'B',
+    seniority: 'Senior GPU SPV',
+    issueSizeM: 1100,
+    basePrice: 97.9,
+    baseYtw: 10.59,
+    baseOas: 645,
+    duration: 2.92,
+    netLeverage: 5.9,
+    interestCoverage: 2.2,
+    collateralType: 'UK/Nordic Hydro-Powered Blackwell GPU Clusters + Hyperscaler Lease Assignments',
+    specialCovenant: 'Quarterly Amortization Sweep (15% p.a.) + Direct Power Lockbox',
+    gpuExposurePct: 95,
+    takeOrPayCoveragePct: 86,
+    covenantScore: 7.2,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 73,
+    haircutRecoveryStressPct: 46,
+    projectSummary:
+      'Vertically integrated European neocloud GPU trust pairing zero-carbon Nordic/UK power campuses with Nvidia Blackwell clusters.',
+    volatility: 1.44,
+  },
+  // =========================================================================
+  // 8. LAYER 3 — HYPERION / BLUE OWL JV & EQUINIX
+  // =========================================================================
+  {
+    id: 'hypr-blueowl-765-35',
+    ticker: 'HYPR',
+    issuer: 'Hyperion / Blue Owl Louisiana AI JV SPV',
+    cusip: '44914HAA8',
+    coupon: 7.65,
+    maturityYear: 2035,
+    maturityDate: '2035-10-15',
+    nextCallDate: '2030-10-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Contract-Backed SPV',
+    rating: 'BBB-',
+    ratingBucket: 'IG',
+    seniority: 'Contract-Backed SPV',
+    issueSizeM: 3800,
+    basePrice: 102.2,
+    baseYtw: 6.59,
+    baseOas: 245,
+    duration: 6.45,
+    netLeverage: 5.5,
+    interestCoverage: 3.1,
+    collateralType: '2GW Richland Parish AI Campus + Meta Platforms Residual Value Guarantee (RVG)',
+    specialCovenant: 'Ring-Fenced JV Lockbox + Investment-Grade Hyperscaler Residual Value Guarantee',
+    gpuExposurePct: 12,
+    takeOrPayCoveragePct: 100,
+    covenantScore: 9.1,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 91,
+    haircutRecoveryStressPct: 78,
+    projectSummary:
+      'Landmark Blue Owl / Meta off-balance-sheet 2GW AI campus joint venture setting the template for ring-fenced contract-backed AI project finance.',
+    volatility: 0.72,
+  },
+  {
+    id: 'eqix-575-34',
+    ticker: 'EQIX',
+    issuer: 'Equinix AI Interconnection Senior Notes',
+    cusip: '29444UBW9',
+    coupon: 5.75,
+    maturityYear: 2034,
+    maturityDate: '2034-05-15',
+    nextCallDate: '2034-02-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BBB',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 2200,
+    basePrice: 101.8,
+    baseYtw: 5.42,
+    baseOas: 128,
+    duration: 6.12,
+    netLeverage: 3.6,
+    interestCoverage: 5.4,
+    collateralType: 'Unsecured Corporate Balance Sheet across 260+ Global IBX & xScale Campuses',
+    specialCovenant: 'REIT Unencumbered Asset Coverage >= 150% + Total Debt-to-Asset Cap 60%',
+    gpuExposurePct: 8,
+    takeOrPayCoveragePct: 92,
+    covenantScore: 8.6,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 88,
+    haircutRecoveryStressPct: 74,
+    projectSummary:
+      'Investment-grade global colocation and xScale hyperscaler interconnection notes anchoring Layer 3 on-balance-sheet data center credit.',
+    volatility: 0.45,
+  },
+  // =========================================================================
+  // 9. LAYER 2 — INVESTMENT-GRADE CHIPS & EDA (Nvidia, Broadcom, Intel, Synopsys)
+  // =========================================================================
+  {
+    id: 'nvda-495-34',
+    ticker: 'NVDA',
+    issuer: 'Nvidia Corp Senior Unsecured Notes',
+    cusip: '67066GAQ5',
+    coupon: 4.95,
+    maturityYear: 2034,
+    maturityDate: '2034-04-01',
+    nextCallDate: '2034-01-01',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'AA-',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 3500,
+    basePrice: 101.6,
+    baseYtw: 4.68,
+    baseOas: 54,
+    duration: 6.24,
+    netLeverage: 0.3,
+    interestCoverage: 48.0,
+    collateralType: 'Unsecured Fortress Silicon Balance Sheet (Net Cash Position)',
+    specialCovenant: 'Standard IG Negative Pledge & Sale-Leaseback Limitation',
+    gpuExposurePct: 100,
+    takeOrPayCoveragePct: 95,
+    covenantScore: 9.6,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 97,
+    haircutRecoveryStressPct: 89,
+    projectSummary:
+      'Benchmark investment-grade silicon leader senior notes anchored by dominant Blackwell/Rubin accelerator margins and net-cash balance sheet.',
+    volatility: 0.32,
+  },
+  {
+    id: 'avgo-565-35',
+    ticker: 'AVGO',
+    issuer: 'Broadcom AI Silicon Senior Notes',
+    cusip: '11135FCD7',
+    coupon: 5.65,
+    maturityYear: 2035,
+    maturityDate: '2035-07-15',
+    nextCallDate: '2035-04-15',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BBB+',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 3750,
+    basePrice: 102.4,
+    baseYtw: 5.26,
+    baseOas: 112,
+    duration: 6.72,
+    netLeverage: 2.4,
+    interestCoverage: 11.2,
+    collateralType: 'Unsecured Corporate Balance Sheet (Custom XPU ASICs + Ethernet Switching + VMware)',
+    specialCovenant: 'Standard IG Change-of-Control Put + Negative Pledge',
+    gpuExposurePct: 45,
+    takeOrPayCoveragePct: 88,
+    covenantScore: 8.8,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 90,
+    haircutRecoveryStressPct: 78,
+    projectSummary:
+      'Senior unsecured notes backed by hyperscaler custom AI ASIC programs, Tomahawk switching fabric, and recurring infrastructure software cash flows.',
+    volatility: 0.42,
+  },
+  {
+    id: 'intc-645-33',
+    ticker: 'INTC',
+    issuer: 'Intel Foundry Senior Unsecured Notes',
+    cusip: '458140CL2',
+    coupon: 6.45,
+    maturityYear: 2033,
+    maturityDate: '2033-08-15',
+    nextCallDate: '2033-05-15',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BBB-',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 2500,
+    basePrice: 101.9,
+    baseYtw: 6.09,
+    baseOas: 195,
+    duration: 5.45,
+    netLeverage: 3.8,
+    interestCoverage: 3.9,
+    collateralType: 'Unsecured Corporate Parent Obligation (18A Foundry + Xeon Server CPU Franchise)',
+    specialCovenant: 'IG Coupon Step-Up (+25 bps per notch below BBB-)',
+    gpuExposurePct: 24,
+    takeOrPayCoveragePct: 62,
+    covenantScore: 7.5,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 78,
+    haircutRecoveryStressPct: 58,
+    projectSummary:
+      'Fallen-angel watch crossover semiconductor notes financing domestic 18A fab expansion and AI host-CPU manufacturing.',
+    volatility: 0.78,
+  },
+  {
+    id: 'snps-550-33',
+    ticker: 'SNPS',
+    issuer: 'Synopsys EDA Senior Unsecured Notes',
+    cusip: '871607AE7',
+    coupon: 5.5,
+    maturityYear: 2033,
+    maturityDate: '2033-04-01',
+    nextCallDate: '2033-01-01',
+    subSector: 'Servers & Optical',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BBB+',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 1500,
+    basePrice: 101.5,
+    baseYtw: 5.22,
+    baseOas: 108,
+    duration: 5.38,
+    netLeverage: 2.1,
+    interestCoverage: 12.8,
+    collateralType: 'Unsecured Corporate Obligation (Mission-Critical Chip Design EDA & IP Suite)',
+    specialCovenant: 'Standard IG Negative Pledge + Change-of-Control Trigger',
+    gpuExposurePct: 35,
+    takeOrPayCoveragePct: 90,
+    covenantScore: 8.9,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 91,
+    haircutRecoveryStressPct: 80,
+    projectSummary:
+      'High-margin electronic design automation and silicon verification notes underpinning every custom AI accelerator tape-out.',
+    volatility: 0.38,
+  },
+  // =========================================================================
+  // 10. LAYER 1 — HYPERSCALERS & POWER BASE (MSFT, GOOGL, AMZN, META, ORCL)
+  // =========================================================================
+  {
+    id: 'msft-510-35',
+    ticker: 'MSFT',
+    issuer: 'Microsoft Corp Senior Unsecured Notes',
+    cusip: '594918CN2',
+    coupon: 5.1,
+    maturityYear: 2035,
+    maturityDate: '2035-06-15',
+    nextCallDate: '2035-03-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'AAA',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 5000,
+    basePrice: 103.1,
+    baseYtw: 4.66,
+    baseOas: 52,
+    duration: 6.95,
+    netLeverage: 0.4,
+    interestCoverage: 52.0,
+    collateralType: 'AAA Unsecured Parent Balance Sheet (Azure Cloud + Enterprise Software Cash Flows)',
+    specialCovenant: 'Standard AAA Unsecured Indenture',
+    gpuExposurePct: 30,
+    takeOrPayCoveragePct: 98,
+    covenantScore: 9.8,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 98,
+    haircutRecoveryStressPct: 94,
+    projectSummary:
+      'AAA-rated hyperscaler benchmark issue funding Azure AI data center expansion with fortress on-balance-sheet parent recourse.',
+    volatility: 0.25,
+  },
+  {
+    id: 'googl-525-36',
+    ticker: 'GOOGL',
+    issuer: 'Alphabet Inc Senior Unsecured Notes',
+    cusip: '02079KAU9',
+    coupon: 5.25,
+    maturityYear: 2036,
+    maturityDate: '2036-08-15',
+    nextCallDate: '2036-05-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'AA+',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 4500,
+    basePrice: 103.4,
+    baseYtw: 4.72,
+    baseOas: 58,
+    duration: 7.42,
+    netLeverage: 0.3,
+    interestCoverage: 64.0,
+    collateralType: 'AA+ Unsecured Parent Balance Sheet (Google Cloud TPU Infrastructure & Search Cash Flow)',
+    specialCovenant: 'Standard AA+ Unsecured Indenture',
+    gpuExposurePct: 28,
+    takeOrPayCoveragePct: 97,
+    covenantScore: 9.8,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 98,
+    haircutRecoveryStressPct: 93,
+    projectSummary:
+      'Fortress balance-sheet corporate notes financing Google Cloud TPU clusters, subsea fiber, and global AI data center power infrastructure.',
+    volatility: 0.26,
+  },
+  {
+    id: 'amzn-540-35',
+    ticker: 'AMZN',
+    issuer: 'Amazon.com Inc Senior Unsecured Notes',
+    cusip: '023135CZ9',
+    coupon: 5.4,
+    maturityYear: 2035,
+    maturityDate: '2035-12-01',
+    nextCallDate: '2035-09-01',
+    subSector: 'AI Data Centers',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'AA',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 5500,
+    basePrice: 103.8,
+    baseYtw: 4.82,
+    baseOas: 68,
+    duration: 7.12,
+    netLeverage: 0.9,
+    interestCoverage: 31.5,
+    collateralType: 'AA Unsecured Parent Balance Sheet (AWS Compute & Global Logistics Cash Flows)',
+    specialCovenant: 'Standard AA Unsecured Indenture',
+    gpuExposurePct: 32,
+    takeOrPayCoveragePct: 96,
+    covenantScore: 9.5,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 96,
+    haircutRecoveryStressPct: 90,
+    projectSummary:
+      'Flagship hyperscaler corporate debt financing AWS Trainium/Blackwell regions and co-located nuclear power procurement.',
+    volatility: 0.28,
+  },
+  {
+    id: 'meta-555-36',
+    ticker: 'META',
+    issuer: 'Meta Platforms Senior Unsecured Notes',
+    cusip: '30303M8R6',
+    coupon: 5.55,
+    maturityYear: 2036,
+    maturityDate: '2036-05-15',
+    nextCallDate: '2036-02-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'AA-',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 4000,
+    basePrice: 104.2,
+    baseYtw: 4.92,
+    baseOas: 78,
+    duration: 7.35,
+    netLeverage: 0.8,
+    interestCoverage: 38.0,
+    collateralType: 'AA- Unsecured Parent Balance Sheet (Direct On-Balance-Sheet AI CapEx Funding)',
+    specialCovenant: 'Standard AA- Negative Pledge (excludes ring-fenced JV SPVs)',
+    gpuExposurePct: 36,
+    takeOrPayCoveragePct: 95,
+    covenantScore: 9.4,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 96,
+    haircutRecoveryStressPct: 88,
+    projectSummary:
+      'On-balance-sheet parent senior unsecured debt contrasting sharply in spread and leverage with Meta off-balance-sheet JV SPVs.',
+    volatility: 0.31,
+  },
+  {
+    id: 'orcl-615-34',
+    ticker: 'ORCL',
+    issuer: 'Oracle Corp Cloud CapEx Senior Notes',
+    cusip: '68389XCY7',
+    coupon: 6.15,
+    maturityYear: 2034,
+    maturityDate: '2034-11-09',
+    nextCallDate: '2034-08-09',
+    subSector: 'AI Data Centers',
+    structureType: 'Unsecured Corporate Junk',
+    rating: 'BBB',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 4250,
+    basePrice: 103.5,
+    baseYtw: 5.56,
+    baseOas: 142,
+    duration: 6.28,
+    netLeverage: 3.7,
+    interestCoverage: 6.1,
+    collateralType: 'Unsecured Corporate Parent Obligation (OCI AI Supercluster & Database Cash Flows)',
+    specialCovenant: 'Standard IG Negative Pledge + OCI Backlog Disclosure',
+    gpuExposurePct: 48,
+    takeOrPayCoveragePct: 92,
+    covenantScore: 8.2,
+    unrestrictedSubLeakageRisk: 'Moderate',
+    haircutRecoveryBasePct: 86,
+    haircutRecoveryStressPct: 70,
+    projectSummary:
+      'BBB-rated hyperscaler capex issuance funding Oracle Cloud Infrastructure (OCI) superclusters and multi-year AI training commitments.',
+    volatility: 0.56,
+  },
+];
+
+interface CakeEnrichment {
+  cakeLayer: CakeLayer;
+  structureBucket: TerminalStructureBucket;
+  recourseLabel: string;
+  debtToAssetPct: number;
+}
+
+const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
+  // Layer 5 — Model Labs & AI Apps
+  'oai-stargate-8875-31': {
+    cakeLayer: 5,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / Stargate Capacity Lockbox',
+    debtToAssetPct: 84,
+  },
+  'anth-rainier-850-31': {
+    cakeLayer: 5,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced Cluster Lease / Cloud Backstop',
+    debtToAssetPct: 79,
+  },
+  'xai-colossus2-950-30': {
+    cakeLayer: 5,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: 'Ring-Fenced GPU Trust / xAI Hell-or-High-Water',
+    debtToAssetPct: 86,
+  },
+  'xai-memphis-10875-31': {
+    cakeLayer: 5,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: '2L GPU Mezzanine SPV / Memphis Cluster',
+    debtToAssetPct: 91,
+  },
+  'mstr-sovereign-925-30': {
+    cakeLayer: 5,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (Unsecured Lab)',
+    debtToAssetPct: 58,
+  },
+  'ssi-compute-1025-30': {
+    cakeLayer: 5,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: 'Ring-Fenced GPU SPV / 18M Cash Escrow',
+    debtToAssetPct: 89,
+  },
+
+  // Layer 4 — Neoclouds & GPU-aaS
+  'spcx-saturn-8375-30': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: 'Ring-Fenced GPU Trust / SpaceX Lease (No-Orbit)',
+    debtToAssetPct: 78,
+  },
+  'spcx-gpu-mezz-9625-31': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: '2L GPU Mezzanine Trust / SpaceX Lease',
+    debtToAssetPct: 86,
+  },
+  'flds-gpu-10125-29': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: 'Blackwell GPU ABS Trust / Lease Waterfall',
+    debtToAssetPct: 88,
+  },
+  'crwv-925-29': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: '1L GPU Fleet Lien / Hyperscaler Contracts',
+    debtToAssetPct: 82,
+  },
+  'crwv-1050-30': {
+    cakeLayer: 4,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Subordinated Corp Unsecured (Behind GPU SPVs)',
+    debtToAssetPct: 68,
+  },
+  'crwv-unsec-1175-31': {
+    cakeLayer: 4,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'HoldCo Unsecured (Structurally Subordinated)',
+    debtToAssetPct: 74,
+  },
+  'hut-cloud-10375-30': {
+    cakeLayer: 4,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (Unsecured HY)',
+    debtToAssetPct: 63,
+  },
+  'lmbd-9875-29': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: '1L Blackwell & H200 GPU Cluster Lien',
+    debtToAssetPct: 85,
+  },
+  'crso-1025-30': {
+    cakeLayer: 4,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / Abilene Host Lease',
+    debtToAssetPct: 83,
+  },
+  'nbis-875-28': {
+    cakeLayer: 4,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (European Neocloud)',
+    debtToAssetPct: 49,
+  },
+  'nscl-gpu-9625-30': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: 'Ring-Fenced GPU SPV / Nordic Power Lockbox',
+    debtToAssetPct: 84,
+  },
+
+  // Layer 3 — Data Center Shells & SPVs
+  'hypr-blueowl-765-35': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / Meta RVG Lease Guarantee',
+    debtToAssetPct: 81,
+  },
+  'eqix-575-34': {
+    cakeLayer: 3,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (IG REIT Unsecured)',
+    debtToAssetPct: 44,
+  },
+  'sopp-meta-8125-34': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / Hyperscaler RVG Mezzanine',
+    debtToAssetPct: 82,
+  },
+  'stgt-abilene-9375-32': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / 1.2GW Campus Take-or-Pay',
+    debtToAssetPct: 86,
+  },
+  'jptr-nm-10625-31': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / Behind-the-Meter Power JV',
+    debtToAssetPct: 89,
+  },
+  'marc-indiana-8875-32': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / 15Y Hyperscaler Rent Lockbox',
+    debtToAssetPct: 84,
+  },
+  'vntg-7875-31': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced Escrow SPV / AA- Tenant Lease',
+    debtToAssetPct: 78,
+  },
+  'corz-9125-29': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Project Shell Lien / 12Y HPC Hosting Contract',
+    debtToAssetPct: 76,
+  },
+  'apld-1125-29': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced SPV / Ellendale 400MW Lease',
+    debtToAssetPct: 90,
+  },
+  'cifr-10125-30': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Project Substation Lien / ERCOT Hosting',
+    debtToAssetPct: 80,
+  },
+  'wulf-975-29': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Project Campus Lien / Zero-Carbon Hosting',
+    debtToAssetPct: 77,
+  },
+  'iren-950-30': {
+    cakeLayer: 3,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Project Campus Lien / West Texas 1.4GW Shell',
+    debtToAssetPct: 75,
+  },
+
+  // Layer 2 — Chips & Networking Hardware
+  'nvda-495-34': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (AA- Net Cash)',
+    debtToAssetPct: 16,
+  },
+  'avgo-565-35': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (BBB+ ASIC & Switch)',
+    debtToAssetPct: 38,
+  },
+  'intc-645-33': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (BBB- Foundry)',
+    debtToAssetPct: 46,
+  },
+  'snps-550-33': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (BBB+ EDA Software)',
+    debtToAssetPct: 31,
+  },
+  'cohr-775-30': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (Unsecured Photonics)',
+    debtToAssetPct: 48,
+  },
+  'smci-8625-29': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (Unsecured Server OEM)',
+    debtToAssetPct: 54,
+  },
+  'lite-825-29': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (Unsecured Optical)',
+    debtToAssetPct: 52,
+  },
+  'lumn-fiber-1000-32': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Subordinated Corp Unsecured (Dark Fiber)',
+    debtToAssetPct: 71,
+  },
+  'zayo-metro-950-30': {
+    cakeLayer: 2,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Subordinated Corp Unsecured (Metro Fiber)',
+    debtToAssetPct: 76,
+  },
+  'wolf-1150-29': {
+    cakeLayer: 2,
+    structureBucket: 'GPU-Backed HY',
+    recourseLabel: '1L SiC Fab Equipment Lien (Distressed HY)',
+    debtToAssetPct: 87,
+  },
+
+  // Layer 1 — Hyperscalers & Power Base
+  'msft-510-35': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (AAA Hyperscaler)',
+    debtToAssetPct: 14,
+  },
+  'googl-525-36': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (AA+ Hyperscaler)',
+    debtToAssetPct: 12,
+  },
+  'amzn-540-35': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (AA Hyperscaler)',
+    debtToAssetPct: 22,
+  },
+  'meta-555-36': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (AA- Hyperscaler)',
+    debtToAssetPct: 19,
+  },
+  'orcl-615-34': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (BBB Cloud CapEx)',
+    debtToAssetPct: 51,
+  },
+  'vrt-7125-30': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (Rising Star Thermal)',
+    debtToAssetPct: 43,
+  },
+  'vst-7375-32': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Utility Balance Sheet (Grid Power)',
+    debtToAssetPct: 52,
+  },
+  'tln-7625-31': {
+    cakeLayer: 1,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced Nuclear PPA SPV (Susquehanna)',
+    debtToAssetPct: 74,
+  },
+  'hgrd-1075-29': {
+    cakeLayer: 1,
+    structureBucket: 'SPV / Project-Backed',
+    recourseLabel: 'Ring-Fenced Grid Interconnect SPV',
+    debtToAssetPct: 85,
+  },
+};
+
+export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) => {
+  const enrichment = CAKE_ENRICHMENT_MAP[bond.id];
+  if (enrichment) {
+    return { ...bond, ...enrichment };
+  }
+  const fallbackBucket: TerminalStructureBucket =
+    bond.structureType === 'GPU Lease SPV'
+      ? 'GPU-Backed HY'
+      : bond.structureType === 'Contract-Backed SPV'
+      ? 'SPV / Project-Backed'
+      : 'Senior Unsecured';
+  return {
+    ...bond,
+    cakeLayer: 3,
+    structureBucket: fallbackBucket,
+    recourseLabel:
+      fallbackBucket === 'Senior Unsecured' ? 'Parent Balance Sheet' : 'Ring-Fenced Project SPV',
+    debtToAssetPct: fallbackBucket === 'Senior Unsecured' ? 48 : 82,
+  };
+});
+
+// Deterministic seeded pseudo-random helper for repeatable institutional historical time series
+function seededNoise(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return (x - Math.floor(x)) * 2 - 1;
+}
+
+export function buildHistoricalSeries(timeframe: TimeframeKey): HistoricalPoint[] {
+  const counts: Record<TimeframeKey, number> = {
+    '1M': 22,
+    '3M': 45,
+    '6M': 52,
+    '1Y': 52,
+    '2Y': 72,
+  };
+  const stepDays: Record<TimeframeKey, number> = {
+    '1M': 1.4,
+    '3M': 2,
+    '6M': 3.5,
+    '1Y': 7,
+    '2Y': 10,
+  };
+
+  const n = counts[timeframe];
+  const step = stepDays[timeframe];
+  const endDate = new Date('2026-11-30T12:00:00Z');
+  const points: HistoricalPoint[] = [];
+
+  const targetAiOas = 582;
+  const targetIceHyOas = 328;
+  const targetBbgTechOas = 382;
+  const targetIceBbBOas = 286;
+  const targetUst = UST_10Y_BASE;
+
+  let aiRet = 100;
+  let hyRet = 100;
+  let techRet = 100;
+  let bbbRet = 100;
+
+  for (let i = 0; i < n; i++) {
+    const progress = i / Math.max(1, n - 1);
+    const daysBack = Math.round((n - 1 - i) * step);
+    const d = new Date(endDate.getTime() - daysBack * 86400000);
+    const iso = d.toISOString().slice(0, 10);
+    const label = d.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      ...(timeframe === '2Y' || timeframe === '1Y' ? { year: '2-digit' } : {}),
+    });
+
+    const macroWave =
+      Math.sin(progress * Math.PI * 2.4) * 34 + Math.cos(progress * Math.PI * 5.2) * 14;
+    const aiSupplyShock = Math.exp(-Math.pow((progress - 0.62) / 0.14, 2)) * 68;
+    const lateTightening = (1 - progress) * 28;
+    const n1 = seededNoise(i + n * 3) * 9;
+    const n2 = seededNoise(i + n * 7) * 6;
+    const n3 = seededNoise(i + n * 11) * 7;
+
+    const damping = 1 - Math.pow(progress, 6);
+
+    const ust10y = Number(
+      (targetUst + (Math.sin(progress * 4.1) * 0.24 + n2 * 0.015) * damping).toFixed(2)
+    );
+    const iceHyOas = Math.round(
+      targetIceHyOas + (macroWave * 0.72 + lateTightening * 0.6 + n2) * damping
+    );
+    const bbgTechOas = Math.round(
+      targetBbgTechOas + (macroWave * 0.85 + aiSupplyShock * 0.45 + lateTightening * 0.7 + n3) * damping
+    );
+    const iceBbBOas = Math.round(
+      targetIceBbBOas + (macroWave * 0.62 + lateTightening * 0.5 + n2 * 0.8) * damping
+    );
+    const aiCompositeOas = Math.round(
+      targetAiOas + (macroWave * 1.15 + aiSupplyShock + lateTightening + n1) * damping
+    );
+
+    const aiCompositeYtw = Number((ust10y + aiCompositeOas / 100).toFixed(2));
+    const iceHyYtw = Number((ust10y + iceHyOas / 100).toFixed(2));
+    const bbgTechYtw = Number((ust10y + bbgTechOas / 100).toFixed(2));
+    const iceBbBYtw = Number((ust10y + iceBbBOas / 100).toFixed(2));
+
+    if (i > 0) {
+      const prev = points[i - 1];
+      const dtYears = step / 365;
+      aiRet = Number(
+        (
+          aiRet *
+          (1 +
+            (aiCompositeYtw / 100) * dtYears -
+            ((aiCompositeOas - prev.aiCompositeOas) / 10000) * 3.05)
+        ).toFixed(2)
+      );
+      hyRet = Number(
+        (
+          hyRet *
+          (1 + (iceHyYtw / 100) * dtYears - ((iceHyOas - prev.iceHyOas) / 10000) * 3.24)
+        ).toFixed(2)
+      );
+      techRet = Number(
+        (
+          techRet *
+          (1 + (bbgTechYtw / 100) * dtYears - ((bbgTechOas - prev.bbgTechOas) / 10000) * 3.55)
+        ).toFixed(2)
+      );
+      bbbRet = Number(
+        (
+          bbbRet *
+          (1 + (iceBbBYtw / 100) * dtYears - ((iceBbBOas - prev.iceBbBOas) / 10000) * 3.38)
+        ).toFixed(2)
+      );
+    }
+
+    points.push({
+      date: iso,
+      label,
+      aiCompositeOas,
+      aiCompositeYtw,
+      aiCompositeReturn: aiRet,
+      iceHyOas,
+      iceHyYtw,
+      iceHyReturn: hyRet,
+      bbgTechOas,
+      bbgTechYtw,
+      bbgTechReturn: techRet,
+      iceBbBOas,
+      iceBbBYtw,
+      iceBbBReturn: bbbRet,
+      ust10y,
+    });
+  }
+
+  return points;
+}
+
+export function buildBondHistoricalSeries(
+  bond: LiveBond,
+  timeframe: TimeframeKey
+): Array<{
+  date: string;
+  label: string;
+  bondOas: number;
+  bondPrice: number;
+  benchmarkOas: number;
+  spreadOverBenchmark: number;
+}> {
+  const baseSeries = buildHistoricalSeries(timeframe);
+  const seedOffset = bond.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+
+  return baseSeries.map((pt, idx) => {
+    const progress = idx / Math.max(1, baseSeries.length - 1);
+    const damping = 1 - Math.pow(progress, 5);
+    const betaRatio = bond.baseOas / 582;
+    const idiosyncratic =
+      (Math.sin(progress * Math.PI * 3.1 + seedOffset) * 28 * bond.volatility +
+        seededNoise(idx + seedOffset) * 11 * bond.volatility) *
+      damping;
+
+    const oasOffsetFromLive = (pt.aiCompositeOas - 582) * betaRatio + idiosyncratic;
+    const bondOas = Math.max(35, Math.round(bond.oas + oasOffsetFromLive));
+    const priceDelta = -((bondOas - bond.oas) / 100) * bond.duration;
+    const bondPrice = Number(Math.max(54, Math.min(112, bond.price + priceDelta)).toFixed(2));
+
+    return {
+      date: pt.date,
+      label: pt.label,
+      bondOas,
+      bondPrice,
+      benchmarkOas: pt.iceHyOas,
+      spreadOverBenchmark: bondOas - pt.iceHyOas,
+    };
+  });
+}
+
+export interface ProprietaryBrief {
+  id: string;
+  publishedDate: string;
+  category:
+    | 'Structure & Relative Value'
+    | 'GPU SPV Structuring'
+    | 'Collateral Valuation'
+    | 'Covenant Audit'
+    | 'Power & PPA Credit';
+  title: string;
+  leadAnalyst: string;
+  horizon: string;
+  executiveTakeaway: string;
+  keyMetrics: { label: string; value: string }[];
+  bodyParagraphs: string[];
+  affectedTickers: string[];
+}
+
+export const PROPRIETARY_DESK_BRIEFS: ProprietaryBrief[] = [
+  {
+    id: 'brief-unsecured-vs-spv-2026',
+    publishedDate: 'Nov 29, 2026',
+    category: 'Structure & Relative Value',
+    title: 'Unsecured Corporate Junk vs Contract-Backed SPV Projects: Where AI Credit Dispersion Widens Most',
+    leadAnalyst: 'M. Lindholm & S. Takahashi, Credit Desk Strategy',
+    horizon: 'Q4 2026 – 2028 Refinancing Cycle',
+    executiveTakeaway:
+      'Structurally subordinated unsecured corporate junk (CRWV 11.75% 2031, LUMN 10.00% 2032, ZAYO 9.50% 2030) now trades 310–600 bps wider than contract-backed project SPVs (SOPP 8.125% 2034, MARC 8.875% 2032, STGT 9.375% 2032) as investors penalize priority debt leakage and reward ring-fenced hyperscaler lease lockboxes.',
+    keyMetrics: [
+      { label: 'Contract SPV Avg OAS', value: '544 bps' },
+      { label: 'Unsecured Junk Avg OAS', value: '758 bps' },
+      { label: 'Stress Recovery Spread', value: '+25 pts to SPVs' },
+      { label: 'Core Pair Trade', value: 'Long SPV / Short HoldCo' },
+    ],
+    bodyParagraphs: [
+      'The 2026 AI debt wave has bifurcated cleanly along structural seniority lines. Contract-backed SPV projects modeled on the Blue Owl / Meta Hyperion template (Project Sopaipilla, Meridian Arc Indiana, Stargate Abilene) isolate credit risk to a single contracted asset with a direct rent lockbox and, in top-tier deals, a Residual Value Guarantee.',
+      'By contrast, unsecured corporate junk issuers in neoclouds and dark-fiber backhaul (CoreWeave HoldCo, Lumen, Zayo, Hut 8) allow significant priority equipment or super-priority fiber debt to be layered ahead of unsecured noteholders—driving distressed repricing below 85 cents on the dollar when capex burn or permitting delays emerge.',
+      'Watchpoints on Project SPVs: Project Jupiter New Mexico (JPTR 10.625% 2031) demonstrates that even contract-backed SPVs reprice sharply when behind-the-meter natural gas permitting or power-delivery force majeure risks push commercial operation dates beyond the debt service reserve window.',
+    ],
+    affectedTickers: ['SOPP', 'STGT', 'JPTR', 'MARC', 'CRWV', 'LUMN', 'ZAYO'],
+  },
+  {
+    id: 'brief-spacex-xai-spv-2026',
+    publishedDate: 'Nov 28, 2026',
+    category: 'GPU SPV Structuring',
+    title: 'SpaceX Saturn Trust & xAI Colossus 2 GPU SPVs: Hell-or-High-Water Leases & the "No-Orbit" Clause',
+    leadAnalyst: 'M. Lindholm, Head of High-Yield Infrastructure',
+    horizon: '2026–2031 SPV Tranches',
+    executiveTakeaway:
+      'Bankruptcy-remote GPU trusts arranged for SpaceX ($6.7B tracked across Saturn Senior & Mezzanine) and xAI ($4.5B Colossus 2) offer 8.3%–12.4% yields backed by strict terrestrial collateral covenants—creating superior risk-adjusted carry versus unsecured neocloud HoldCo debt.',
+    keyMetrics: [
+      { label: 'SpaceX / xAI SPV Par', value: '$11.20B' },
+      { label: 'Senior SPV YTW', value: '8.26% – 10.18%' },
+      { label: 'Terrestrial Collateral', value: '100% Earth-Bound' },
+      { label: 'Lease Obligation', value: 'Hell-or-High-Water' },
+    ],
+    bodyParagraphs: [
+      'To finance multi-billion-dollar Nvidia Blackwell and Rubin procurements off-balance-sheet, SpaceX and xAI partnered with Apollo, Goldman Sachs, and Morgan Stanley to issue notes through bankruptcy-remote trusts such as Saturn Funding Trust and Colossus 2 GPU Funding SPV.',
+      'Crucially, credit committees insisted on an explicit "No-Orbit" covenant in SpaceX-linked GPU indentures—legally prohibiting collateralized AI processors from being launched into orbital data center experiments so lenders retain enforceable terrestrial repossession and liquidation rights.',
+      'Relative Value Call: SpaceX Saturn Senior 8.375% 2030 (+84 bps over ICE BofA US HY) and xAI Colossus 2 Senior 9.50% 2030 (+276 bps over H0A0) offer materially stronger structural ring-fencing than structurally subordinated HoldCo paper (CRWV 11.75% 2031) at lower default risk.',
+    ],
+    affectedTickers: ['SPCX', 'XAI', 'FLDS', 'CRWV'],
+  },
+  {
+    id: 'brief-gpu-haircut-2026',
+    publishedDate: 'Nov 24, 2026',
+    category: 'Collateral Valuation',
+    title: 'GPU Residual Depreciation Curves & 1L Recovery Haircuts Under 24-Month Architecture Cadence',
+    leadAnalyst: 'M. Lindholm, Head of High-Yield Infrastructure',
+    horizon: 'Q4 2026 – Q4 2028',
+    executiveTakeaway:
+      'Accelerated silicon refresh cycles compress 36-month secondary market GPU salvage values to 34%–42% of original cost, widening recovery dispersion between hell-or-high-water SPVs and unsecured corporate junk by over 350 bps.',
+    keyMetrics: [
+      { label: 'Base 36m GPU Salvage', value: '48.0%' },
+      { label: 'Stress 36m Salvage', value: '31.5%' },
+      { label: 'Contracted Coverage Floor', value: '1.35x' },
+      { label: 'Preferred Seniority', value: 'Senior GPU SPV / 1L' },
+    ],
+    bodyParagraphs: [
+      'Across tracked GPU Financing SPVs and Neocloud non-investment-grade debt, senior bondholders rely on two pillars: non-cancellable lessee obligations and physical collateral value of Hopper, Blackwell, and Rubin racks.',
+      'Our stress-test model applies an accelerated 18-month generational obsolescence curve. Issuers with >85% amortization inside initial bond tenor (SPCX Saturn 8.375% 2030, CRWV 1L 9.25% 2029, NBIS 8.75% 2028) sustain 76%–84% base recovery, whereas HoldCo unsecured tranches face 18%–27% stress recovery cliffs.',
+    ],
+    affectedTickers: ['SPCX', 'XAI', 'CRWV', 'LMBD', 'NBIS'],
+  },
+  {
+    id: 'brief-ercot-nuclear-ppa-2026',
+    publishedDate: 'Nov 12, 2026',
+    category: 'Power & PPA Credit',
+    title: 'Co-Located Nuclear & Thermal Cooling Spreads: Convergence Toward Investment-Grade Crossing',
+    leadAnalyst: 'R. Patel, Power & Utility Credit Desk',
+    horizon: '12-Month Rating Trajectory',
+    executiveTakeaway:
+      'VRT 7.125% 2030 and TLN 7.625% 2031 trade 38–106 bps inside the ICE BofA US HY index, reflecting high rising-star probability as contracted AI thermal and nuclear cash flows push net leverage below 3.0x.',
+    keyMetrics: [
+      { label: 'VRT OAS vs H0A0', value: '-106 bps' },
+      { label: 'TLN OAS vs H0A0', value: '-38 bps' },
+      { label: 'Avg Take-or-Pay', value: '94.3%' },
+      { label: 'Upgrade Probability (12M)', value: '62%' },
+    ],
+    bodyParagraphs: [
+      'Power-and-thermal non-investment-grade bonds have decoupled sharply from speculative compute issuers. With hyperscalers signing 12-to-15-year fixed-price power and thermal infrastructure contracts, cash flow volatility closely mirrors BBB- regulated utilities despite legacy BB credit ratings.',
+      'We anticipate formal rating agency positive-outlook revisions in 1H 2027 for Vertiv and Talen SPV paper, creating 25–40 bps of compression upside even from tight current OAS levels.',
+    ],
+    affectedTickers: ['VRT', 'TLN', 'VST', 'VNTG'],
+  },
+];

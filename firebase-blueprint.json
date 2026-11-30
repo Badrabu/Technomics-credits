@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private authenticated analyst profile and desk focus settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication UID of the analyst."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Analyst display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "Private analyst email address."
+        },
+        "deskFocus": {
+          "type": "string",
+          "enum": ["All AI Credit", "GPU Financing SPVs", "Neocloud Compute", "AI Data Centers", "Power & Thermal", "Servers & Optical"],
+          "description": "Primary AI & GPU infrastructure bond category monitored by the analyst."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "deskFocus", "createdAt", "updatedAt"]
+    },
+    "AlertRule": {
+      "title": "Automated Market Shift Alert Rule",
+      "description": "User-defined automated threshold rule monitoring high-yield AI infrastructure bond shifts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the analyst owning this rule."
+        },
+        "bondId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Target bond identifier or ALL_BONDS for universe-wide monitoring."
+        },
+        "bondLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable issuer and coupon description."
+        },
+        "metric": {
+          "type": "string",
+          "enum": ["oas_bps", "ytw_pct", "price_pts", "spread_delta_bps"],
+          "description": "Fixed-income metric tracked by this automated alert."
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["above", "below"],
+          "description": "Whether the trigger fires above or below the threshold."
+        },
+        "threshold": {
+          "type": "number",
+          "description": "Numeric threshold in bps, percent, or price points."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "warning", "info"],
+          "description": "Alert severity tier."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether automated monitoring is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of rule creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last rule update."
+        }
+      },
+      "required": ["ownerId", "bondId", "bondLabel", "metric", "direction", "threshold", "severity", "enabled", "createdAt", "updatedAt"]
+    },
+    "AlertEvent": {
+      "title": "Market Shift Alert Event",
+      "description": "Logged automated alert instance triggered by a significant market shift.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the analyst receiving this alert."
+        },
+        "ruleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Rule identifier that triggered the event or system_auto."
+        },
+        "bondId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Affected bond identifier."
+        },
+        "bondIssuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Issuer name of the affected bond."
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Concise description of the market shift."
+        },
+        "metricLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Display name of the breached metric."
+        },
+        "observedValue": {
+          "type": "number",
+          "description": "Observed live value at trigger time."
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "warning", "info"],
+          "description": "Severity classification."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "acknowledged", "resolved"],
+          "description": "Workflow state with terminal lock on resolved."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of event creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last status transition."
+        }
+      },
+      "required": ["ownerId", "ruleId", "bondId", "bondIssuer", "headline", "metricLabel", "observedValue", "severity", "status", "createdAt", "updatedAt"]
+    },
+    "InsightNote": {
+      "title": "Proprietary Credit Insight Note",
+      "description": "Authenticated private analyst research note and conviction call on an AI infrastructure bond.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the analyst owning this proprietary note."
+        },
+        "bondId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Subject bond identifier."
+        },
+        "bondIssuer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Issuer display label."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Memo headline."
+        },
+        "conviction": {
+          "type": "string",
+          "enum": ["Overweight", "Market Weight", "Underweight", "Avoid"],
+          "description": "Credit desk stance."
+        },
+        "targetSpreadBps": {
+          "type": "number",
+          "description": "Analyst fair-value OAS target in basis points."
+        },
+        "thesis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2500,
+          "description": "Proprietary credit thesis, covenant assessment, and collateral remarks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last edit."
+        }
+      },
+      "required": ["ownerId", "bondId", "bondIssuer", "title", "conviction", "targetSpreadBps", "thesis", "createdAt", "updatedAt"]
+    },
+    "WatchlistItem": {
+      "title": "Bond Watchlist Entry",
+      "description": "Tracked AI high-yield bond pinned by an authenticated analyst.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the analyst."
+        },
+        "bondId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Pinned bond identifier."
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when pinned."
+        }
+      },
+      "required": ["ownerId", "bondId", "addedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private analyst profiles isolated strictly to the owning authenticated user."
+    },
+    "/alertRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AlertRule" },
+      "description": "Automated market-shift alert rules owned by individual analysts."
+    },
+    "/alertEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AlertEvent" },
+      "description": "Triggered automated market-shift alerts with terminal resolution locking."
+    },
+    "/insightNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/InsightNote" },
+      "description": "Private proprietary credit research notes written by authenticated analysts."
+    },
+    "/watchlist/{itemId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "Personal high-yield bond watchlist entries per analyst."
+    }
+  }
+}

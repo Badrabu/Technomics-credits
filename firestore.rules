@@ -1,0 +1,254 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidBondId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Standalone Validation Blueprints synced verbatim with firebase-blueprint.json
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'deskFocus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'deskFocus', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidString(data.displayName, 1, 100)
+        && isValidString(data.email, 3, 254)
+        && data.deskFocus in ['All AI Credit', 'GPU Financing SPVs', 'Neocloud Compute', 'AI Data Centers', 'Power & Thermal', 'Servers & Optical']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertRule(data) {
+      return data.keys().hasAll(['ownerId', 'bondId', 'bondLabel', 'metric', 'direction', 'threshold', 'severity', 'enabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'bondId', 'bondLabel', 'metric', 'direction', 'threshold', 'severity', 'enabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidBondId(data.bondId)
+        && isValidString(data.bondLabel, 1, 120)
+        && data.metric in ['oas_bps', 'ytw_pct', 'price_pts', 'spread_delta_bps']
+        && data.direction in ['above', 'below']
+        && data.threshold is number
+        && data.threshold >= -5000 && data.threshold <= 10000
+        && data.severity in ['critical', 'warning', 'info']
+        && data.enabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlertEvent(data) {
+      return data.keys().hasAll(['ownerId', 'ruleId', 'bondId', 'bondIssuer', 'headline', 'metricLabel', 'observedValue', 'severity', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'ruleId', 'bondId', 'bondIssuer', 'headline', 'metricLabel', 'observedValue', 'severity', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ruleId)
+        && isValidBondId(data.bondId)
+        && isValidString(data.bondIssuer, 1, 120)
+        && isValidString(data.headline, 1, 200)
+        && isValidString(data.metricLabel, 1, 64)
+        && data.observedValue is number
+        && data.observedValue >= -5000 && data.observedValue <= 10000
+        && data.severity in ['critical', 'warning', 'info']
+        && data.status in ['open', 'acknowledged', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInsightNote(data) {
+      return data.keys().hasAll(['ownerId', 'bondId', 'bondIssuer', 'title', 'conviction', 'targetSpreadBps', 'thesis', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'bondId', 'bondIssuer', 'title', 'conviction', 'targetSpreadBps', 'thesis', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidBondId(data.bondId)
+        && isValidString(data.bondIssuer, 1, 120)
+        && isValidString(data.title, 1, 140)
+        && data.conviction in ['Overweight', 'Market Weight', 'Underweight', 'Avoid']
+        && data.targetSpreadBps is number
+        && data.targetSpreadBps >= 0 && data.targetSpreadBps <= 5000
+        && isValidString(data.thesis, 1, 2500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll(['ownerId', 'bondId', 'addedAt'])
+        && data.keys().hasOnly(['ownerId', 'bondId', 'addedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidBondId(data.bondId)
+        && data.addedAt is timestamp;
+    }
+
+    // Collection 1: Private Analyst Profiles (PII Isolated, no list allowed)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && request.auth.uid == userId
+        && existing().uid == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'deskFocus', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    // Collection 2: Automated Market-Shift Alert Rules
+    match /alertRules/{ruleId} {
+      allow get: if isVerifiedUser()
+        && isValidId(ruleId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidAlertRule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidAlertRule(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['threshold', 'direction', 'severity', 'enabled', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(ruleId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 3: Triggered Market-Shift Alert Events (Terminal State Locked on 'resolved')
+    match /alertEvents/{eventId} {
+      allow get: if isVerifiedUser()
+        && isValidId(eventId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidAlertEvent(incoming())
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(eventId)
+        && isValidAlertEvent(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'resolved'
+        && incoming().ownerId == existing().ownerId
+        && incoming().ruleId == existing().ruleId
+        && incoming().bondId == existing().bondId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (existing().status == 'open'
+            && incoming().status == 'acknowledged'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          ||
+          ((existing().status == 'open' || existing().status == 'acknowledged')
+            && incoming().status == 'resolved'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(eventId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 4: Proprietary Credit Insight Notes
+    match /insightNotes/{noteId} {
+      allow get: if isVerifiedUser()
+        && isValidId(noteId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidInsightNote(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidInsightNote(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().bondId == existing().bondId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'conviction', 'targetSpreadBps', 'thesis', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(noteId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection 5: Personal Bond Watchlist
+    match /watchlist/{itemId} {
+      allow get: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().ownerId == request.auth.uid;
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(itemId)
+        && isValidWatchlistItem(incoming())
+        && incoming().addedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(itemId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

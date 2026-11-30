@@ -1,0 +1,688 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  FileLock2,
+  LogIn,
+  LogOut,
+  Pause,
+  Play,
+  X,
+  Zap,
+} from 'lucide-react';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { useLiveMarketFeed } from './hooks/useLiveMarketFeed';
+import { CapitalStackCake } from './components/CapitalStackCake';
+import { RiskMatrixPanel } from './components/RiskMatrixPanel';
+import { CapitalStackBlotter } from './components/CapitalStackBlotter';
+import { BondDetailDrawer } from './components/BondDetailDrawer';
+import { AlertsView } from './components/AlertsView';
+import { ProprietaryInsightsView } from './components/ProprietaryInsightsView';
+import type {
+  BenchmarkId,
+  CakeLayer,
+  LiveBond,
+  TerminalStructureBucket,
+} from './data/bondUniverse';
+
+function DashboardTerminal() {
+  const {
+    user,
+    profile,
+    authBusy,
+    authError,
+    signIn,
+    signOut,
+    updateDeskFocus,
+    alertRules,
+    alertEvents,
+    insightNotes,
+    watchlistIds,
+    createAlertRule,
+    toggleAlertRule,
+    deleteAlertRule,
+    recordAlertEvent,
+    updateAlertEventStatus,
+    deleteAlertEvent,
+    createInsightNote,
+    updateInsightNote,
+    deleteInsightNote,
+    toggleWatchlist,
+  } = useAuth();
+
+  const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkId>('ICE_HY');
+  const [selectedLayer, setSelectedLayer] = useState<CakeLayer | null>(null);
+  const [selectedStructure, setSelectedStructure] = useState<'All' | TerminalStructureBucket>(
+    'All'
+  );
+  const [selectedBondId, setSelectedBondId] = useState<string | null>(null);
+  const [activeDrawer, setActiveDrawer] = useState<'alerts' | 'insights' | null>(null);
+  const [alertPreselectBondId, setAlertPreselectBondId] = useState<string | null>(null);
+  const [insightPreselectBondId, setInsightPreselectBondId] = useState<string | null>(null);
+
+  const {
+    bonds,
+    activeBenchmark,
+    ust10y,
+    compositeMetrics,
+    isLive,
+    setIsLive,
+    lastUpdated,
+    sessionAlerts,
+    latestToastAlert,
+    dismissToast,
+    simulateMarketShock,
+    updateSessionAlertStatus,
+  } = useLiveMarketFeed({
+    selectedBenchmark,
+    userRules: alertRules,
+    isAuthenticated: Boolean(user),
+    onPersistAlert: recordAlertEvent,
+  });
+
+  useEffect(() => {
+    if (!activeDrawer) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveDrawer(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeDrawer]);
+
+  const selectedBond: LiveBond | null = useMemo(() => {
+    if (!selectedBondId) return null;
+    return bonds.find((b) => b.id === selectedBondId) || null;
+  }, [selectedBondId, bonds]);
+
+  const openAlertCount = useMemo(() => {
+    if (user) {
+      const persistedOpen = alertEvents.filter((e) => e.status === 'open').length;
+      const localOpen = sessionAlerts.filter((e) => !e.persisted && e.status === 'open').length;
+      return persistedOpen + localOpen;
+    }
+    return sessionAlerts.filter((e) => e.status === 'open').length;
+  }, [user, alertEvents, sessionAlerts]);
+
+  const handleCreateAlertFromDrawer = (bond: LiveBond) => {
+    setSelectedBondId(null);
+    setAlertPreselectBondId(bond.id);
+    setActiveDrawer('alerts');
+  };
+
+  const handleOpenInsightsFromDrawer = (bond: LiveBond) => {
+    setSelectedBondId(null);
+    setInsightPreselectBondId(bond.id);
+    setActiveDrawer('insights');
+  };
+
+  const handleSelectBondFromSideDrawer = (bondId: string) => {
+    setActiveDrawer(null);
+    setSelectedBondId(bondId);
+  };
+
+  const formattedClock = lastUpdated.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
+  return (
+    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
+      {/* Skip to workspace link */}
+      <a
+        href="#main-terminal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-cyan-400 focus:text-slate-950 focus:rounded-md text-xs font-semibold"
+      >
+        Skip to terminal workspace
+      </a>
+
+      {/* Top Command Header (48px) */}
+      <header className="sticky top-0 z-30 h-12 bg-[#0B111E] border-b border-[#1F2937] px-3 sm:px-5 flex items-center justify-between gap-3">
+        {/* Left: Brand Lockup + Live UST 10Y + Benchmark OAS Toggle */}
+        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-xs sm:text-sm font-bold tracking-wider text-slate-100 whitespace-nowrap shrink-0">
+              MERIDIAN CREDIT
+            </span>
+            <span
+              className="hidden md:inline text-xs font-mono text-slate-600 shrink-0"
+              aria-hidden="true"
+            >
+              //
+            </span>
+            <span className="hidden md:inline text-xs font-mono tracking-wide text-cyan-400 truncate">
+              AI INFRASTRUCTURE CAPITAL STACK
+            </span>
+          </div>
+
+          <span className="hidden lg:inline-block h-4 w-px bg-[#1F2937] shrink-0" aria-hidden="true" />
+
+          {/* Live UST 10Y */}
+          <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap shrink-0">
+            <span className="text-slate-500">UST 10Y</span>
+            <span className="font-semibold text-slate-200">{ust10y.toFixed(2)}%</span>
+          </div>
+
+          {/* Active Benchmark OAS + ICE_HY / IG Toggle */}
+          <div className="hidden xl:flex items-center gap-2 shrink-0">
+            <div
+              role="group"
+              aria-label="Toggle active credit benchmark"
+              className="inline-flex items-center p-0.5 bg-[#090D16] border border-[#1F2937] rounded"
+            >
+              <button
+                type="button"
+                onClick={() => setSelectedBenchmark('ICE_HY')}
+                aria-pressed={selectedBenchmark === 'ICE_HY'}
+                className={`px-2 py-0.5 text-[11px] font-mono font-medium rounded-xs transition-colors whitespace-nowrap ${
+                  selectedBenchmark === 'ICE_HY'
+                    ? 'bg-slate-800 text-amber-300'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                ICE_HY
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedBenchmark('ICE_IG')}
+                aria-pressed={selectedBenchmark === 'ICE_IG'}
+                className={`px-2 py-0.5 text-[11px] font-mono font-medium rounded-xs transition-colors whitespace-nowrap ${
+                  selectedBenchmark === 'ICE_IG'
+                    ? 'bg-slate-800 text-cyan-300'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                IG
+              </button>
+            </div>
+            <span className="text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap">
+              {activeBenchmark.code}:{' '}
+              <strong className="text-slate-100">{activeBenchmark.oas} bps</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Stream Control + Simulate GPU Shock + Alerts + Notes + Auth */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Live / Paused Stream Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsLive((prev) => !prev)}
+            aria-pressed={isLive}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-slate-200 bg-[#111827] border border-[#1F2937] hover:border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
+          >
+            {isLive ? (
+              <Pause className="w-3 h-3 text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Play className="w-3 h-3 text-slate-400" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline text-[11px]">
+              {isLive ? 'Live' : 'Paused'}
+            </span>
+            <span className="font-mono tabular-nums text-[11px] text-slate-400">
+              {formattedClock}
+            </span>
+          </button>
+
+          {/* High-Contrast Simulate GPU Shock Button */}
+          <button
+            type="button"
+            onClick={() => simulateMarketShock()}
+            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold text-amber-100 bg-red-600/90 hover:bg-red-500 border border-red-400/50 rounded transition-colors whitespace-nowrap shrink-0"
+          >
+            <Zap className="w-3.5 h-3.5 text-amber-200" aria-hidden="true" />
+            <span className="hidden sm:inline">Simulate GPU Shock</span>
+            <span className="sm:hidden">Shock</span>
+          </button>
+
+          {/* Alerts Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setActiveDrawer(activeDrawer === 'alerts' ? null : 'alerts')}
+            aria-label={`Open market alerts (${openAlertCount} open)`}
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+              activeDrawer === 'alerts'
+                ? 'bg-slate-800 border-amber-500/70 text-amber-200'
+                : 'bg-[#111827] border-[#1F2937] text-slate-200 hover:border-slate-600'
+            }`}
+          >
+            <Bell className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+            <span className="hidden md:inline">Alerts</span>
+            {openAlertCount > 0 && (
+              <span className="font-mono tabular-nums text-[11px] font-semibold px-1.5 py-0.2 rounded bg-red-950/90 text-red-300 border border-red-800/80">
+                {openAlertCount}
+              </span>
+            )}
+          </button>
+
+          {/* Proprietary Notes Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setActiveDrawer(activeDrawer === 'insights' ? null : 'insights')}
+            aria-label="Open proprietary desk notes"
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+              activeDrawer === 'insights'
+                ? 'bg-slate-800 border-cyan-500/70 text-cyan-200'
+                : 'bg-[#111827] border-[#1F2937] text-slate-200 hover:border-slate-600'
+            }`}
+          >
+            <FileLock2 className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+            <span className="hidden lg:inline">Notes</span>
+          </button>
+
+          {/* Auth Button */}
+          {user ? (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={() => void signOut()}
+              title={profile?.displayName || user.displayName || user.email || 'Signed in'}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-slate-200 bg-[#111827] border border-[#1F2937] hover:border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={authBusy}
+              onClick={() => void signIn()}
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold text-slate-950 bg-cyan-400 hover:bg-cyan-300 disabled:opacity-60 rounded transition-colors whitespace-nowrap shrink-0"
+            >
+              <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{authBusy ? '...' : 'Sign In'}</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* 32px Editorial Desk Thesis Strip */}
+      <div
+        role="note"
+        aria-label="Desk Thesis"
+        className="bg-[#0D1321] border-b border-[#1F2937] px-3 sm:px-5 min-h-8 py-1.5 flex items-center"
+      >
+        <div className="max-w-[1600px] w-full mx-auto flex items-baseline gap-2 text-xs leading-snug">
+          <span className="font-mono font-semibold tracking-wider text-[#F59E0B] whitespace-nowrap shrink-0">
+            DESK THESIS:
+          </span>
+          <p className="text-slate-300">
+            Big Tech&apos;s AI capex boom is shifting onto credit markets—masking 85–90% leverage
+            inside ring-fenced SPVs whose 10+ yr debt outlives 4-yr GPU depreciation cycles.
+          </p>
+        </div>
+      </div>
+
+      {/* Mobile Benchmark Toggle Sub-strip (visible only below xl so benchmark switcher stays reachable) */}
+      <div className="xl:hidden bg-[#0D1321] border-b border-[#1F2937] px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
+        <div className="flex items-center gap-2">
+          <span className="text-slate-400">Benchmark:</span>
+          <button
+            type="button"
+            onClick={() => setSelectedBenchmark('ICE_HY')}
+            className={`px-2 py-0.5 rounded text-[11px] ${
+              selectedBenchmark === 'ICE_HY'
+                ? 'bg-slate-800 text-amber-300'
+                : 'text-slate-400'
+            }`}
+          >
+            ICE_HY
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedBenchmark('ICE_IG')}
+            className={`px-2 py-0.5 rounded text-[11px] ${
+              selectedBenchmark === 'ICE_IG'
+                ? 'bg-slate-800 text-cyan-300'
+                : 'text-slate-400'
+            }`}
+          >
+            IG
+          </button>
+        </div>
+        <span className="text-slate-200">
+          {activeBenchmark.code} {activeBenchmark.oas} bps · UST {ust10y.toFixed(2)}%
+        </span>
+      </div>
+
+      {/* Auth Error Notice */}
+      {authError && (
+        <div
+          role="alert"
+          className="bg-red-950/70 border-b border-red-800 px-4 sm:px-6 py-2 text-xs text-red-200"
+        >
+          {authError}
+        </div>
+      )}
+
+      {/* Live Automated Market Shift Alert Toast */}
+      {latestToastAlert && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="bg-amber-950/70 border-b border-amber-700/80 px-4 sm:px-6 py-2 flex items-center justify-between gap-4 text-xs"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <span className="font-semibold text-amber-300 whitespace-nowrap">
+              Market Shift Alert:
+            </span>
+            <span className="text-amber-100 truncate">{latestToastAlert.headline}</span>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                dismissToast();
+                setActiveDrawer('alerts');
+              }}
+              className="font-medium text-cyan-300 hover:underline whitespace-nowrap"
+            >
+              Open Alerts
+            </button>
+            <button
+              type="button"
+              onClick={dismissToast}
+              aria-label="Dismiss market shift alert"
+              className="text-amber-300 hover:text-white p-1"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Single-Screen Command Workspace */}
+      <main
+        id="main-terminal"
+        className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4"
+      >
+        {/* ROW 1: 4 Macro Pulse KPI Cards (The Thesis in 3 Seconds) */}
+        <section
+          aria-label="Macro AI Credit Pulse"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
+        >
+          {/* KPI 1: Total AI Infra Debt Tracked ($B) */}
+          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-400">
+                Total AI Infra Debt Tracked
+              </span>
+              <span className="font-mono tabular-nums text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 whitespace-nowrap">
+                +184% YoY Issuance
+              </span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2.5">
+              <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
+                ${compositeMetrics.totalParB.toFixed(1)}B
+              </span>
+              <span className="text-xs font-mono tabular-nums text-slate-400">
+                {bonds.length} issues · 5 layers
+              </span>
+            </div>
+            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[11px] font-mono tabular-nums text-slate-400 flex items-center justify-between">
+              <span>Unsec ${compositeMetrics.seniorUnsecuredParB.toFixed(1)}B</span>
+              <span>SPV/GPU ${compositeMetrics.spvAssetBackedParB.toFixed(1)}B</span>
+            </div>
+          </div>
+
+          {/* KPI 2: Weighted Avg Spread (OAS) */}
+          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-400">
+                Weighted Avg Spread (OAS)
+              </span>
+              <span
+                className={`font-mono tabular-nums text-xs font-semibold ${
+                  compositeMetrics.weightedOasChg1D > 0
+                    ? 'text-red-400'
+                    : compositeMetrics.weightedOasChg1D < 0
+                    ? 'text-emerald-400'
+                    : 'text-slate-400'
+                }`}
+              >
+                {compositeMetrics.weightedOasChg1D > 0 ? '+' : ''}
+                {compositeMetrics.weightedOasChg1D} bps 1D
+              </span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2.5">
+              <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
+                {compositeMetrics.weightedOas}{' '}
+                <span className="text-sm font-medium text-slate-400">bps</span>
+              </span>
+              <span className="text-xs font-mono tabular-nums text-slate-400">
+                YTW {compositeMetrics.weightedYtw.toFixed(2)}%
+              </span>
+            </div>
+            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[11px] font-mono tabular-nums flex items-center justify-between">
+              <span className="text-slate-400">vs {activeBenchmark.shortName}</span>
+              <span
+                className={
+                  compositeMetrics.spreadVsBench >= 0
+                    ? 'text-amber-300 font-semibold'
+                    : 'text-emerald-400 font-semibold'
+                }
+              >
+                {compositeMetrics.spreadVsBench >= 0 ? '+' : ''}
+                {compositeMetrics.spreadVsBench} bps
+              </span>
+            </div>
+          </div>
+
+          {/* KPI 3: SPV / Asset-Backed Share (%) */}
+          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-400">
+                SPV / Asset-Backed Share
+              </span>
+              <span className="text-[11px] font-mono text-amber-400">Off-B/S &amp; GPU Trusts</span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2.5">
+              <span className="text-2xl font-bold font-mono tabular-nums text-amber-400">
+                {compositeMetrics.spvAssetBackedSharePct.toFixed(1)}%
+              </span>
+              <span className="text-xs font-mono tabular-nums text-cyan-400">
+                vs {compositeMetrics.seniorUnsecuredSharePct.toFixed(1)}% Unsecured
+              </span>
+            </div>
+            <div className="mt-2 pt-2 border-t border-[#1F2937] space-y-1">
+              <div className="w-full h-1.5 bg-[#090D16] rounded-xs overflow-hidden flex">
+                <div
+                  className="h-full bg-gradient-to-r from-amber-500 to-red-500"
+                  style={{ width: `${compositeMetrics.spvAssetBackedSharePct}%` }}
+                />
+                <div
+                  className="h-full bg-cyan-500"
+                  style={{ width: `${compositeMetrics.seniorUnsecuredSharePct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* KPI 4: Duration vs. GPU Life Gap */}
+          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-400">
+                Duration vs. GPU Life Gap
+              </span>
+              <span className="font-mono tabular-nums text-[11px] font-semibold text-red-400">
+                +{compositeMetrics.gpuLifeGapYrs.toFixed(1)} yr mismatch
+              </span>
+            </div>
+            <div className="mt-2 flex items-baseline gap-2.5">
+              <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
+                {compositeMetrics.weightedAvgMaturityYrs.toFixed(1)}{' '}
+                <span className="text-sm font-medium text-slate-400">yrs</span>
+              </span>
+              <span className="text-xs font-mono tabular-nums text-slate-400">
+                vs {compositeMetrics.gpuLifeBenchmarkYrs.toFixed(1)} yr GPU life
+              </span>
+            </div>
+            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[11px] text-slate-400 flex items-center justify-between">
+              <span>Debt outlives silicon depreciation cycle</span>
+              <span className="font-mono text-amber-300">Refi Risk</span>
+            </div>
+          </div>
+        </section>
+
+        {/* ROW 2: Two Side-by-Side Story Visualizations (60% / 40% Split) */}
+        <div className="grid grid-cols-1 xl:grid-cols-[60fr_40fr] gap-4 items-stretch">
+          <CapitalStackCake
+            bonds={bonds}
+            activeBenchmark={activeBenchmark}
+            selectedLayer={selectedLayer}
+            onSelectLayer={setSelectedLayer}
+          />
+          <RiskMatrixPanel
+            bonds={bonds}
+            selectedStructure={selectedStructure}
+            onSelectStructure={setSelectedStructure}
+            onSelectBond={(bond) => setSelectedBondId(bond.id)}
+          />
+        </div>
+
+        {/* ROW 3: Live AI Capital Stack Blotter (Full-Width Table) */}
+        <CapitalStackBlotter
+          bonds={bonds}
+          selectedLayer={selectedLayer}
+          selectedStructure={selectedStructure}
+          watchlistIds={watchlistIds}
+          isAuthenticated={Boolean(user)}
+          onSelectLayer={setSelectedLayer}
+          onSelectStructure={setSelectedStructure}
+          onToggleWatchlist={(id) => void toggleWatchlist(id)}
+          onRequestSignIn={() => void signIn()}
+          onSelectBond={(bond) => setSelectedBondId(bond.id)}
+        />
+      </main>
+
+      {/* Slide-Over Tearsheet Drawer (Bond Detail) */}
+      <BondDetailDrawer
+        bond={selectedBond}
+        activeBenchmark={activeBenchmark}
+        isPinned={selectedBond ? watchlistIds.has(selectedBond.id) : false}
+        isAuthenticated={Boolean(user)}
+        bondNotes={
+          selectedBond ? insightNotes.filter((n) => n.bondId === selectedBond.id) : []
+        }
+        onClose={() => setSelectedBondId(null)}
+        onToggleWatchlist={(id) => void toggleWatchlist(id)}
+        onCreateAlertForBond={handleCreateAlertFromDrawer}
+        onOpenInsightsForBond={handleOpenInsightsFromDrawer}
+        onRequestSignIn={() => void signIn()}
+      />
+
+      {/* Slide-Over Alerts Drawer */}
+      {activeDrawer === 'alerts' && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="alerts-drawer-title"
+          onClick={() => setActiveDrawer(null)}
+        >
+          <div
+            className="w-full max-w-2xl bg-[#0B111E] h-full overflow-y-auto border-l border-[#1F2937] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 bg-[#0B111E] border-b border-[#1F2937] px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <Bell className="w-4 h-4 text-amber-400" aria-hidden="true" />
+                <h2 id="alerts-drawer-title" className="text-base font-semibold text-slate-100">
+                  Market Shift Alerts &amp; Spread Rules
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(null)}
+                aria-label="Close alerts drawer"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5">
+              <AlertsView
+                bonds={bonds}
+                preselectedBondId={alertPreselectBondId}
+                isAuthenticated={Boolean(user)}
+                userRules={alertRules}
+                persistedEvents={alertEvents}
+                sessionAlerts={sessionAlerts}
+                onRequestSignIn={() => void signIn()}
+                onCreateRule={createAlertRule}
+                onToggleRule={toggleAlertRule}
+                onDeleteRule={deleteAlertRule}
+                onUpdatePersistedEvent={updateAlertEventStatus}
+                onDeletePersistedEvent={deleteAlertEvent}
+                onUpdateSessionAlert={updateSessionAlertStatus}
+                onSimulateShock={simulateMarketShock}
+                onSelectBondById={handleSelectBondFromSideDrawer}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Slide-Over Proprietary Desk Notes Drawer */}
+      {activeDrawer === 'insights' && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="insights-drawer-title"
+          onClick={() => setActiveDrawer(null)}
+        >
+          <div
+            className="w-full max-w-2xl bg-[#0B111E] h-full overflow-y-auto border-l border-[#1F2937] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 bg-[#0B111E] border-b border-[#1F2937] px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <FileLock2 className="w-4 h-4 text-cyan-400" aria-hidden="true" />
+                <h2 id="insights-drawer-title" className="text-base font-semibold text-slate-100">
+                  Proprietary Desk Notes &amp; Research Vault
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(null)}
+                aria-label="Close desk notes drawer"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-5">
+              <ProprietaryInsightsView
+                bonds={bonds}
+                preselectedBondId={insightPreselectBondId}
+                isAuthenticated={Boolean(user)}
+                authBusy={authBusy}
+                profile={profile}
+                insightNotes={insightNotes}
+                onSignIn={signIn}
+                onUpdateDeskFocus={updateDeskFocus}
+                onCreateNote={createInsightNote}
+                onUpdateNote={updateInsightNote}
+                onDeleteNote={deleteInsightNote}
+                onSelectBond={(bond) => handleSelectBondFromSideDrawer(bond.id)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <DashboardTerminal />
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}

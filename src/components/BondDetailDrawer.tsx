@@ -594,9 +594,24 @@ export function BondDetailDrawer({
                   {bond.pricingDate ? ` · ${bond.pricingDate}` : ''}
                 </dd>
               </div>
-              <div className="col-span-2 bg-[#0D1526] border border-cyan-900/50 rounded-md px-3 py-2.5">
-                <dt className="text-[11px] font-mono uppercase tracking-wider text-cyan-300">
-                  AI Capex Attribution ({bond.aiSharePct}%)
+              <div
+                className={`col-span-2 rounded-md px-3 py-2.5 border ${
+                  bond.aiSharePct === 100
+                    ? 'bg-[#091D19] border-emerald-700/60'
+                    : 'bg-[#0D1526] border-cyan-900/60'
+                }`}
+              >
+                <dt
+                  className={`text-[11px] font-mono uppercase tracking-wider flex flex-wrap items-center justify-between gap-2 ${
+                    bond.aiSharePct === 100 ? 'text-emerald-300' : 'text-cyan-300'
+                  }`}
+                >
+                  <span>
+                    {bond.aiSharePct === 100
+                      ? '100% Pure-Play AI Infrastructure (Filing Verified)'
+                      : 'Desk AI-Capex Attribution Estimate (Analyst Model)'}
+                  </span>
+                  <span className="font-semibold tabular-nums">{bond.aiSharePct}% AI Share</span>
                 </dt>
                 <dd className="text-xs text-slate-200 leading-relaxed mt-1">
                   {bond.aiShareRationale}

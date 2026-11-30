@@ -85,7 +85,7 @@ export function ProprietaryInsightsView({
 
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteBondId, setNoteBondId] = useState<string>(
-    preselectedBondId || bonds[0]?.id || 'crwv-925-29'
+    preselectedBondId || bonds[0]?.id || 'crwv-ddtl-55-31'
   );
   const [noteTitle, setNoteTitle] = useState('');
   const [noteConviction, setNoteConviction] = useState<ConvictionStance>('Overweight');

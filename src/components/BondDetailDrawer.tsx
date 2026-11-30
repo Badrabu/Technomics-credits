@@ -365,6 +365,11 @@ export function BondDetailDrawer({
                       · {bond.rating} ({bond.creditTier})
                     </span>
                   )}
+                  {bond.instrumentType && (
+                    <span className="font-mono text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-200 border border-slate-700">
+                      {bond.instrumentType}
+                    </span>
+                  )}
                 </dd>
               </div>
               <div>

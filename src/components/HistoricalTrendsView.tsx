@@ -45,7 +45,7 @@ const FEATURED_OVERLAY_IDS = [
   'hut-cloud-10375-30',
   'spcx-saturn-8375-30',
   'xai-colossus2-950-30',
-  'crwv-925-29',
+  'crwv-ddtl-55-31',
   'smci-8625-29',
 ];
 

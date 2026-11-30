@@ -87,7 +87,7 @@ export function CapitalStackBlotter({
         if (watchlistOnly && !watchlistIds.has(b.id)) return false;
         if (q) {
           const hay =
-            `${b.issuer} ${b.ticker} ${b.cusip} ${b.recourseLabel} ${b.structureBucket} ${b.rating} ${b.creditTier} L${b.cakeLayer}`.toLowerCase();
+            `${b.issuer} ${b.ticker} ${b.cusip} ${b.recourseLabel} ${b.structureBucket} ${b.instrumentType ?? ''} ${b.rating} ${b.creditTier} L${b.cakeLayer}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -419,6 +419,14 @@ export function CapitalStackBlotter({
                         <span>
                           {bond.oid ? `OID ${bond.oid}` : `Px ${bond.price.toFixed(2)}`}
                         </span>
+                        {bond.instrumentType && (
+                          <>
+                            <span className="text-slate-600">·</span>
+                            <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-slate-800/90 text-slate-300 border border-slate-700">
+                              {bond.instrumentType}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </td>
 

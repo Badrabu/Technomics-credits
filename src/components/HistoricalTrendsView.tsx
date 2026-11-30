@@ -39,7 +39,7 @@ const FEATURED_OVERLAY_IDS = [
   'sopp-meta-8125-34',
   'jptr-nm-10625-31',
   'marc-indiana-8875-32',
-  'crwv-unsec-1175-31',
+  'crwv-conv-2875-33',
   'lumn-fiber-1000-32',
   'zayo-metro-950-30',
   'hut-cloud-10375-30',
@@ -62,7 +62,7 @@ export function HistoricalTrendsView({
   );
   const [overlayBondIds, setOverlayBondIds] = useState<string[]>([
     'stgt-abilene-9375-32',
-    'crwv-unsec-1175-31',
+    'crwv-conv-2875-33',
     'spcx-saturn-8375-30',
   ]);
 

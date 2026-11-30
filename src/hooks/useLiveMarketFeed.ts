@@ -198,9 +198,36 @@ export interface SessionAlertItem {
   suggestedLayer?: CakeLayer;
 }
 
+export interface SelectedBondStressImpact {
+  scenarioId: Exclude<StressScenarioId, 'base'>;
+  scenarioTitle: string;
+  bondId: string;
+  ticker: string;
+  issuer: string;
+  basePrice: number;
+  shockedPrice: number;
+  priceDeltaPts: number;
+  priceDeltaPct: number;
+  baseOas: number;
+  shockedOas: number;
+  oasDeltaBps: number;
+  baseYtw: number;
+  shockedYtw: number;
+  ytwDeltaPct: number;
+  baseRecoveryPct: number;
+  shockedRecoveryPct: number;
+  recoveryDeltaPts: number;
+  baseTakeOrPayPct: number;
+  effectiveCollateralCoveragePct: number;
+  collateralCoverageNote: string;
+  marketAvgOasDeltaBps: number;
+  marketAvgPriceDeltaPts: number;
+}
+
 interface UseLiveMarketFeedOptions {
   selectedBenchmark: BenchmarkId;
   parViewMode: ParViewMode;
+  selectedBondId?: string | null;
   userRules: AlertRuleDoc[];
   isAuthenticated: boolean;
   onPersistAlert: (input: {
@@ -536,10 +563,10 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
     {
       id: 'sys-init-1',
       ruleId: 'system_auto',
-      bondId: 'crwv-unsec-1175-31',
-      bondIssuer: 'CoreWeave HoldCo Subordinated Unsecured Notes',
+      bondId: 'crwv-conv-2875-33',
+      bondIssuer: 'CoreWeave 2.875% Convertible Senior Notes due 2033',
       headline:
-        'High-yield senior unsecured notes widened +34 bps on priority equipment SPV issuance concerns',
+        'HoldCo convertible notes widened +34 bps on priority equipment SPV issuance concerns',
       metricLabel: '1D OAS Shift (bps)',
       observedValue: 34,
       severity: 'critical',
@@ -581,6 +608,7 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
 export function useLiveMarketFeed({
   selectedBenchmark,
   parViewMode,
+  selectedBondId,
   userRules,
   isAuthenticated,
   onPersistAlert,
@@ -625,6 +653,8 @@ export function useLiveMarketFeed({
   persistRef.current = onPersistAlert;
   const selectedBenchmarkRef = useRef<BenchmarkId>(selectedBenchmark);
   selectedBenchmarkRef.current = selectedBenchmark;
+  const selectedBondIdRef = useRef<string | null>(selectedBondId ?? null);
+  selectedBondIdRef.current = selectedBondId ?? null;
   const activeScenarioRef = useRef<StressScenarioId>(activeScenario);
   activeScenarioRef.current = activeScenario;
 
@@ -1012,9 +1042,14 @@ export function useLiveMarketFeed({
       }
 
       const spec = STRESS_SCENARIO_MAP[scenario];
+      const currentSelectedId = selectedBondIdRef.current;
+      const selectedShockedBond = currentSelectedId
+        ? nextBonds.find((b) => b.id === currentSelectedId)
+        : undefined;
       const worstByOas = [...nextBonds].sort((a, b) => b.oasChange1D - a.oasChange1D)[0];
       const worstByPrice = [...nextBonds].sort((a, b) => a.priceChange1D - b.priceChange1D)[0];
-      const focalBond = scenario === 'rates_100bps' ? worstByPrice : worstByOas;
+      const focalBond =
+        selectedShockedBond ?? (scenario === 'rates_100bps' ? worstByPrice : worstByOas);
       if (!focalBond) return;
 
       const nowStr = new Date().toLocaleTimeString('en-US', {
@@ -1023,10 +1058,11 @@ export function useLiveMarketFeed({
         second: '2-digit',
       });
 
+      const prefix = selectedShockedBond ? `Selected Issue · ${spec.bannerTitle}` : spec.bannerTitle;
       const headline =
         scenario === 'rates_100bps'
-          ? `${spec.bannerTitle} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live)`
-          : `${spec.bannerTitle} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live)`;
+          ? `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live, +${focalBond.oasChange1D} bps OAS)`
+          : `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live, ${focalBond.priceChange1D.toFixed(2)} pts)`;
 
       const alertItem: SessionAlertItem = {
         id: `stress-${Date.now()}-${scenario}`,
@@ -1162,6 +1198,141 @@ export function useLiveMarketFeed({
     };
   }, [bondsAligned, benchmarks, selectedBenchmark]);
 
+  const selectedBondStressImpact = useMemo<SelectedBondStressImpact | null>(() => {
+    if (activeScenario === 'base' || !selectedBondId) return null;
+    const shocked = bondsAligned.find((b) => b.id === selectedBondId);
+    const baseline = baselineBondsRef.current.find((b) => b.id === selectedBondId);
+    if (!shocked || !baseline) return null;
+
+    const totalParM = bondsAligned.reduce((sum, b) => sum + b.effectiveParM, 0);
+    const marketAvgOasDeltaBps = Math.round(
+      bondsAligned.reduce((sum, b) => sum + b.oasChange1D * b.effectiveParM, 0) /
+        Math.max(1, totalParM)
+    );
+    const marketAvgPriceDeltaPts = Number(
+      (
+        bondsAligned.reduce((sum, b) => sum + b.priceChange1D * b.effectiveParM, 0) /
+        Math.max(1, totalParM)
+      ).toFixed(2)
+    );
+
+    const priceDeltaPts = Number((shocked.price - baseline.price).toFixed(2));
+    const priceDeltaPct = Number(((priceDeltaPts / Math.max(1, baseline.price)) * 100).toFixed(2));
+    const oasDeltaBps = Math.round(shocked.oas - baseline.oas);
+    const ytwDeltaPct = Number((shocked.ytw - baseline.ytw).toFixed(2));
+
+    const baseRecoveryPct = shocked.haircutRecoveryBasePct;
+    let shockedRecoveryPct = shocked.haircutRecoveryStressPct;
+    let effectiveCollateralCoveragePct = shocked.takeOrPayCoveragePct;
+    let collateralCoverageNote = '';
+
+    if (activeScenario === 'gpu_obsolescence') {
+      if (shocked.structureBucket === 'GPU-Collateralized') {
+        shockedRecoveryPct = shocked.haircutRecoveryStressPct;
+        effectiveCollateralCoveragePct = Math.max(
+          42,
+          Math.round(shocked.takeOrPayCoveragePct * 0.72)
+        );
+        collateralCoverageNote =
+          '-35% silicon residual value compresses hard GPU LTV cushion; repayment relies on contracted compute lease lockboxes.';
+      } else if (shocked.structureBucket === 'SPV / Project-Backed') {
+        shockedRecoveryPct = Math.round(
+          (shocked.haircutRecoveryBasePct + shocked.haircutRecoveryStressPct) / 2
+        );
+        effectiveCollateralCoveragePct = Math.max(
+          65,
+          Math.round(shocked.takeOrPayCoveragePct * 0.88)
+        );
+        collateralCoverageNote =
+          'Real-estate shell & power interconnect retain base value, though tenant GPU refresh cadence pressures renewal spreads.';
+      } else {
+        shockedRecoveryPct = Math.round(
+          shocked.haircutRecoveryBasePct -
+            (shocked.haircutRecoveryBasePct - shocked.haircutRecoveryStressPct) *
+              (shocked.cakeLayer <= 2 ? 0.25 : 0.7)
+        );
+        effectiveCollateralCoveragePct =
+          shocked.cakeLayer <= 2
+            ? shocked.takeOrPayCoveragePct
+            : Math.max(48, Math.round(shocked.takeOrPayCoveragePct * 0.76));
+        collateralCoverageNote =
+          shocked.cakeLayer <= 2
+            ? 'Parent balance-sheet cash flows insulate corporate unsecured recovery from secondary silicon depreciation.'
+            : 'Structurally subordinated HoldCo claim absorbs residual collateral haircut behind priority GPU facilities.';
+      }
+    } else if (activeScenario === 'capex_pause') {
+      if (shocked.structureBucket === 'SPV / Project-Backed' || shocked.cakeLayer === 5) {
+        shockedRecoveryPct = shocked.haircutRecoveryStressPct;
+        effectiveCollateralCoveragePct = Math.max(
+          50,
+          Math.round(shocked.takeOrPayCoveragePct * 0.74)
+        );
+        collateralCoverageNote =
+          'Hyperscaler lease deferral or buildout pause tests take-or-pay ramp milestones and debt-service reserve liquidity.';
+      } else if (shocked.cakeLayer === 4) {
+        shockedRecoveryPct = Math.round(
+          shocked.haircutRecoveryStressPct +
+            (shocked.haircutRecoveryBasePct - shocked.haircutRecoveryStressPct) * 0.2
+        );
+        effectiveCollateralCoveragePct = Math.max(
+          55,
+          Math.round(shocked.takeOrPayCoveragePct * 0.78)
+        );
+        collateralCoverageNote =
+          'Neocloud utilization slowdown lowers re-leasing coverage at contract roll-off; amortization sweep triggers tighten.';
+      } else {
+        shockedRecoveryPct = Math.round(
+          shocked.haircutRecoveryBasePct -
+            (shocked.haircutRecoveryBasePct - shocked.haircutRecoveryStressPct) * 0.35
+        );
+        effectiveCollateralCoveragePct = Math.max(
+          75,
+          Math.round(shocked.takeOrPayCoveragePct * 0.92)
+        );
+        collateralCoverageNote =
+          'Diversified parent operating cash flows maintain strong interest coverage even under a 12-month AI capex pause.';
+      }
+    } else {
+      // rates_100bps
+      shockedRecoveryPct = Math.max(
+        shocked.haircutRecoveryStressPct,
+        baseRecoveryPct - (shocked.isFloatingRate ? 4 : 2)
+      );
+      effectiveCollateralCoveragePct = shocked.isFloatingRate
+        ? Math.max(60, Math.round(shocked.takeOrPayCoveragePct * 0.89))
+        : Math.max(75, Math.round(shocked.takeOrPayCoveragePct * 0.96));
+      collateralCoverageNote = shocked.isFloatingRate
+        ? '+100 bps SOFR reset raises cash interest expense immediately while insulating clean dollar price from rate duration.'
+        : 'Long-dated fixed-rate duration drives mark-to-market price drawdown while underlying collateral coverage stays intact.';
+    }
+
+    return {
+      scenarioId: activeScenario,
+      scenarioTitle: STRESS_SCENARIO_MAP[activeScenario].bannerTitle,
+      bondId: shocked.id,
+      ticker: shocked.ticker,
+      issuer: shocked.issuer,
+      basePrice: baseline.price,
+      shockedPrice: shocked.price,
+      priceDeltaPts,
+      priceDeltaPct,
+      baseOas: baseline.oas,
+      shockedOas: shocked.oas,
+      oasDeltaBps,
+      baseYtw: baseline.ytw,
+      shockedYtw: shocked.ytw,
+      ytwDeltaPct,
+      baseRecoveryPct,
+      shockedRecoveryPct,
+      recoveryDeltaPts: shockedRecoveryPct - baseRecoveryPct,
+      baseTakeOrPayPct: shocked.takeOrPayCoveragePct,
+      effectiveCollateralCoveragePct,
+      collateralCoverageNote,
+      marketAvgOasDeltaBps,
+      marketAvgPriceDeltaPts,
+    };
+  }, [activeScenario, selectedBondId, bondsAligned, baselineVersion]);
+
   return {
     bonds: bondsAligned,
     macroBenchmarks,
@@ -1171,6 +1342,7 @@ export function useLiveMarketFeed({
     baselinePriceById,
     baselineUst10y: macroBenchmarks.ust10y,
     activeScenario,
+    selectedBondStressImpact,
     applyStressScenario,
     resetToBaseline,
     benchmarks,

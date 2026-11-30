@@ -80,6 +80,7 @@ function DashboardTerminal() {
     baselineOasById,
     baselineUst10y,
     activeScenario,
+    selectedBondStressImpact,
     applyStressScenario,
     resetToBaseline,
     activeBenchmark,
@@ -97,6 +98,7 @@ function DashboardTerminal() {
   } = useLiveMarketFeed({
     selectedBenchmark,
     parViewMode,
+    selectedBondId,
     userRules: alertRules,
     isAuthenticated: Boolean(user),
     onPersistAlert: recordAlertEvent,
@@ -874,6 +876,10 @@ function DashboardTerminal() {
         bond={selectedBond}
         sofr={sofr}
         activeBenchmark={activeBenchmark}
+        activeScenario={activeScenario}
+        stressImpact={selectedBondStressImpact}
+        onApplyStressScenario={applyStressScenario}
+        onResetStressScenario={resetToBaseline}
         isPinned={selectedBond ? watchlistIds.has(selectedBond.id) : false}
         isAuthenticated={Boolean(user)}
         bondNotes={

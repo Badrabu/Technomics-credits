@@ -99,6 +99,29 @@ export function CapitalStackBlotter({
       });
   }, [bonds, selectedLayer, selectedStructure, watchlistOnly, watchlistIds, query, sortKey, sortDir]);
 
+  const renderInstrumentSubTag = (instrumentType?: string) => {
+    if (!instrumentType) return null;
+    if (instrumentType === 'Convertible Notes') {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-violet-950/90 text-violet-200 border border-violet-500/60 whitespace-nowrap">
+          Convertible Notes
+        </span>
+      );
+    }
+    if (instrumentType === 'OEM / Equipment Financing') {
+      return (
+        <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-teal-950/90 text-teal-200 border border-teal-500/60 whitespace-nowrap">
+          OEM / Equipment Financing
+        </span>
+      );
+    }
+    return (
+      <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-slate-800/90 text-slate-200 border border-slate-600/80 whitespace-nowrap">
+        {instrumentType}
+      </span>
+    );
+  };
+
   const renderBadge = (bucket: TerminalStructureBucket) => {
     if (bucket === 'Senior Unsecured') {
       return (
@@ -422,9 +445,7 @@ export function CapitalStackBlotter({
                         {bond.instrumentType && (
                           <>
                             <span className="text-slate-600">·</span>
-                            <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-slate-800/90 text-slate-300 border border-slate-700">
-                              {bond.instrumentType}
-                            </span>
+                            {renderInstrumentSubTag(bond.instrumentType)}
                           </>
                         )}
                       </div>
@@ -476,7 +497,7 @@ export function CapitalStackBlotter({
                     </td>
 
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">
-                      <div>{bond.maturityYear}</div>
+                      <div>{bond.maturityLabel ?? bond.maturityYear}</div>
                       <div
                         className={`text-[10px] ${
                           yearsToMat > 4 && bond.structureBucket !== 'Senior Unsecured'
@@ -484,7 +505,9 @@ export function CapitalStackBlotter({
                             : 'text-slate-500'
                         }`}
                       >
-                        {yearsToMat}.0y tenor
+                        {bond.maturityLabel
+                          ? `${bond.duration.toFixed(1)}y dur`
+                          : `${yearsToMat}.0y tenor`}
                       </div>
                     </td>
 

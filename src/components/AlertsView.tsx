@@ -197,6 +197,11 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     seniority: preset.seniority,
     issueSizeM,
     aiSharePct: filing.suggestedLayer === 1 ? 65 : 100,
+    aiShareRationale:
+      filing.suggestedLayer === 1
+        ? '65% attributed to hyperscale AI data-center & power capex; remainder general corporate'
+        : '100% dedicated AI compute & data-center infrastructure buildout',
+    sourceUrl: filing.sourceUrl,
     basePrice: 100.0,
     baseYtw,
     baseOas: preset.baseOas,

@@ -12,6 +12,7 @@ import { BellPlus, Lock, Star, X } from 'lucide-react';
 import {
   buildBondHistoricalSeries,
   CAKE_LAYER_MAP,
+  formatBondCoupon,
   type LiveBenchmark,
   type LiveBond,
   type TimeframeKey,
@@ -96,9 +97,19 @@ export function BondDetailDrawer({
             >
               {bond.issuer}
             </h2>
-            <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5">
-              {bond.ticker} {bond.coupon}% due {bond.maturityDate} · CUSIP {bond.cusip} ·{' '}
-              {bond.rating} ({bond.creditTier})
+            <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5 flex flex-wrap items-center gap-1.5">
+              <span>
+                {bond.ticker} {formatBondCoupon(bond)} due {bond.maturityDate} · CUSIP {bond.cusip}
+              </span>
+              {bond.rating === 'Expected IG' ? (
+                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/70">
+                  Expected IG
+                </span>
+              ) : (
+                <span>
+                  · {bond.rating} ({bond.creditTier})
+                </span>
+              )}
             </p>
           </div>
           <button
@@ -159,7 +170,8 @@ export function BondDetailDrawer({
                 {bond.ytw.toFixed(2)}%
               </div>
               <div className="text-xs font-mono tabular-nums text-slate-400 mt-0.5">
-                Coupon: {bond.coupon.toFixed(3).replace(/0$/, '')}%
+                {bond.couponDisplay ? `Rate: ${bond.couponDisplay}` : `Coupon: ${formatBondCoupon(bond)}`}
+                {bond.oid ? ` · OID ${bond.oid}` : ''}
               </div>
             </div>
             <div className="p-3.5">
@@ -332,11 +344,17 @@ export function BondDetailDrawer({
               </div>
               <div>
                 <dt className="text-slate-400">Debt Structure &amp; Credit Tier</dt>
-                <dd className={`font-medium mt-0.5 ${structureAccent}`}>
-                  {bond.structureType}{' '}
-                  <span className="font-mono text-slate-300">
-                    · {bond.rating} ({bond.creditTier})
-                  </span>
+                <dd className={`font-medium mt-0.5 flex flex-wrap items-center gap-1.5 ${structureAccent}`}>
+                  <span>{bond.structureType}</span>
+                  {bond.rating === 'Expected IG' ? (
+                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/70">
+                      Expected IG
+                    </span>
+                  ) : (
+                    <span className="font-mono text-slate-300">
+                      · {bond.rating} ({bond.creditTier})
+                    </span>
+                  )}
                 </dd>
               </div>
               <div>
@@ -344,9 +362,10 @@ export function BondDetailDrawer({
                 <dd className="font-medium text-slate-100 mt-0.5">{bond.recourseLabel}</dd>
               </div>
               <div>
-                <dt className="text-slate-400">Issue Size</dt>
+                <dt className="text-slate-400">Issue Size{bond.pricingDate ? ' / Pricing Date' : ''}</dt>
                 <dd className="font-mono tabular-nums font-medium text-slate-100 mt-0.5">
                   ${bond.issueSizeM.toLocaleString()}M
+                  {bond.pricingDate ? ` · ${bond.pricingDate}` : ''}
                 </dd>
               </div>
               <div>

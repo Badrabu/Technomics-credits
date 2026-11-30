@@ -13,6 +13,7 @@ import {
 import {
   CATEGORY_LIST,
   CATEGORY_MAP,
+  formatBondCoupon,
   STRUCTURE_LIST,
   type BondStructure,
   type LiveBenchmark,
@@ -217,7 +218,7 @@ export function BondScreenerView({
       b.ticker,
       `"${b.issuer}"`,
       b.cusip,
-      b.coupon,
+      `"${formatBondCoupon(b)}"`,
       b.maturityDate,
       b.rating,
       `"${b.subSector}"`,
@@ -297,7 +298,7 @@ export function BondScreenerView({
           <td className="py-2.5 px-3">
             <div className="font-medium text-slate-900">{bond.issuer}</div>
             <div className="text-xs text-slate-500 font-mono tabular-nums">
-              {bond.ticker} {bond.coupon}% {bond.maturityYear} · {bond.cusip}
+              {bond.ticker} {formatBondCoupon(bond)} {bond.maturityYear} · {bond.cusip}
             </div>
           </td>
           <td className="py-2.5 px-3 text-xs whitespace-nowrap">
@@ -698,7 +699,8 @@ export function BondScreenerView({
                         <div>
                           <div className="text-sm font-semibold text-slate-900">{bond.issuer}</div>
                           <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                            {bond.ticker} {bond.coupon}% {bond.maturityYear} · {bond.rating} ·{' '}
+                            {bond.ticker} {formatBondCoupon(bond)} {bond.maturityYear} ·{' '}
+                            {bond.rating} ·{' '}
                             {viewMode === 'by_structure' ? bond.subSector : bond.structureType}
                           </div>
                         </div>
@@ -792,7 +794,7 @@ export function BondScreenerView({
                     <div>
                       <div className="text-sm font-semibold text-slate-900">{bond.issuer}</div>
                       <div className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
-                        {bond.ticker} {bond.coupon}% {bond.maturityYear} · {bond.rating} ·{' '}
+                        {bond.ticker} {formatBondCoupon(bond)} {bond.maturityYear} · {bond.rating} ·{' '}
                         {bond.structureType}
                       </div>
                     </div>

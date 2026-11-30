@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, RotateCcw, Search, Star } from 'lucide-react';
 import {
   CAKE_LAYER_MAP,
+  formatBondCoupon,
   type CakeLayer,
   type LiveBond,
   type TerminalStructureBucket,
@@ -391,20 +392,30 @@ export function CapitalStackBlotter({
                       <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5 flex flex-wrap items-center gap-1">
                         <span>{bond.ticker}</span>
                         <span className="text-slate-600">·</span>
-                        <span className="text-slate-200">{bond.rating}</span>
-                        <span
-                          className={`text-[10px] font-semibold px-1 py-0 rounded ${
-                            bond.creditTier === 'IG'
-                              ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/70'
-                              : 'bg-amber-950/70 text-amber-300 border border-amber-800/60'
-                          }`}
-                        >
-                          {bond.creditTier}
-                        </span>
+                        {bond.rating === 'Expected IG' ? (
+                          <span className="text-[10px] font-semibold px-1.5 py-0 rounded bg-amber-950/90 text-amber-300 border border-amber-500/70">
+                            Expected IG
+                          </span>
+                        ) : (
+                          <>
+                            <span className="text-slate-200">{bond.rating}</span>
+                            <span
+                              className={`text-[10px] font-semibold px-1 py-0 rounded ${
+                                bond.creditTier === 'IG'
+                                  ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/70'
+                                  : 'bg-amber-950/70 text-amber-300 border border-amber-800/60'
+                              }`}
+                            >
+                              {bond.creditTier}
+                            </span>
+                          </>
+                        )}
                         <span className="text-slate-600">·</span>
                         <span>{bond.debtToAssetPct}% D/A</span>
                         <span className="text-slate-600">·</span>
-                        <span>Px {bond.price.toFixed(2)}</span>
+                        <span>
+                          {bond.oid ? `OID ${bond.oid}` : `Px ${bond.price.toFixed(2)}`}
+                        </span>
                       </div>
                     </td>
 
@@ -429,7 +440,7 @@ export function CapitalStackBlotter({
                     </td>
 
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">
-                      {bond.coupon.toFixed(3).replace(/0$/, '')}%
+                      {formatBondCoupon(bond)}
                     </td>
 
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">

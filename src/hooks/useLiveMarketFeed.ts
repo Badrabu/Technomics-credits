@@ -3,6 +3,7 @@ import {
   AI_BOND_UNIVERSE,
   BENCHMARKS,
   DEFAULT_MACRO_BENCHMARKS,
+  formatBondCoupon,
   parseBondsJson,
   parseMacroBenchmarksJson,
   type BenchmarkId,
@@ -773,7 +774,7 @@ export function useLiveMarketFeed({
         if (nowMs - lastFired < 45000 && forceEmitKey !== bond.id) continue;
         cooldownRef.current[cdKey] = nowMs;
 
-        const headline = `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} breached ${metricLabel} ${rule.direction} ${rule.threshold} (live: ${observed})`;
+        const headline = `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} breached ${metricLabel} ${rule.direction} ${rule.threshold} (live: ${observed})`;
         const item: SessionAlertItem = {
           id: `evt-${nowMs}-${bond.id}-${rule.id.slice(0, 6)}`,
           ruleId: rule.id,
@@ -815,8 +816,8 @@ export function useLiveMarketFeed({
         const widening = bond.oasChange1D >= 0;
         const severity: AlertSeverity = Math.abs(bond.oasChange1D) >= 35 ? 'critical' : 'warning';
         const headline = widening
-          ? `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} OAS widened +${bond.oasChange1D} bps (${bond.oas} bps live)`
-          : `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} OAS tightened ${bond.oasChange1D} bps (${bond.oas} bps live)`;
+          ? `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} OAS widened +${bond.oasChange1D} bps (${bond.oas} bps live)`
+          : `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} OAS tightened ${bond.oasChange1D} bps (${bond.oas} bps live)`;
 
         const item: SessionAlertItem = {
           id: `auto-${nowMs}-${bond.id}`,
@@ -978,8 +979,8 @@ export function useLiveMarketFeed({
 
       const headline =
         scenario === 'rates_100bps'
-          ? `${spec.bannerTitle} — ${focalBond.ticker} ${focalBond.coupon}% ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live)`
-          : `${spec.bannerTitle} — ${focalBond.ticker} ${focalBond.coupon}% ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live)`;
+          ? `${spec.bannerTitle} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live)`
+          : `${spec.bannerTitle} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live)`;
 
       const alertItem: SessionAlertItem = {
         id: `stress-${Date.now()}-${scenario}`,

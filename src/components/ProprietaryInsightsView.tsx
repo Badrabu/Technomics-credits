@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  formatBondCoupon,
   PROPRIETARY_DESK_BRIEFS,
   type LiveBond,
 } from '../data/bondUniverse';
@@ -176,7 +177,7 @@ export function ProprietaryInsightsView({
       } else {
         await onCreateNote({
           bondId: bond.id,
-          bondIssuer: `${bond.ticker} ${bond.coupon}% ${bond.maturityYear} — ${bond.issuer}`,
+          bondIssuer: `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} — ${bond.issuer}`,
           title: trimmedTitle,
           conviction: noteConviction,
           targetSpreadBps: Math.round(parsedTarget),
@@ -342,8 +343,8 @@ export function ProprietaryInsightsView({
                 >
                   {bonds.map((b) => (
                     <option key={b.id} value={b.id}>
-                      L{b.cakeLayer} · {b.ticker} {b.coupon}% {b.maturityYear} — {b.issuer} (Live{' '}
-                      {b.oas} bps)
+                      L{b.cakeLayer} · {b.ticker} {formatBondCoupon(b)} {b.maturityYear} —{' '}
+                      {b.issuer} (Live {b.oas} bps)
                     </option>
                   ))}
                 </select>

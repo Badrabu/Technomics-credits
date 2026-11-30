@@ -54,8 +54,19 @@ function CustomScatterTooltip({ active, payload }: ScatterTooltipProps) {
   return (
     <div className="bg-[#0B111E] border border-slate-700 rounded-md px-3 py-2.5 text-xs shadow-lg max-w-[270px]">
       <div className="font-semibold text-slate-100 leading-snug">{b.issuer}</div>
-      <div className={`font-mono text-[11px] mt-0.5 ${accent}`}>
-        L{b.cakeLayer} · {b.structureBucket} · {b.rating} ({b.creditTier})
+      <div className={`font-mono text-[11px] mt-0.5 flex flex-wrap items-center gap-1 ${accent}`}>
+        <span>
+          L{b.cakeLayer} · {b.structureBucket} ·
+        </span>
+        {b.rating === 'Expected IG' ? (
+          <span className="text-[10px] font-semibold px-1 py-0 rounded bg-amber-950/90 text-amber-300 border border-amber-500/70">
+            Expected IG
+          </span>
+        ) : (
+          <span>
+            {b.rating} ({b.creditTier})
+          </span>
+        )}
       </div>
       <div className="mt-2 pt-2 border-t border-slate-800 grid grid-cols-2 gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
         {hasShock ? (

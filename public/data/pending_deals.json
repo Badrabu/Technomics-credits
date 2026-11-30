@@ -1,20 +1,20 @@
 [
   {
-    "id": "radar-crwv-ms-mufg-4300m-2026",
-    "issuer": "CoreWeave, Inc. (Dalton, GA GPU Facility)",
+    "id": "radar-crwv-ddtl-iv-v-4300m-2026",
+    "issuer": "CoreWeave Financing DDTL IV-V, LLC",
     "filingType": "Syndicated Loan",
-    "filedDate": "2026-11-24",
-    "headline": "$4.3B 6-yr standalone GPU-backed loan led by Morgan Stanley & MUFG (SOFR + 325 bps, 98.50–99.00 OID, expected IG rating) secured by Nvidia GPUs under Meta's Dalton, GA contract",
+    "filedDate": "2026-11-30",
+    "headline": "$4.3B 6-yr standalone GPU-backed loan led by Morgan Stanley & MUFG (floating SOFR + 325 bps, 98.50–99.00 OID, Expected IG rating, due 2032) secured by Nvidia GPUs under Meta's Dalton, GA contract",
     "sourceUrl": "https://investors.coreweave.com/news",
     "suggestedLayer": 4,
     "status": "new"
   },
   {
-    "id": "radar-meta-beignet-hyperion-27300m-2026",
-    "issuer": "Beignet Investor LLC (Meta Richland Parish Hyperion SPV)",
+    "id": "radar-meta-beignet-hyperion-27300m-2025",
+    "issuer": "Beignet Investor LLC (Meta Hyperion SPV)",
     "filingType": "144A Project SPV",
-    "filedDate": "2026-10-28",
-    "headline": "$27.3B 6.581% Senior Secured Notes due 2049 (+225 bps OAS, S&P A+) for Meta's Richland Parish Hyperion campus under Blue Owl 80% / Meta 20% JV with Meta lease & residual-value guarantee",
+    "filedDate": "2025-10-16",
+    "headline": "$27.3B 6.581% Senior Secured Notes due May 30, 2049 (CUSIP 076912AA2, +225 bps OAS, S&P A+) for Meta's Richland Parish Hyperion campus under Blue Owl 80% / Meta 20% JV with Meta lease & residual-value guarantee",
     "sourceUrl": "https://investor.atmeta.com/investor-news",
     "suggestedLayer": 3,
     "status": "new"
@@ -23,8 +23,8 @@
     "id": "radar-meta-sopaipilla-elpaso-12600m-2026",
     "issuer": "Sopaipilla Investor LLC (Meta El Paso SPV)",
     "filingType": "144A Project SPV",
-    "filedDate": "2026-11-12",
-    "headline": "$12.6B 7.534% Senior Secured Notes due 2048 (S&P A+) for Meta's El Paso AI data center JV (BlackRock GIP/HPS 80% / Meta 20%) backed by Meta lease & residual-value guarantee",
+    "filedDate": "2026-07-27",
+    "headline": "$12.6B 7.534% Senior Secured Notes due Nov 30, 2048 (S&P A+) for Meta's El Paso AI data center JV (BlackRock GIP/HPS 80% / Meta 20%) backed by Meta lease & residual-value guarantee",
     "sourceUrl": "https://investor.atmeta.com/investor-news",
     "suggestedLayer": 3,
     "status": "new"

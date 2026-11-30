@@ -22,6 +22,7 @@ import {
   BENCHMARKS,
   buildHistoricalSeries,
   CATEGORY_LIST,
+  formatBondCoupon,
   STRUCTURE_LIST,
   type BenchmarkId,
   type BondStructure,
@@ -762,7 +763,7 @@ export function OverviewView({
                   <td className="py-3 px-5">
                     <div className="font-medium text-slate-900">{bond.issuer}</div>
                     <div className="text-xs text-slate-500 font-mono tabular-nums">
-                      {bond.ticker} {bond.coupon.toFixed(3).replace(/0$/, '')}% {bond.maturityYear} ·{' '}
+                      {bond.ticker} {formatBondCoupon(bond)} {bond.maturityYear} ·{' '}
                       {bond.seniority}
                     </div>
                   </td>

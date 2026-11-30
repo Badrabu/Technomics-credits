@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   CAKE_LAYER_MAP,
+  formatBondCoupon,
   type BondStatic,
   type CakeLayer,
   type LiveBond,
@@ -311,7 +312,7 @@ export function AlertsView({
 
     const selectedBond = bonds.find((b) => b.id === bondId);
     const bondLabel = selectedBond
-      ? `${selectedBond.ticker} ${selectedBond.coupon}% ${selectedBond.maturityYear} — ${selectedBond.issuer}`
+      ? `${selectedBond.ticker} ${formatBondCoupon(selectedBond)} ${selectedBond.maturityYear} — ${selectedBond.issuer}`
       : 'All AI Infrastructure Bonds';
 
     setSubmitting(true);
@@ -756,8 +757,8 @@ export function AlertsView({
                 </option>
                 {bonds.map((b) => (
                   <option key={b.id} value={b.id}>
-                    L{b.cakeLayer} · {b.ticker} {b.coupon}% {b.maturityYear} — {b.issuer} ({b.oas}{' '}
-                    bps)
+                    L{b.cakeLayer} · {b.ticker} {formatBondCoupon(b)} {b.maturityYear} — {b.issuer}{' '}
+                    ({b.oas} bps)
                   </option>
                 ))}
               </select>

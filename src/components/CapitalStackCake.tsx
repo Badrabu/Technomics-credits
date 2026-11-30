@@ -31,7 +31,7 @@ export function CapitalStackCake({
         .filter((b) => b.structureBucket === 'SPV / Project-Backed')
         .reduce((s, b) => s + b.issueSizeM, 0);
       const gpuHyParM = group
-        .filter((b) => b.structureBucket === 'GPU-Backed HY')
+        .filter((b) => b.structureBucket === 'GPU-Collateralized')
         .reduce((s, b) => s + b.issueSizeM, 0);
 
       const weightedOas = Math.round(
@@ -109,7 +109,7 @@ export function CapitalStackCake({
           </span>
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
             <span className="w-2.5 h-2.5 rounded-xs bg-[#EF4444] shrink-0" aria-hidden="true" />
-            <span className="text-[#EF4444] font-medium">GPU-Backed HY</span>
+            <span className="text-[#EF4444] font-medium">GPU-Collateralized</span>
           </span>
         </div>
       </div>
@@ -172,7 +172,7 @@ export function CapitalStackCake({
                   </div>
                 </div>
 
-                {/* Stacked Bar — Strict Cyan/Emerald Unsecured vs Amber SPV vs Crimson GPU-HY */}
+                {/* Stacked Bar — Strict Cyan/Emerald Unsecured vs Amber SPV vs Crimson GPU-Collateralized */}
                 <div className="lg:col-span-5 space-y-1.5">
                   <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-400">
                     <span>
@@ -209,7 +209,7 @@ export function CapitalStackCake({
                         <div
                           className="h-full bg-[#EF4444]"
                           style={{ width: `${tier.gpuHyPct}%` }}
-                          title={`GPU-Backed HY: $${(tier.gpuHyParM / 1000).toFixed(2)}B`}
+                          title={`GPU-Collateralized: $${(tier.gpuHyParM / 1000).toFixed(2)}B`}
                         />
                       )}
                     </div>

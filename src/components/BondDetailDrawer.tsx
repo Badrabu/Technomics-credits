@@ -98,7 +98,7 @@ export function BondDetailDrawer({
             </h2>
             <p className="text-xs text-slate-400 font-mono tabular-nums mt-0.5">
               {bond.ticker} {bond.coupon}% due {bond.maturityDate} · CUSIP {bond.cusip} ·{' '}
-              {bond.rating}
+              {bond.rating} ({bond.creditTier})
             </p>
           </div>
           <button
@@ -331,8 +331,13 @@ export function BondDetailDrawer({
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-400">Debt Structure</dt>
-                <dd className={`font-medium mt-0.5 ${structureAccent}`}>{bond.structureBucket}</dd>
+                <dt className="text-slate-400">Debt Structure &amp; Credit Tier</dt>
+                <dd className={`font-medium mt-0.5 ${structureAccent}`}>
+                  {bond.structureType}{' '}
+                  <span className="font-mono text-slate-300">
+                    · {bond.rating} ({bond.creditTier})
+                  </span>
+                </dd>
               </div>
               <div>
                 <dt className="text-slate-400">Recourse / Backstop</dt>

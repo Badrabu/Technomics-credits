@@ -595,15 +595,14 @@ function DashboardTerminal() {
           aria-label="Macro AI Credit Pulse"
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
         >
-          {/* KPI 1: Tracked Deal Sample vs. Fed Macro Benchmark */}
+          {/* KPI 1: Tracked AI Capital Stack Basket */}
           <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-300">
-                Tracked Deal Sample (${compositeMetrics.totalParB.toFixed(1)}B · {bonds.length}{' '}
-                Issues)
+                Tracked AI Capital Stack Basket
               </span>
-              <span className="font-mono tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 whitespace-nowrap shrink-0">
-                Fed FSR
+              <span className="font-mono tabular-nums text-[11px] text-slate-400 whitespace-nowrap shrink-0">
+                {bonds.length} Issues
               </span>
             </div>
             <div className="mt-2 flex items-baseline justify-between gap-2">
@@ -615,10 +614,12 @@ function DashboardTerminal() {
                 {compositeMetrics.spvAssetBackedParB.toFixed(1)}B
               </span>
             </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[10.5px] font-mono tabular-nums leading-snug text-emerald-300">
-              2026 AI Debt Issuance: {macroBenchmarks.fedMacro.aiDebtIssuance2026} (
-              {macroBenchmarks.fedMacro.igSharePct}) · {macroBenchmarks.fedMacro.aiDebtOutstanding}{' '}
-              Outstanding
+            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[10.5px] font-mono tabular-nums leading-snug text-slate-400">
+              Curated Multi-Layer Sample · Fed Nov 2026 Market Total:{' '}
+              <span className="text-emerald-300">
+                {macroBenchmarks.fedMacro.aiDebtIssuance2026} Issued /{' '}
+                {macroBenchmarks.fedMacro.aiDebtOutstanding} Public
+              </span>
             </div>
           </div>
 

@@ -393,7 +393,7 @@ function computeScenarioBonds(
       // - GPU-Collateralized & SPV / Project-Backed: +180 to +320 bps (sharp price drops)
       // - Layer 5 Model Labs (unsecured): +140 bps
       // - Layer 1-2 Senior Unsecured: +8 to +18 bps
-      if (base.structureBucket === 'GPU-Backed HY') {
+      if (base.structureBucket === 'GPU-Collateralized') {
         const riskFactor = clamp(
           (base.gpuExposurePct / 100) * 0.55 +
             clamp((base.debtToAssetPct - 74) / 20, 0, 1) * 0.35 +
@@ -423,7 +423,7 @@ function computeScenarioBonds(
       }
 
       const distressMult =
-        base.structureBucket === 'GPU-Backed HY'
+        base.structureBucket === 'GPU-Collateralized'
           ? 1.25
           : base.structureBucket === 'SPV / Project-Backed'
           ? 1.15
@@ -471,7 +471,7 @@ function computeScenarioBonds(
       ytwChange1D = Number(totalYieldDeltaPct.toFixed(2));
 
       if (base.cakeLayer === 1 && base.ratingBucket === 'IG') {
-        const durFactor = clamp((base.duration - 6.1) / 1.4, 0, 1);
+        const durFactor = clamp((base.duration - 6.1) / 6.0, 0, 1);
         const dropPct = 0.105 + durFactor * 0.052;
         priceChange1D = Number((-base.price * dropPct).toFixed(2));
       } else {
@@ -514,9 +514,9 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
       id: 'sys-init-1',
       ruleId: 'system_auto',
       bondId: 'crwv-unsec-1175-31',
-      bondIssuer: 'CoreWeave HoldCo Distressed Unsecured Notes',
+      bondIssuer: 'CoreWeave HoldCo Subordinated Unsecured Notes',
       headline:
-        'Unsecured corporate junk widened +34 bps on priority equipment SPV issuance concerns',
+        'High-yield senior unsecured notes widened +34 bps on priority equipment SPV issuance concerns',
       metricLabel: '1D OAS Shift (bps)',
       observedValue: 34,
       severity: 'critical',
@@ -544,7 +544,7 @@ function buildInitialSessionAlerts(): SessionAlertItem[] {
       bondId: 'zayo-metro-950-30',
       bondIssuer: 'Zayo AI Metro Dark Fiber Unsecured Notes',
       headline:
-        'Unsecured fiber junk widened +26 bps vs ICE BofA US HY on conduit securitization headlines',
+        'High-yield unsecured fiber notes widened +26 bps vs ICE BofA US HY on conduit securitization headlines',
       metricLabel: '1D OAS Shift (bps)',
       observedValue: 26,
       severity: 'warning',

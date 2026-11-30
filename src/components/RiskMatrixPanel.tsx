@@ -55,7 +55,7 @@ function CustomScatterTooltip({ active, payload }: ScatterTooltipProps) {
     <div className="bg-[#0B111E] border border-slate-700 rounded-md px-3 py-2.5 text-xs shadow-lg max-w-[270px]">
       <div className="font-semibold text-slate-100 leading-snug">{b.issuer}</div>
       <div className={`font-mono text-[11px] mt-0.5 ${accent}`}>
-        L{b.cakeLayer} · {b.structureBucket} · {b.rating}
+        L{b.cakeLayer} · {b.structureBucket} · {b.rating} ({b.creditTier})
       </div>
       <div className="mt-2 pt-2 border-t border-slate-800 grid grid-cols-2 gap-x-3 gap-y-1 font-mono tabular-nums text-[11px]">
         {hasShock ? (
@@ -134,7 +134,7 @@ export function RiskMatrixPanel({
 
     const unsecured = calc('Senior Unsecured');
     const spv = calc('SPV / Project-Backed');
-    const gpuHy = calc('GPU-Backed HY');
+    const gpuHy = calc('GPU-Collateralized');
     const totalParM = Math.max(1, unsecured.parM + spv.parM + gpuHy.parM);
 
     return {
@@ -166,7 +166,7 @@ export function RiskMatrixPanel({
         y: b.oas,
         baseY,
         deltaOas: b.oas - baseY,
-        z: Math.max(45, Math.min(220, b.issueSizeM / 25)),
+        z: Math.max(40, Math.min(240, Math.round(Math.sqrt(b.issueSizeM) * 1.4))),
         label: b.ticker,
       };
     };
@@ -185,7 +185,7 @@ export function RiskMatrixPanel({
       .filter((b) => b.structureBucket === 'SPV / Project-Backed')
       .map(toShockedPoint);
     const gpuHy = bonds
-      .filter((b) => b.structureBucket === 'GPU-Backed HY')
+      .filter((b) => b.structureBucket === 'GPU-Collateralized')
       .map(toShockedPoint);
 
     const allPoints = [...unsecured, ...spv, ...gpuHy];
@@ -209,7 +209,7 @@ export function RiskMatrixPanel({
 
   const isUnsecActive = selectedStructure === 'Senior Unsecured';
   const isSpvActive = selectedStructure === 'SPV / Project-Backed';
-  const isGpuActive = selectedStructure === 'GPU-Backed HY';
+  const isGpuActive = selectedStructure === 'GPU-Collateralized';
 
   const getBucketColor = (bucket: TerminalStructureBucket) => {
     if (bucket === 'Senior Unsecured') return '#06B6D4';
@@ -229,8 +229,8 @@ export function RiskMatrixPanel({
             Unsecured vs. SPV / Project-Backed Risk Matrix
           </h2>
           <p className="text-xs text-slate-400 mt-0.5">
-            On-balance-sheet corporate recourse vs. off-balance-sheet SPVs &amp; GPU-backed HY. Click
-            a bucket to filter.
+            On-balance-sheet corporate recourse vs. off-balance-sheet SPVs &amp; GPU-collateralized
+            debt. Click a bucket to filter.
           </p>
         </div>
         {isShockActive && (
@@ -251,7 +251,7 @@ export function RiskMatrixPanel({
               SPV / Project {comparison.spv.sharePct}%
             </span>
             <span className="text-[#EF4444] font-medium">
-              GPU-Backed HY {comparison.gpuHy.sharePct}%
+              GPU-Collateralized {comparison.gpuHy.sharePct}%
             </span>
           </div>
           <div className="w-full h-2.5 bg-[#090D16] rounded-xs overflow-hidden flex border border-[#1F2937]">
@@ -268,7 +268,7 @@ export function RiskMatrixPanel({
             <div
               className="h-full bg-[#EF4444]"
               style={{ width: `${comparison.gpuHy.sharePct}%` }}
-              title={`GPU-Backed HY: $${comparison.gpuHy.parB}B`}
+              title={`GPU-Collateralized: $${comparison.gpuHy.parB}B`}
             />
           </div>
         </div>
@@ -338,10 +338,10 @@ export function RiskMatrixPanel({
             </p>
           </button>
 
-          {/* GPU-Backed HY — Crimson */}
+          {/* GPU-Collateralized — Crimson */}
           <button
             type="button"
-            onClick={() => onSelectStructure(isGpuActive ? 'All' : 'GPU-Backed HY')}
+            onClick={() => onSelectStructure(isGpuActive ? 'All' : 'GPU-Collateralized')}
             aria-pressed={isGpuActive}
             className={`text-left p-2.5 rounded-md border transition-all duration-150 ${
               isGpuActive
@@ -350,7 +350,9 @@ export function RiskMatrixPanel({
             }`}
           >
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold text-[#EF4444] truncate">GPU-Backed HY</span>
+              <span className="text-[11px] font-semibold text-[#EF4444] truncate">
+                GPU-Collateralized
+              </span>
               {isShockActive && comparison.gpuHy.avgOasDelta !== 0 && (
                 <span className="font-mono tabular-nums text-[10px] font-semibold text-[#EF4444] whitespace-nowrap">
                   +{comparison.gpuHy.avgOasDelta}
@@ -396,7 +398,7 @@ export function RiskMatrixPanel({
             </span>
             <span className="inline-flex items-center gap-1 text-[#EF4444]">
               <span className="w-2 h-2 rounded-full bg-[#EF4444]" aria-hidden="true" />
-              GPU HY
+              GPU Coll.
             </span>
           </div>
         </div>
@@ -484,7 +486,7 @@ export function RiskMatrixPanel({
                     isAnimationActive={false}
                   />
                   <Scatter
-                    name="Base GPU HY"
+                    name="Base GPU-Collateralized"
                     data={ghostSeries.gpuHy}
                     fill="#090D16"
                     fillOpacity={0.85}
@@ -526,7 +528,7 @@ export function RiskMatrixPanel({
                 className="cursor-pointer"
               />
               <Scatter
-                name="GPU-Backed HY"
+                name="GPU-Collateralized"
                 data={scatterSeries.gpuHy}
                 fill="#EF4444"
                 fillOpacity={selectedStructure === 'All' || isGpuActive ? 0.92 : 0.2}

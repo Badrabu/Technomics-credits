@@ -6,10 +6,9 @@ export type SubSector =
   | 'Servers & Optical';
 
 export type BondStructure =
-  | 'GPU Lease SPV'
-  | 'Contract-Backed SPV'
-  | 'Unsecured Corporate Junk'
-  | '1L Asset-Secured Corp';
+  | 'Senior Unsecured'
+  | 'SPV / Project-Backed'
+  | 'GPU-Collateralized';
 
 export type CreditRating =
   | 'AAA'
@@ -32,16 +31,15 @@ export type CreditRating =
 
 export type RatingBucket = 'IG' | 'BB' | 'B' | 'CCC';
 
+export type CreditTier = 'IG' | 'HY';
+
 export type BenchmarkId = 'ICE_HY' | 'ICE_IG' | 'BBG_HY_TECH' | 'ICE_BB_B';
 
 export type TimeframeKey = '1M' | '3M' | '6M' | '1Y' | '2Y';
 
 export type CakeLayer = 5 | 4 | 3 | 2 | 1;
 
-export type TerminalStructureBucket =
-  | 'Senior Unsecured'
-  | 'SPV / Project-Backed'
-  | 'GPU-Backed HY';
+export type TerminalStructureBucket = BondStructure;
 
 export interface CakeLayerMeta {
   layer: CakeLayer;
@@ -74,7 +72,7 @@ export const CAKE_LAYERS: CakeLayerMeta[] = [
     code: 'L3',
     name: 'Data Center Shells & SPVs',
     shortName: 'DC Shells & SPVs',
-    exemplars: 'Hyperion/Blue Owl JVs, Stargate, Applied Digital, Equinix',
+    exemplars: 'Beignet/Hyperion, Sopaipilla, Stargate, Equinix',
     creditProfile: 'Ring-fenced 80–90% LTV campus JVs backed by hyperscaler RVG leases',
   },
   {
@@ -124,40 +122,31 @@ export interface StructureMeta {
 
 export const STRUCTURE_LIST: StructureMeta[] = [
   {
-    id: 'Contract-Backed SPV',
-    shortLabel: 'Contract SPVs',
+    id: 'Senior Unsecured',
+    shortLabel: 'Senior Unsecured',
     description:
-      'Ring-fenced single-project AI campus & power SPVs (Stargate Abilene, Meta/Blue Owl Sopaipilla, Project Jupiter, Meridian Arc, Vantage, Talen) backed by 10–15y hyperscaler leases, PPAs, or Residual Value Guarantees.',
+      'On-balance-sheet corporate debt spanning investment-grade hyperscalers & chipmakers (Microsoft, Alphabet, Amazon, Meta, Oracle, Nvidia, Broadcom) and high-yield corporate unsecured issuers (CoreWeave HoldCo, Lumen, Zayo, Supermicro, Vertiv).',
+    collateralProfile: 'General corporate parent guarantee (IG fortress balance sheets to subordinated HY HoldCos)',
+    ret3M: 1.54,
+    ret1Y: 7.82,
+  },
+  {
+    id: 'SPV / Project-Backed',
+    shortLabel: 'SPV / Project',
+    description:
+      'Ring-fenced single-project AI campus & power SPVs (Beignet/Hyperion, Sopaipilla El Paso, Stargate Abilene, Project Jupiter, Meridian Arc, Vantage, Talen) backed by long-dated hyperscaler leases, PPAs, or Residual Value Guarantees.',
     collateralProfile: 'Dedicated project real estate, power lockbox & long-dated offtake contracts',
     ret3M: 2.34,
     ret1Y: 9.18,
   },
   {
-    id: 'Unsecured Corporate Junk',
-    shortLabel: 'Unsecured Junk',
+    id: 'GPU-Collateralized',
+    shortLabel: 'GPU-Collateralized',
     description:
-      'Structurally subordinated corporate high-yield notes without direct asset liens (CoreWeave HoldCo, Lumen AI Fiber, Zayo Metro Fiber, Hut 8, Supermicro, Coherent, Lumentum, Vertiv).',
-    collateralProfile: 'General corporate guarantee; subordinate to 1L revolvers & equipment SPVs',
-    ret3M: 0.96,
-    ret1Y: 7.42,
-  },
-  {
-    id: 'GPU Lease SPV',
-    shortLabel: 'GPU Lease SPVs',
-    description:
-      'Bankruptcy-remote silicon trusts (SpaceX Saturn, xAI Colossus 2, Fluidstack) acquiring Nvidia GPU fleets leased on hell-or-high-water terms.',
-    collateralProfile: 'Ring-fenced terrestrial GPU clusters + non-cancellable lease waterfalls',
+      'Ring-fenced GPU equipment trusts & syndicated facilities (CoreWeave MS/MUFG Dalton Loan & DDTL 5.5, SpaceX Saturn, xAI Colossus 2, Fluidstack, Lambda) secured by Nvidia GPU clusters and compute lease waterfalls.',
+    collateralProfile: 'Perfected liens on terrestrial GPU clusters + non-cancellable compute contracts',
     ret3M: 2.68,
     ret1Y: 9.84,
-  },
-  {
-    id: '1L Asset-Secured Corp',
-    shortLabel: '1L Corp Secured',
-    description:
-      'First-lien operating company debt secured directly by multi-site GPU racks, energized data centers, peaker plants, or semiconductor fabs.',
-    collateralProfile: 'Direct 1L perfected lien on operating facilities & contracted backlog',
-    ret3M: 2.41,
-    ret1Y: 9.95,
   },
 ];
 
@@ -174,7 +163,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     id: 'GPU Financing SPVs',
     shortLabel: 'GPU SPVs',
     description:
-      'Off-balance-sheet silicon trusts (SpaceX Saturn, xAI Colossus, Fluidstack) buying Nvidia GPUs on hell-or-high-water leases.',
+      'Off-balance-sheet silicon trusts & standalone GPU facilities (CoreWeave Dalton GA, SpaceX Saturn, xAI Colossus, Fluidstack) financing Nvidia fleets on contracted leases.',
     primaryCollateral: 'Ring-fenced Hopper / Blackwell GPU fleets + lease waterfalls',
     keyCreditDriver: '36-month silicon residual value & lease counterparty solvency',
     ret3M: 2.68,
@@ -184,7 +173,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     id: 'Neocloud Compute',
     shortLabel: 'Neoclouds',
     description:
-      'Corporate secured and unsecured junk debt issued by specialized GPU-as-a-service cloud builders funding rapid multi-site cluster capex.',
+      'GPU-collateralized facilities and high-yield corporate unsecured debt issued by specialized GPU-as-a-service cloud builders funding rapid multi-site cluster capex.',
     primaryCollateral: 'Multi-site GPU racks, InfiniBand fabrics & hyperscaler contracts',
     keyCreditDriver: 'Utilization ramp, refinancing wall & contract duration match',
     ret3M: 2.42,
@@ -194,8 +183,8 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     id: 'AI Data Centers',
     shortLabel: 'Data Centers',
     description:
-      'Contract-backed mega-campus SPVs (Stargate, Sopaipilla, Meridian Arc, Project Jupiter) and retrofitted HPC hosting campuses.',
-    primaryCollateral: 'Fee-simple land, energized substations & 10–15y hyperscaler leases',
+      'Contract-backed mega-campus SPVs (Beignet/Hyperion, Sopaipilla, Stargate, Meridian Arc, Project Jupiter) and hyperscaler corporate campuses.',
+    primaryCollateral: 'Fee-simple land, energized substations & 10–25y hyperscaler leases',
     keyCreditDriver: 'Construction delivery timing, power permits & anchor tenant credit quality',
     ret3M: 2.08,
     ret1Y: 8.64,
@@ -214,7 +203,7 @@ export const CATEGORY_LIST: CategoryMeta[] = [
     id: 'Servers & Optical',
     shortLabel: 'Servers & Fiber',
     description:
-      'Unsecured corporate junk & 1L hardware debt funding AI server racks, dark-fiber backbones (Lumen, Zayo), 1.6T photonics, and SiC power semis.',
+      'Investment-grade silicon leaders paired with high-yield corporate unsecured & secured hardware debt funding AI server racks, dark-fiber backbones (Lumen, Zayo), and 1.6T photonics.',
     primaryCollateral: 'Fiber networks, optical fabs, server integration lines & working capital',
     keyCreditDriver: 'Hyperscaler fiber bookings, gross margin durability & refinancing liquidity',
     ret3M: 1.38,
@@ -243,6 +232,7 @@ export interface BondStatic {
   structureType: BondStructure;
   rating: CreditRating;
   ratingBucket: RatingBucket;
+  creditTier: CreditTier;
   seniority:
     | 'Senior GPU SPV'
     | 'Mezzanine GPU SPV'
@@ -403,6 +393,19 @@ export const DEFAULT_MACRO_BENCHMARKS: MacroBenchmarksPayload = {
   },
 };
 
+function normalizeStructureValue(raw: unknown): BondStructure {
+  if (raw === 'Senior Unsecured' || raw === 'SPV / Project-Backed' || raw === 'GPU-Collateralized') {
+    return raw;
+  }
+  if (raw === 'GPU-Backed HY' || raw === 'GPU Lease SPV') {
+    return 'GPU-Collateralized';
+  }
+  if (raw === 'Contract-Backed SPV') {
+    return 'SPV / Project-Backed';
+  }
+  return 'Senior Unsecured';
+}
+
 export function parseBondsJson(raw: unknown): BondStatic[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
   const valid: BondStatic[] = [];
@@ -421,7 +424,20 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
       typeof b.structureBucket === 'string' &&
       typeof b.debtToAssetPct === 'number'
     ) {
-      valid.push(b as BondStatic);
+      const normalizedBucket = normalizeStructureValue(b.structureBucket);
+      const normalizedType = normalizeStructureValue(b.structureType ?? normalizedBucket);
+      const creditTier: CreditTier =
+        b.creditTier === 'IG' || b.creditTier === 'HY'
+          ? b.creditTier
+          : b.ratingBucket === 'IG'
+          ? 'IG'
+          : 'HY';
+      valid.push({
+        ...(b as BondStatic),
+        structureType: normalizedType,
+        structureBucket: normalizedBucket,
+        creditTier,
+      });
     }
   }
   return valid.length > 0 ? valid : null;
@@ -502,7 +518,7 @@ export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload |
 
 type RawBondStatic = Omit<
   BondStatic,
-  'cakeLayer' | 'structureBucket' | 'recourseLabel' | 'debtToAssetPct'
+  'cakeLayer' | 'structureBucket' | 'recourseLabel' | 'debtToAssetPct' | 'creditTier'
 >;
 
 const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
@@ -519,7 +535,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-06-15',
     nextCallDate: '2028-06-15',
     subSector: 'GPU Financing SPVs',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'BB+',
     ratingBucket: 'BB',
     seniority: 'Senior GPU SPV',
@@ -552,7 +568,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-03-15',
     nextCallDate: '2028-09-15',
     subSector: 'GPU Financing SPVs',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'B+',
     ratingBucket: 'B',
     seniority: 'Mezzanine GPU SPV',
@@ -585,7 +601,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-08-01',
     nextCallDate: '2028-02-01',
     subSector: 'GPU Financing SPVs',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'B+',
     ratingBucket: 'B',
     seniority: 'Senior GPU SPV',
@@ -618,7 +634,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-08-01',
     nextCallDate: '2028-08-01',
     subSector: 'GPU Financing SPVs',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Mezzanine GPU SPV',
@@ -651,7 +667,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-11-15',
     nextCallDate: '2027-11-15',
     subSector: 'GPU Financing SPVs',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Senior GPU SPV',
@@ -676,30 +692,63 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
   },
 
   // =========================================================================
-  // 2. NEOCLOUD COMPUTE (CoreWeave 1L & Unsecured Junk, Hut 8 Unsecured, Lambda, Crusoe, Nebius)
+  // 2. NEOCLOUD COMPUTE (CoreWeave MS/MUFG Loan, DDTL 5.5 & Unsecured, Hut 8, Lambda, Crusoe, Nebius)
   // =========================================================================
+  {
+    id: 'crwv-ms-mufg-gpu-32',
+    ticker: 'CRWV',
+    issuer: 'CoreWeave Dalton GA GPU Loan (MS / MUFG)',
+    cusip: '21873VAD8',
+    coupon: 7.75,
+    maturityYear: 2032,
+    maturityDate: '2032-11-15',
+    nextCallDate: '2028-11-15',
+    subSector: 'GPU Financing SPVs',
+    structureType: 'GPU-Collateralized',
+    rating: 'BBB-',
+    ratingBucket: 'IG',
+    seniority: 'Senior GPU SPV',
+    issueSizeM: 4300,
+    basePrice: 98.75,
+    baseYtw: 7.39,
+    baseOas: 325,
+    duration: 4.65,
+    netLeverage: 4.1,
+    interestCoverage: 3.5,
+    collateralType: 'Standalone Ring-Fenced Nvidia GPU Fleet Under Meta Dalton, GA Contract (SOFR + 325 bps)',
+    specialCovenant: 'Expected IG Rating · Offered at 98.50–99.00 OID · Meta Dalton, GA Offtake Cash-Flow Lockbox',
+    gpuExposurePct: 98,
+    takeOrPayCoveragePct: 100,
+    covenantScore: 8.6,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 86,
+    haircutRecoveryStressPct: 64,
+    projectSummary:
+      '$4.3B 6-year standalone GPU-backed syndicated loan led by Morgan Stanley and MUFG, priced at SOFR + 325 bps (offered at 98.50–99.00 OID) with an expected IG rating, secured by Nvidia GPUs deployed under Meta’s Dalton, GA contract.',
+    volatility: 0.85,
+  },
   {
     id: 'crwv-925-29',
     ticker: 'CRWV',
-    issuer: 'CoreWeave Infrastructure Holdings',
+    issuer: 'CoreWeave DDTL 5.5 GPU Facility',
     cusip: '21873VAA4',
     coupon: 9.25,
     maturityYear: 2029,
     maturityDate: '2029-05-15',
     nextCallDate: '2027-05-15',
     subSector: 'Neocloud Compute',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'GPU-Collateralized',
     rating: 'B+',
     ratingBucket: 'B',
     seniority: '1L Senior Secured',
-    issueSizeM: 2250,
+    issueSizeM: 2600,
     basePrice: 98.45,
     baseYtw: 9.72,
     baseOas: 558,
     duration: 2.38,
     netLeverage: 4.8,
     interestCoverage: 2.6,
-    collateralType: 'Pledged Blackwell & Hopper GPU Clusters + Hyperscaler Contracts',
+    collateralType: 'DDTL 5.5 Pledged Blackwell & Hopper GPU Clusters + Hyperscaler Contracts',
     specialCovenant: 'Contracted Backlog Floor >= 1.4x Principal + Anti-Priming Supermajority',
     gpuExposurePct: 92,
     takeOrPayCoveragePct: 84,
@@ -708,7 +757,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 76,
     haircutRecoveryStressPct: 51,
     projectSummary:
-      'Dedicated multi-site liquid-cooled GPU cloud clusters backed by multi-year hyperscaler compute commitments.',
+      'CoreWeave $2.6B DDTL 5.5 delayed-draw GPU facility backed by dedicated multi-site liquid-cooled GPU clusters and multi-year hyperscaler compute commitments.',
     volatility: 1.15,
   },
   {
@@ -721,7 +770,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-11-01',
     nextCallDate: '2028-05-01',
     subSector: 'Neocloud Compute',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'B',
     ratingBucket: 'B',
     seniority: 'Senior Unsecured',
@@ -741,20 +790,20 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 52,
     haircutRecoveryStressPct: 27,
     projectSummary:
-      'Unsecured corporate high-yield notes funding second-phase high-density racks and InfiniBand fabric procurement without direct physical GPU collateral.',
+      'High-yield senior unsecured notes funding second-phase high-density racks and InfiniBand fabric procurement without direct physical GPU collateral.',
     volatility: 1.65,
   },
   {
     id: 'crwv-unsec-1175-31',
     ticker: 'CRWV',
-    issuer: 'CoreWeave HoldCo Distressed Unsecured Notes',
+    issuer: 'CoreWeave HoldCo Subordinated Unsecured Notes',
     cusip: '21873VAC0',
     coupon: 11.75,
     maturityYear: 2031,
     maturityDate: '2031-05-15',
     nextCallDate: '2028-11-15',
     subSector: 'Neocloud Compute',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'CCC+',
     ratingBucket: 'CCC',
     seniority: 'Senior Unsecured',
@@ -774,7 +823,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 41,
     haircutRecoveryStressPct: 18,
     projectSummary:
-      'Deeply subordinated corporate unsecured junk tranche reflecting elevated secondary market sensitivity to neocloud capex burn and refinancing wall.',
+      'Deeply subordinated high-yield senior unsecured tranche reflecting elevated secondary market sensitivity to neocloud capex burn and refinancing wall.',
     volatility: 2.35,
   },
   {
@@ -787,7 +836,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-09-15',
     nextCallDate: '2028-03-15',
     subSector: 'Neocloud Compute',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Senior Unsecured',
@@ -807,7 +856,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 55,
     haircutRecoveryStressPct: 31,
     projectSummary:
-      'Corporate unsecured high-yield bond funding Hut 8’s transition into managed GPU clusters and power-first AI compute hosting.',
+      'Corporate high-yield senior unsecured bond funding Hut 8’s transition into managed GPU clusters and power-first AI compute hosting.',
     volatility: 1.58,
   },
   {
@@ -820,7 +869,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-09-15',
     nextCallDate: '2027-09-15',
     subSector: 'Neocloud Compute',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'GPU-Collateralized',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: '1L Senior Secured',
@@ -853,7 +902,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-03-15',
     nextCallDate: '2028-03-15',
     subSector: 'Neocloud Compute',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Contract-Backed SPV',
@@ -886,7 +935,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2028-12-01',
     nextCallDate: '2027-06-01',
     subSector: 'Neocloud Compute',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'Senior Unsecured',
     rating: 'BB-',
     ratingBucket: 'BB',
     seniority: 'Senior Secured',
@@ -911,40 +960,40 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
   },
 
   // =========================================================================
-  // 3. AI DATA CENTERS (Contract-Backed Mega-SPVs: Stargate, Sopaipilla, Project Jupiter, Meridian Arc + Campus Builders)
+  // 3. AI DATA CENTERS (Contract-Backed Mega-SPVs: Beignet, Sopaipilla, Stargate, Project Jupiter, Meridian Arc)
   // =========================================================================
   {
     id: 'sopp-meta-8125-34',
     ticker: 'SOPP',
-    issuer: 'Project Sopaipilla El Paso AI SPV (Mezz)',
+    issuer: 'Sopaipilla Investor LLC (Meta El Paso SPV)',
     cusip: '83578PAA1',
-    coupon: 8.125,
-    maturityYear: 2034,
-    maturityDate: '2034-10-15',
-    nextCallDate: '2029-10-15',
+    coupon: 7.534,
+    maturityYear: 2048,
+    maturityDate: '2048-11-15',
+    nextCallDate: '2034-11-15',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
-    rating: 'BB',
-    ratingBucket: 'BB',
+    structureType: 'SPV / Project-Backed',
+    rating: 'A+',
+    ratingBucket: 'IG',
     seniority: 'Contract-Backed SPV',
-    issueSizeM: 2400,
-    basePrice: 99.65,
-    baseYtw: 8.19,
-    baseOas: 405,
-    duration: 5.12,
-    netLeverage: 4.3,
-    interestCoverage: 3.3,
-    collateralType: '80/20 Blue Owl–Hyperscaler JV SPV + 15-Year Operating Lease & Residual Value Guarantee',
-    specialCovenant: 'Bankruptcy-Remote Lockbox + Hyperscaler Residual Value Guarantee (RVG)',
+    issueSizeM: 12600,
+    basePrice: 102.95,
+    baseYtw: 7.24,
+    baseOas: 310,
+    duration: 11.85,
+    netLeverage: 5.2,
+    interestCoverage: 3.4,
+    collateralType: 'El Paso AI Campus (BlackRock GIP/HPS 80% / Meta 20% JV) + Meta Lease & Residual Value Guarantee',
+    specialCovenant: 'Bankruptcy-Remote Lockbox + Meta Platforms Operating Lease & Residual Value Guarantee (RVG)',
     gpuExposurePct: 12,
-    takeOrPayCoveragePct: 98,
-    covenantScore: 8.5,
+    takeOrPayCoveragePct: 100,
+    covenantScore: 9.0,
     unrestrictedSubLeakageRisk: 'Low',
-    haircutRecoveryBasePct: 87,
-    haircutRecoveryStressPct: 72,
+    haircutRecoveryBasePct: 91,
+    haircutRecoveryStressPct: 77,
     projectSummary:
-      'Sub-investment-grade mezzanine project-bond tranche structured on the Hyperion/Beignet off-balance-sheet template for a multi-gigawatt El Paso AI campus backed by long-term hyperscaler lease payments.',
-    volatility: 0.85,
+      '$12.6B S&P A+ off-balance-sheet project finance SPV (Sopaipilla Investor LLC) structured as an 80% BlackRock GIP/HPS and 20% Meta joint venture financing the El Paso AI campus, backstopped by Meta lease payments and a residual-value guarantee.',
+    volatility: 0.75,
   },
   {
     id: 'stgt-abilene-9375-32',
@@ -956,7 +1005,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2032-06-01',
     nextCallDate: '2029-06-01',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'B+',
     ratingBucket: 'B',
     seniority: 'Contract-Backed SPV',
@@ -989,7 +1038,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-09-15',
     nextCallDate: '2028-09-15',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Contract-Backed SPV',
@@ -1022,7 +1071,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2032-11-15',
     nextCallDate: '2029-05-15',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'BB-',
     ratingBucket: 'BB',
     seniority: 'Contract-Backed SPV',
@@ -1055,7 +1104,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-06-15',
     nextCallDate: '2028-06-15',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'BB',
     ratingBucket: 'BB',
     seniority: 'Contract-Backed SPV',
@@ -1088,7 +1137,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-07-15',
     nextCallDate: '2027-07-15',
     subSector: 'AI Data Centers',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'SPV / Project-Backed',
     rating: 'B',
     ratingBucket: 'B',
     seniority: '1L Senior Secured',
@@ -1121,7 +1170,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-08-01',
     nextCallDate: '2027-08-01',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'CCC+',
     ratingBucket: 'CCC',
     seniority: 'Contract-Backed SPV',
@@ -1154,7 +1203,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-04-15',
     nextCallDate: '2028-04-15',
     subSector: 'AI Data Centers',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'SPV / Project-Backed',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Senior Secured',
@@ -1187,7 +1236,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-10-15',
     nextCallDate: '2027-10-15',
     subSector: 'AI Data Centers',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'SPV / Project-Backed',
     rating: 'B',
     ratingBucket: 'B',
     seniority: '1L Senior Secured',
@@ -1220,7 +1269,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-07-01',
     nextCallDate: '2028-01-01',
     subSector: 'AI Data Centers',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'SPV / Project-Backed',
     rating: 'B',
     ratingBucket: 'B',
     seniority: 'Senior Secured',
@@ -1257,7 +1306,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-03-01',
     nextCallDate: '2028-03-01',
     subSector: 'Power & Thermal',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'BB',
     ratingBucket: 'BB',
     seniority: 'Contract-Backed SPV',
@@ -1290,7 +1339,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-09-15',
     nextCallDate: '2027-09-15',
     subSector: 'Power & Thermal',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BB+',
     ratingBucket: 'BB',
     seniority: 'Senior Unsecured',
@@ -1323,7 +1372,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2032-02-15',
     nextCallDate: '2029-02-15',
     subSector: 'Power & Thermal',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'Senior Unsecured',
     rating: 'BB',
     ratingBucket: 'BB',
     seniority: 'Senior Secured',
@@ -1356,7 +1405,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-12-15',
     nextCallDate: '2027-12-15',
     subSector: 'Power & Thermal',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'CCC+',
     ratingBucket: 'CCC',
     seniority: 'Subordinated',
@@ -1381,7 +1430,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
   },
 
   // =========================================================================
-  // 5. SERVERS & OPTICAL (Lumen & Zayo AI Fiber Unsecured Junk, Supermicro, Coherent, Lumentum, Wolfspeed)
+  // 5. SERVERS & OPTICAL (Lumen & Zayo AI Fiber HY Unsecured, Supermicro, Coherent, Lumentum, Wolfspeed)
   // =========================================================================
   {
     id: 'lumn-fiber-1000-32',
@@ -1393,7 +1442,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2032-10-15',
     nextCallDate: '2028-10-15',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'CCC+',
     ratingBucket: 'CCC',
     seniority: 'Senior Unsecured',
@@ -1413,7 +1462,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 48,
     haircutRecoveryStressPct: 24,
     projectSummary:
-      'Unsecured corporate junk bond funding Lumen’s Private Connectivity Fabric (PCF) dark-fiber backbone linking hyperscale AI training campuses.',
+      'High-yield senior unsecured bond funding Lumen’s Private Connectivity Fabric (PCF) dark-fiber backbone linking hyperscale AI training campuses.',
     volatility: 1.85,
   },
   {
@@ -1426,7 +1475,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-03-01',
     nextCallDate: '2028-03-01',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'CCC+',
     ratingBucket: 'CCC',
     seniority: 'Senior Unsecured',
@@ -1446,7 +1495,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 45,
     haircutRecoveryStressPct: 21,
     projectSummary:
-      'High-yield unsecured corporate notes financing low-latency metro dark fiber routes interconnecting Northern Virginia, Dallas, and Phoenix AI data center clusters.',
+      'High-yield senior unsecured notes financing low-latency metro dark fiber routes interconnecting Northern Virginia, Dallas, and Phoenix AI data center clusters.',
     volatility: 1.98,
   },
   {
@@ -1459,7 +1508,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-06-01',
     nextCallDate: '2027-06-01',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BB-',
     ratingBucket: 'BB',
     seniority: 'Senior Unsecured',
@@ -1479,7 +1528,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 71,
     haircutRecoveryStressPct: 48,
     projectSummary:
-      'Unsecured corporate working-capital and liquid-cooled AI server rack assembly financing supporting rapid hyperscaler and neocloud deployments.',
+      'High-yield senior unsecured working-capital and liquid-cooled AI server rack assembly financing supporting rapid hyperscaler and neocloud deployments.',
     volatility: 1.38,
   },
   {
@@ -1492,7 +1541,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-05-01',
     nextCallDate: '2027-11-01',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BB-',
     ratingBucket: 'BB',
     seniority: 'Senior Unsecured',
@@ -1525,7 +1574,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-11-15',
     nextCallDate: '2027-11-15',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'B+',
     ratingBucket: 'B',
     seniority: 'Senior Unsecured',
@@ -1558,7 +1607,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2029-10-01',
     nextCallDate: '2027-10-01',
     subSector: 'Servers & Optical',
-    structureType: '1L Asset-Secured Corp',
+    structureType: 'GPU-Collateralized',
     rating: 'CCC+',
     ratingBucket: 'CCC',
     seniority: '1L Senior Secured',
@@ -1594,7 +1643,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-09-15',
     nextCallDate: '2028-09-15',
     subSector: 'GPU Financing SPVs',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'B+',
     ratingBucket: 'B',
     seniority: 'Contract-Backed SPV',
@@ -1627,7 +1676,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2031-06-01',
     nextCallDate: '2028-06-01',
     subSector: 'GPU Financing SPVs',
-    structureType: 'Contract-Backed SPV',
+    structureType: 'SPV / Project-Backed',
     rating: 'BB-',
     ratingBucket: 'BB',
     seniority: 'Contract-Backed SPV',
@@ -1660,7 +1709,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-11-15',
     nextCallDate: '2028-05-15',
     subSector: 'Neocloud Compute',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'B',
     ratingBucket: 'B',
     seniority: 'Senior Unsecured',
@@ -1680,7 +1729,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 58,
     haircutRecoveryStressPct: 34,
     projectSummary:
-      'Senior unsecured notes funding European sovereign frontier-model training capacity and enterprise inference infrastructure.',
+      'High-yield senior unsecured notes funding European sovereign frontier-model training capacity and enterprise inference infrastructure.',
     volatility: 1.48,
   },
   {
@@ -1693,7 +1742,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-08-15',
     nextCallDate: '2028-02-15',
     subSector: 'GPU Financing SPVs',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'B-',
     ratingBucket: 'B',
     seniority: 'Mezzanine GPU SPV',
@@ -1729,7 +1778,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2030-04-15',
     nextCallDate: '2027-10-15',
     subSector: 'Neocloud Compute',
-    structureType: 'GPU Lease SPV',
+    structureType: 'GPU-Collateralized',
     rating: 'B',
     ratingBucket: 'B',
     seniority: 'Senior GPU SPV',
@@ -1753,40 +1802,40 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.44,
   },
   // =========================================================================
-  // 8. LAYER 3 — HYPERION / BLUE OWL JV & EQUINIX
+  // 8. LAYER 3 — BEIGNET (META HYPERION SPV) & EQUINIX
   // =========================================================================
   {
     id: 'hypr-blueowl-765-35',
     ticker: 'HYPR',
-    issuer: 'Hyperion / Blue Owl Louisiana AI JV SPV',
+    issuer: 'Beignet Investor LLC (Meta Hyperion SPV)',
     cusip: '44914HAA8',
-    coupon: 7.65,
-    maturityYear: 2035,
-    maturityDate: '2035-10-15',
-    nextCallDate: '2030-10-15',
+    coupon: 6.581,
+    maturityYear: 2049,
+    maturityDate: '2049-10-15',
+    nextCallDate: '2034-10-15',
     subSector: 'AI Data Centers',
-    structureType: 'Contract-Backed SPV',
-    rating: 'BBB-',
+    structureType: 'SPV / Project-Backed',
+    rating: 'A+',
     ratingBucket: 'IG',
     seniority: 'Contract-Backed SPV',
-    issueSizeM: 3800,
-    basePrice: 102.2,
-    baseYtw: 6.59,
-    baseOas: 245,
-    duration: 6.45,
-    netLeverage: 5.5,
-    interestCoverage: 3.1,
-    collateralType: '2GW Richland Parish AI Campus + Meta Platforms Residual Value Guarantee (RVG)',
-    specialCovenant: 'Ring-Fenced JV Lockbox + Investment-Grade Hyperscaler Residual Value Guarantee',
+    issueSizeM: 27300,
+    basePrice: 102.25,
+    baseYtw: 6.39,
+    baseOas: 225,
+    duration: 12.45,
+    netLeverage: 5.4,
+    interestCoverage: 3.6,
+    collateralType: '2GW Richland Parish, LA Hyperion AI Campus (Blue Owl 80% / Meta 20% JV) + Meta Lease & Residual Value Guarantee',
+    specialCovenant: 'Ring-Fenced JV Lockbox + Meta Platforms Operating Lease & Residual Value Guarantee (RVG)',
     gpuExposurePct: 12,
     takeOrPayCoveragePct: 100,
-    covenantScore: 9.1,
+    covenantScore: 9.2,
     unrestrictedSubLeakageRisk: 'Low',
-    haircutRecoveryBasePct: 91,
-    haircutRecoveryStressPct: 78,
+    haircutRecoveryBasePct: 92,
+    haircutRecoveryStressPct: 79,
     projectSummary:
-      'Landmark Blue Owl / Meta off-balance-sheet 2GW AI campus joint venture setting the template for ring-fenced contract-backed AI project finance.',
-    volatility: 0.72,
+      'Landmark $27.3B S&P A+ off-balance-sheet project finance SPV (Beignet Investor LLC) structured as an 80% Blue Owl / 20% Meta joint venture funding the Richland Parish, Louisiana Hyperion AI campus, backstopped by Meta lease payments and a residual-value guarantee.',
+    volatility: 0.68,
   },
   {
     id: 'eqix-575-34',
@@ -1798,7 +1847,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2034-05-15',
     nextCallDate: '2034-02-15',
     subSector: 'AI Data Centers',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BBB',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
@@ -1834,7 +1883,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2034-04-01',
     nextCallDate: '2034-01-01',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'AA-',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
@@ -1867,7 +1916,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2035-07-15',
     nextCallDate: '2035-04-15',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BBB+',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
@@ -1887,7 +1936,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 90,
     haircutRecoveryStressPct: 78,
     projectSummary:
-      'Senior unsecured notes backed by hyperscaler custom AI ASIC programs, Tomahawk switching fabric, and recurring infrastructure software cash flows.',
+      'Investment-grade senior unsecured notes backed by hyperscaler custom AI ASIC programs, Tomahawk switching fabric, and recurring infrastructure software cash flows.',
     volatility: 0.42,
   },
   {
@@ -1900,7 +1949,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2033-08-15',
     nextCallDate: '2033-05-15',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BBB-',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
@@ -1933,7 +1982,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     maturityDate: '2033-04-01',
     nextCallDate: '2033-01-01',
     subSector: 'Servers & Optical',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BBB+',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
@@ -1962,22 +2011,22 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
   {
     id: 'msft-510-35',
     ticker: 'MSFT',
-    issuer: 'Microsoft Corp Senior Unsecured Notes',
+    issuer: 'Microsoft Corp Senior Unsecured Notes (Multi-Tranche)',
     cusip: '594918CN2',
     coupon: 5.1,
     maturityYear: 2035,
     maturityDate: '2035-06-15',
     nextCallDate: '2035-03-15',
     subSector: 'AI Data Centers',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'AAA',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
-    issueSizeM: 5000,
+    issueSizeM: 20000,
     basePrice: 103.1,
     baseYtw: 4.66,
     baseOas: 52,
-    duration: 6.95,
+    duration: 8.4,
     netLeverage: 0.4,
     interestCoverage: 52.0,
     collateralType: 'AAA Unsecured Parent Balance Sheet (Azure Cloud + Enterprise Software Cash Flows)',
@@ -1989,28 +2038,28 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 98,
     haircutRecoveryStressPct: 94,
     projectSummary:
-      'AAA-rated hyperscaler benchmark issue funding Azure AI data center expansion with fortress on-balance-sheet parent recourse.',
+      '$20.0B AAA-rated multi-tranche 2025–2026 hyperscaler senior unsecured program funding Azure AI data center expansion with fortress on-balance-sheet parent recourse.',
     volatility: 0.25,
   },
   {
     id: 'googl-525-36',
     ticker: 'GOOGL',
-    issuer: 'Alphabet Inc Senior Unsecured Notes',
+    issuer: 'Alphabet Inc Senior Unsecured Notes (Multi-Tranche)',
     cusip: '02079KAU9',
     coupon: 5.25,
     maturityYear: 2036,
     maturityDate: '2036-08-15',
     nextCallDate: '2036-05-15',
     subSector: 'AI Data Centers',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'AA+',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
-    issueSizeM: 4500,
+    issueSizeM: 22500,
     basePrice: 103.4,
     baseYtw: 4.72,
     baseOas: 58,
-    duration: 7.42,
+    duration: 8.65,
     netLeverage: 0.3,
     interestCoverage: 64.0,
     collateralType: 'AA+ Unsecured Parent Balance Sheet (Google Cloud TPU Infrastructure & Search Cash Flow)',
@@ -2022,28 +2071,28 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 98,
     haircutRecoveryStressPct: 93,
     projectSummary:
-      'Fortress balance-sheet corporate notes financing Google Cloud TPU clusters, subsea fiber, and global AI data center power infrastructure.',
+      '$22.5B AA+ multi-tranche 2025–2026 corporate bond program financing Google Cloud TPU clusters, subsea fiber, and global AI data center power infrastructure.',
     volatility: 0.26,
   },
   {
     id: 'amzn-540-35',
     ticker: 'AMZN',
-    issuer: 'Amazon.com Inc Senior Unsecured Notes',
+    issuer: 'Amazon.com Inc Senior Unsecured Notes (Multi-Tranche)',
     cusip: '023135CZ9',
     coupon: 5.4,
     maturityYear: 2035,
     maturityDate: '2035-12-01',
     nextCallDate: '2035-09-01',
     subSector: 'AI Data Centers',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'AA',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
-    issueSizeM: 5500,
+    issueSizeM: 24000,
     basePrice: 103.8,
     baseYtw: 4.82,
     baseOas: 68,
-    duration: 7.12,
+    duration: 8.2,
     netLeverage: 0.9,
     interestCoverage: 31.5,
     collateralType: 'AA Unsecured Parent Balance Sheet (AWS Compute & Global Logistics Cash Flows)',
@@ -2055,32 +2104,32 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 96,
     haircutRecoveryStressPct: 90,
     projectSummary:
-      'Flagship hyperscaler corporate debt financing AWS Trainium/Blackwell regions and co-located nuclear power procurement.',
+      '$24.0B AA multi-tranche 2025–2026 hyperscaler senior unsecured program financing AWS Trainium/Blackwell regions and co-located nuclear power procurement.',
     volatility: 0.28,
   },
   {
     id: 'meta-555-36',
     ticker: 'META',
-    issuer: 'Meta Platforms Senior Unsecured Notes',
+    issuer: 'Meta Platforms Senior Unsecured Notes (Oct 2025)',
     cusip: '30303M8R6',
     coupon: 5.55,
     maturityYear: 2036,
-    maturityDate: '2036-05-15',
-    nextCallDate: '2036-02-15',
+    maturityDate: '2036-10-15',
+    nextCallDate: '2036-07-15',
     subSector: 'AI Data Centers',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'AA-',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
-    issueSizeM: 4000,
+    issueSizeM: 30000,
     basePrice: 104.2,
     baseYtw: 4.92,
     baseOas: 78,
-    duration: 7.35,
+    duration: 7.55,
     netLeverage: 0.8,
     interestCoverage: 38.0,
-    collateralType: 'AA- Unsecured Parent Balance Sheet (Direct On-Balance-Sheet AI CapEx Funding)',
-    specialCovenant: 'Standard AA- Negative Pledge (excludes ring-fenced JV SPVs)',
+    collateralType: 'AA- Unsecured Parent Balance Sheet (Oct 2025 $30B Multi-Tranche AI CapEx Offering)',
+    specialCovenant: 'Standard AA- Negative Pledge (excludes ring-fenced Beignet & Sopaipilla JV SPVs)',
     gpuExposurePct: 36,
     takeOrPayCoveragePct: 95,
     covenantScore: 9.4,
@@ -2088,31 +2137,64 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 96,
     haircutRecoveryStressPct: 88,
     projectSummary:
-      'On-balance-sheet parent senior unsecured debt contrasting sharply in spread and leverage with Meta off-balance-sheet JV SPVs.',
+      'Meta Platforms $30.0B October 2025 multi-tranche AA- senior unsecured offering funding on-balance-sheet AI infrastructure alongside Meta’s off-balance-sheet Beignet and Sopaipilla campus JVs.',
     volatility: 0.31,
+  },
+  {
+    id: 'meta-580-46',
+    ticker: 'META',
+    issuer: 'Meta Platforms Senior Unsecured Notes (Apr 2026)',
+    cusip: '30303M9A2',
+    coupon: 5.8,
+    maturityYear: 2046,
+    maturityDate: '2046-04-15',
+    nextCallDate: '2045-10-15',
+    subSector: 'AI Data Centers',
+    structureType: 'Senior Unsecured',
+    rating: 'AA-',
+    ratingBucket: 'IG',
+    seniority: 'Senior Unsecured',
+    issueSizeM: 25000,
+    basePrice: 105.1,
+    baseYtw: 5.06,
+    baseOas: 92,
+    duration: 12.15,
+    netLeverage: 0.9,
+    interestCoverage: 35.0,
+    collateralType: 'AA- Unsecured Parent Balance Sheet (Apr 2026 $25B Long-Dated Multi-Tranche Offering)',
+    specialCovenant: 'Standard AA- Negative Pledge (excludes ring-fenced campus JV SPVs)',
+    gpuExposurePct: 38,
+    takeOrPayCoveragePct: 95,
+    covenantScore: 9.4,
+    unrestrictedSubLeakageRisk: 'Low',
+    haircutRecoveryBasePct: 96,
+    haircutRecoveryStressPct: 88,
+    projectSummary:
+      'Meta Platforms $25.0B April 2026 long-dated multi-tranche AA- senior unsecured bond offering extending parent duration to match multi-decade AI campus and power buildouts.',
+    volatility: 0.34,
   },
   {
     id: 'orcl-615-34',
     ticker: 'ORCL',
-    issuer: 'Oracle Corp Cloud CapEx Senior Notes',
+    issuer: 'Oracle Corp Cloud CapEx Senior Notes (Multi-Tranche)',
     cusip: '68389XCY7',
     coupon: 6.15,
     maturityYear: 2034,
     maturityDate: '2034-11-09',
     nextCallDate: '2034-08-09',
     subSector: 'AI Data Centers',
-    structureType: 'Unsecured Corporate Junk',
+    structureType: 'Senior Unsecured',
     rating: 'BBB',
     ratingBucket: 'IG',
     seniority: 'Senior Unsecured',
-    issueSizeM: 4250,
+    issueSizeM: 25000,
     basePrice: 103.5,
     baseYtw: 5.56,
     baseOas: 142,
-    duration: 6.28,
+    duration: 7.45,
     netLeverage: 3.7,
     interestCoverage: 6.1,
-    collateralType: 'Unsecured Corporate Parent Obligation (OCI AI Supercluster & Database Cash Flows)',
+    collateralType: 'BBB Unsecured Corporate Parent Obligation (OCI AI Supercluster & Database Cash Flows)',
     specialCovenant: 'Standard IG Negative Pledge + OCI Backlog Disclosure',
     gpuExposurePct: 48,
     takeOrPayCoveragePct: 92,
@@ -2121,7 +2203,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     haircutRecoveryBasePct: 86,
     haircutRecoveryStressPct: 70,
     projectSummary:
-      'BBB-rated hyperscaler capex issuance funding Oracle Cloud Infrastructure (OCI) superclusters and multi-year AI training commitments.',
+      '$25.0B BBB-rated multi-tranche 2025–2026 senior unsecured issuance funding Oracle Cloud Infrastructure (OCI) superclusters and multi-year AI training commitments.',
     volatility: 0.56,
   },
 ];
@@ -2149,13 +2231,13 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   },
   'xai-colossus2-950-30': {
     cakeLayer: 5,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: 'Ring-Fenced GPU Trust / xAI Hell-or-High-Water',
     debtToAssetPct: 86,
   },
   'xai-memphis-10875-31': {
     cakeLayer: 5,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: '2L GPU Mezzanine SPV / Memphis Cluster',
     debtToAssetPct: 91,
   },
@@ -2167,7 +2249,7 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   },
   'ssi-compute-1025-30': {
     cakeLayer: 5,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: 'Ring-Fenced GPU SPV / 18M Cash Escrow',
     debtToAssetPct: 89,
   },
@@ -2175,26 +2257,32 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   // Layer 4 — Neoclouds & GPU-aaS
   'spcx-saturn-8375-30': {
     cakeLayer: 4,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: 'Ring-Fenced GPU Trust / SpaceX Lease (No-Orbit)',
     debtToAssetPct: 78,
   },
   'spcx-gpu-mezz-9625-31': {
     cakeLayer: 4,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: '2L GPU Mezzanine Trust / SpaceX Lease',
     debtToAssetPct: 86,
   },
   'flds-gpu-10125-29': {
     cakeLayer: 4,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: 'Blackwell GPU ABS Trust / Lease Waterfall',
     debtToAssetPct: 88,
   },
+  'crwv-ms-mufg-gpu-32': {
+    cakeLayer: 4,
+    structureBucket: 'GPU-Collateralized',
+    recourseLabel: 'MS/MUFG Standalone GPU Loan · Meta Dalton GA',
+    debtToAssetPct: 76,
+  },
   'crwv-925-29': {
     cakeLayer: 4,
-    structureBucket: 'GPU-Backed HY',
-    recourseLabel: '1L GPU Fleet Lien / Hyperscaler Contracts',
+    structureBucket: 'GPU-Collateralized',
+    recourseLabel: 'DDTL 5.5 GPU Fleet Lien / Hyperscaler Contracts',
     debtToAssetPct: 82,
   },
   'crwv-1050-30': {
@@ -2212,12 +2300,12 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   'hut-cloud-10375-30': {
     cakeLayer: 4,
     structureBucket: 'Senior Unsecured',
-    recourseLabel: 'Parent Balance Sheet (Unsecured HY)',
+    recourseLabel: 'Parent Balance Sheet (HY Unsecured)',
     debtToAssetPct: 63,
   },
   'lmbd-9875-29': {
     cakeLayer: 4,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: '1L Blackwell & H200 GPU Cluster Lien',
     debtToAssetPct: 85,
   },
@@ -2235,7 +2323,7 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   },
   'nscl-gpu-9625-30': {
     cakeLayer: 4,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: 'Ring-Fenced GPU SPV / Nordic Power Lockbox',
     debtToAssetPct: 84,
   },
@@ -2244,8 +2332,8 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   'hypr-blueowl-765-35': {
     cakeLayer: 3,
     structureBucket: 'SPV / Project-Backed',
-    recourseLabel: 'Ring-Fenced SPV / Meta RVG Lease Guarantee',
-    debtToAssetPct: 81,
+    recourseLabel: 'Blue Owl 80% / Meta 20% JV · Lease & RVG',
+    debtToAssetPct: 80,
   },
   'eqix-575-34': {
     cakeLayer: 3,
@@ -2256,8 +2344,8 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   'sopp-meta-8125-34': {
     cakeLayer: 3,
     structureBucket: 'SPV / Project-Backed',
-    recourseLabel: 'Ring-Fenced SPV / Hyperscaler RVG Mezzanine',
-    debtToAssetPct: 82,
+    recourseLabel: 'BlackRock GIP/HPS 80% / Meta 20% JV · RVG',
+    debtToAssetPct: 81,
   },
   'stgt-abilene-9375-32': {
     cakeLayer: 3,
@@ -2342,19 +2430,19 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   'cohr-775-30': {
     cakeLayer: 2,
     structureBucket: 'Senior Unsecured',
-    recourseLabel: 'Parent Balance Sheet (Unsecured Photonics)',
+    recourseLabel: 'Parent Balance Sheet (HY Photonics)',
     debtToAssetPct: 48,
   },
   'smci-8625-29': {
     cakeLayer: 2,
     structureBucket: 'Senior Unsecured',
-    recourseLabel: 'Parent Balance Sheet (Unsecured Server OEM)',
+    recourseLabel: 'Parent Balance Sheet (HY Server OEM)',
     debtToAssetPct: 54,
   },
   'lite-825-29': {
     cakeLayer: 2,
     structureBucket: 'Senior Unsecured',
-    recourseLabel: 'Parent Balance Sheet (Unsecured Optical)',
+    recourseLabel: 'Parent Balance Sheet (HY Optical)',
     debtToAssetPct: 52,
   },
   'lumn-fiber-1000-32': {
@@ -2371,7 +2459,7 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   },
   'wolf-1150-29': {
     cakeLayer: 2,
-    structureBucket: 'GPU-Backed HY',
+    structureBucket: 'GPU-Collateralized',
     recourseLabel: '1L SiC Fab Equipment Lien (Distressed HY)',
     debtToAssetPct: 87,
   },
@@ -2398,8 +2486,14 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
   'meta-555-36': {
     cakeLayer: 1,
     structureBucket: 'Senior Unsecured',
-    recourseLabel: 'Parent Balance Sheet (AA- Hyperscaler)',
+    recourseLabel: 'Parent Balance Sheet (AA- · Oct 2025 $30B)',
     debtToAssetPct: 19,
+  },
+  'meta-580-46': {
+    cakeLayer: 1,
+    structureBucket: 'Senior Unsecured',
+    recourseLabel: 'Parent Balance Sheet (AA- · Apr 2026 $25B)',
+    debtToAssetPct: 21,
   },
   'orcl-615-34': {
     cakeLayer: 1,
@@ -2434,18 +2528,15 @@ const CAKE_ENRICHMENT_MAP: Record<string, CakeEnrichment> = {
 };
 
 export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) => {
+  const creditTier: CreditTier = bond.ratingBucket === 'IG' ? 'IG' : 'HY';
   const enrichment = CAKE_ENRICHMENT_MAP[bond.id];
   if (enrichment) {
-    return { ...bond, ...enrichment };
+    return { ...bond, ...enrichment, creditTier };
   }
-  const fallbackBucket: TerminalStructureBucket =
-    bond.structureType === 'GPU Lease SPV'
-      ? 'GPU-Backed HY'
-      : bond.structureType === 'Contract-Backed SPV'
-      ? 'SPV / Project-Backed'
-      : 'Senior Unsecured';
+  const fallbackBucket: TerminalStructureBucket = bond.structureType;
   return {
     ...bond,
+    creditTier,
     cakeLayer: 3,
     structureBucket: fallbackBucket,
     recourseLabel:
@@ -2649,45 +2740,45 @@ export const PROPRIETARY_DESK_BRIEFS: ProprietaryBrief[] = [
     id: 'brief-unsecured-vs-spv-2026',
     publishedDate: 'Nov 29, 2026',
     category: 'Structure & Relative Value',
-    title: 'Unsecured Corporate Junk vs Contract-Backed SPV Projects: Where AI Credit Dispersion Widens Most',
+    title: 'Subordinated High-Yield Unsecured vs. Contract-Backed SPV Projects: Where AI Credit Dispersion Widens Most',
     leadAnalyst: 'M. Lindholm & S. Takahashi, Credit Desk Strategy',
     horizon: 'Q4 2026 – 2028 Refinancing Cycle',
     executiveTakeaway:
-      'Structurally subordinated unsecured corporate junk (CRWV 11.75% 2031, LUMN 10.00% 2032, ZAYO 9.50% 2030) now trades 310–600 bps wider than contract-backed project SPVs (SOPP 8.125% 2034, MARC 8.875% 2032, STGT 9.375% 2032) as investors penalize priority debt leakage and reward ring-fenced hyperscaler lease lockboxes.',
+      'Structurally subordinated high-yield unsecured notes (CRWV 11.75% 2031, LUMN 10.00% 2032, ZAYO 9.50% 2030) now trade 310–600 bps wider than contract-backed project SPVs (Beignet 6.581% 2049, Sopaipilla 7.534% 2048, MARC 8.875% 2032) as investors penalize priority debt leakage and reward ring-fenced hyperscaler lease lockboxes.',
     keyMetrics: [
-      { label: 'Contract SPV Avg OAS', value: '544 bps' },
-      { label: 'Unsecured Junk Avg OAS', value: '758 bps' },
+      { label: 'Beignet / Sopaipilla Par', value: '$39.9B (A+)' },
+      { label: 'HY Unsecured Avg OAS', value: '758 bps' },
       { label: 'Stress Recovery Spread', value: '+25 pts to SPVs' },
       { label: 'Core Pair Trade', value: 'Long SPV / Short HoldCo' },
     ],
     bodyParagraphs: [
-      'The 2026 AI debt wave has bifurcated cleanly along structural seniority lines. Contract-backed SPV projects modeled on the Blue Owl / Meta Hyperion template (Project Sopaipilla, Meridian Arc Indiana, Stargate Abilene) isolate credit risk to a single contracted asset with a direct rent lockbox and, in top-tier deals, a Residual Value Guarantee.',
-      'By contrast, unsecured corporate junk issuers in neoclouds and dark-fiber backhaul (CoreWeave HoldCo, Lumen, Zayo, Hut 8) allow significant priority equipment or super-priority fiber debt to be layered ahead of unsecured noteholders—driving distressed repricing below 85 cents on the dollar when capex burn or permitting delays emerge.',
+      'The 2026 AI debt wave has bifurcated cleanly along structural seniority lines. Contract-backed SPV projects led by Meta’s off-balance-sheet joint ventures—Beignet Investor LLC ($27.3B, Blue Owl 80%/Meta 20%) and Sopaipilla Investor LLC ($12.6B, BlackRock GIP/HPS 80%/Meta 20%)—isolate credit risk to contracted campuses with direct rent lockboxes and Residual Value Guarantees.',
+      'By contrast, high-yield senior unsecured issuers in neoclouds and dark-fiber backhaul (CoreWeave HoldCo, Lumen, Zayo, Hut 8) allow significant priority equipment or super-priority fiber debt to be layered ahead of unsecured noteholders—driving distressed repricing below 85 cents on the dollar when capex burn or permitting delays emerge.',
       'Watchpoints on Project SPVs: Project Jupiter New Mexico (JPTR 10.625% 2031) demonstrates that even contract-backed SPVs reprice sharply when behind-the-meter natural gas permitting or power-delivery force majeure risks push commercial operation dates beyond the debt service reserve window.',
     ],
-    affectedTickers: ['SOPP', 'STGT', 'JPTR', 'MARC', 'CRWV', 'LUMN', 'ZAYO'],
+    affectedTickers: ['HYPR', 'SOPP', 'STGT', 'JPTR', 'MARC', 'CRWV', 'LUMN', 'ZAYO'],
   },
   {
     id: 'brief-spacex-xai-spv-2026',
     publishedDate: 'Nov 28, 2026',
     category: 'GPU SPV Structuring',
-    title: 'SpaceX Saturn Trust & xAI Colossus 2 GPU SPVs: Hell-or-High-Water Leases & the "No-Orbit" Clause',
+    title: 'CoreWeave Dalton GA, SpaceX Saturn & xAI Colossus 2: Ring-Fenced GPU Financing Structures',
     leadAnalyst: 'M. Lindholm, Head of High-Yield Infrastructure',
-    horizon: '2026–2031 SPV Tranches',
+    horizon: '2026–2032 GPU Facilities',
     executiveTakeaway:
-      'Bankruptcy-remote GPU trusts arranged for SpaceX ($6.7B tracked across Saturn Senior & Mezzanine) and xAI ($4.5B Colossus 2) offer 8.3%–12.4% yields backed by strict terrestrial collateral covenants—creating superior risk-adjusted carry versus unsecured neocloud HoldCo debt.',
+      'Ring-fenced GPU-collateralized vehicles—from CoreWeave’s $4.3B Morgan Stanley/MUFG standalone loan (SOFR + 325 bps, expected IG) to SpaceX Saturn ($6.7B) and xAI Colossus 2 ($4.5B)—offer materially stronger structural ring-fencing than subordinated neocloud HoldCo paper.',
     keyMetrics: [
+      { label: 'CRWV MS/MUFG Loan', value: '$4.30B (IG)' },
       { label: 'SpaceX / xAI SPV Par', value: '$11.20B' },
-      { label: 'Senior SPV YTW', value: '8.26% – 10.18%' },
       { label: 'Terrestrial Collateral', value: '100% Earth-Bound' },
       { label: 'Lease Obligation', value: 'Hell-or-High-Water' },
     ],
     bodyParagraphs: [
-      'To finance multi-billion-dollar Nvidia Blackwell and Rubin procurements off-balance-sheet, SpaceX and xAI partnered with Apollo, Goldman Sachs, and Morgan Stanley to issue notes through bankruptcy-remote trusts such as Saturn Funding Trust and Colossus 2 GPU Funding SPV.',
+      'To finance multi-billion-dollar Nvidia Blackwell and Rubin procurements off-balance-sheet, CoreWeave, SpaceX, and xAI partnered with Morgan Stanley, MUFG, Apollo, and Goldman Sachs to structure ring-fenced equipment facilities and bankruptcy-remote trusts.',
       'Crucially, credit committees insisted on an explicit "No-Orbit" covenant in SpaceX-linked GPU indentures—legally prohibiting collateralized AI processors from being launched into orbital data center experiments so lenders retain enforceable terrestrial repossession and liquidation rights.',
-      'Relative Value Call: SpaceX Saturn Senior 8.375% 2030 (+84 bps over ICE BofA US HY) and xAI Colossus 2 Senior 9.50% 2030 (+276 bps over H0A0) offer materially stronger structural ring-fencing than structurally subordinated HoldCo paper (CRWV 11.75% 2031) at lower default risk.',
+      'Relative Value Call: CoreWeave Dalton GA (SOFR + 325 bps, 98.50–99.00 OID), SpaceX Saturn Senior 8.375% 2030, and xAI Colossus 2 Senior 9.50% 2030 offer superior structural ring-fencing versus structurally subordinated HoldCo paper (CRWV 11.75% 2031) at lower default risk.',
     ],
-    affectedTickers: ['SPCX', 'XAI', 'FLDS', 'CRWV'],
+    affectedTickers: ['CRWV', 'SPCX', 'XAI', 'FLDS'],
   },
   {
     id: 'brief-gpu-haircut-2026',
@@ -2697,7 +2788,7 @@ export const PROPRIETARY_DESK_BRIEFS: ProprietaryBrief[] = [
     leadAnalyst: 'M. Lindholm, Head of High-Yield Infrastructure',
     horizon: 'Q4 2026 – Q4 2028',
     executiveTakeaway:
-      'Accelerated silicon refresh cycles compress 36-month secondary market GPU salvage values to 34%–42% of original cost, widening recovery dispersion between hell-or-high-water SPVs and unsecured corporate junk by over 350 bps.',
+      'Accelerated silicon refresh cycles compress 36-month secondary market GPU salvage values to 34%–42% of original cost, widening recovery dispersion between hell-or-high-water GPU-collateralized vehicles and high-yield HoldCo unsecured notes by over 350 bps.',
     keyMetrics: [
       { label: 'Base 36m GPU Salvage', value: '48.0%' },
       { label: 'Stress 36m Salvage', value: '31.5%' },
@@ -2705,8 +2796,8 @@ export const PROPRIETARY_DESK_BRIEFS: ProprietaryBrief[] = [
       { label: 'Preferred Seniority', value: 'Senior GPU SPV / 1L' },
     ],
     bodyParagraphs: [
-      'Across tracked GPU Financing SPVs and Neocloud non-investment-grade debt, senior bondholders rely on two pillars: non-cancellable lessee obligations and physical collateral value of Hopper, Blackwell, and Rubin racks.',
-      'Our stress-test model applies an accelerated 18-month generational obsolescence curve. Issuers with >85% amortization inside initial bond tenor (SPCX Saturn 8.375% 2030, CRWV 1L 9.25% 2029, NBIS 8.75% 2028) sustain 76%–84% base recovery, whereas HoldCo unsecured tranches face 18%–27% stress recovery cliffs.',
+      'Across tracked GPU-Collateralized facilities and Neocloud credit, senior lenders rely on two pillars: non-cancellable hyperscaler lessee obligations and physical collateral value of Hopper, Blackwell, and Rubin racks.',
+      'Our stress-test model applies an accelerated 18-month generational obsolescence curve. Issuers with rapid amortization or investment-grade offtake backstops (CRWV Dalton GA, SPCX Saturn 8.375% 2030, CRWV DDTL 5.5 9.25% 2029) sustain 76%–86% base recovery, whereas HoldCo unsecured tranches face 18%–27% stress recovery cliffs.',
     ],
     affectedTickers: ['SPCX', 'XAI', 'CRWV', 'LMBD', 'NBIS'],
   },

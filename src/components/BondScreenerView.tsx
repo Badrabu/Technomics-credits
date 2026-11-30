@@ -54,7 +54,7 @@ const STRUCTURE_OPTIONS: Array<'All' | BondStructure> = [
   ...STRUCTURE_LIST.map((s) => s.id),
 ];
 
-const RATING_OPTIONS: Array<'All' | RatingBucket> = ['All', 'BB', 'B', 'CCC'];
+const RATING_OPTIONS: Array<'All' | RatingBucket> = ['All', 'IG', 'BB', 'B', 'CCC'];
 
 export function BondScreenerView({
   bonds,
@@ -453,9 +453,8 @@ export function BondScreenerView({
             AI &amp; GPU High-Yield Bond Screener
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Showing {filteredBonds.length} of {bonds.length} non-investment-grade issues across
-            Contract-Backed SPV Projects, Unsecured Corporate Junk, GPU Lease SPVs, and 1L Secured
-            Debt.
+            Showing {filteredBonds.length} of {bonds.length} IG and HY issues across Senior
+            Unsecured, SPV / Project-Backed, and GPU-Collateralized Debt.
           </p>
         </div>
 

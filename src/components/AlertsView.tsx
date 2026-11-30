@@ -101,6 +101,7 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
       | 'structureBucket'
       | 'rating'
       | 'ratingBucket'
+      | 'creditTier'
       | 'seniority'
       | 'recourseLabel'
       | 'debtToAssetPct'
@@ -110,10 +111,11 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
   > = {
     5: {
       subSector: 'GPU Financing SPVs',
-      structureType: 'GPU Lease SPV',
-      structureBucket: 'GPU-Backed HY',
+      structureType: 'GPU-Collateralized',
+      structureBucket: 'GPU-Collateralized',
       rating: 'B',
       ratingBucket: 'B',
+      creditTier: 'HY',
       seniority: 'Senior GPU SPV',
       recourseLabel: 'Ring-Fenced Model Lab GPU SPV',
       debtToAssetPct: 86,
@@ -122,10 +124,11 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     },
     4: {
       subSector: 'Neocloud Compute',
-      structureType: 'GPU Lease SPV',
-      structureBucket: 'GPU-Backed HY',
+      structureType: 'GPU-Collateralized',
+      structureBucket: 'GPU-Collateralized',
       rating: 'B+',
       ratingBucket: 'B',
+      creditTier: 'HY',
       seniority: 'Senior GPU SPV',
       recourseLabel: 'Ring-Fenced GPU SPV / Hyperscaler Lease Waterfall',
       debtToAssetPct: 84,
@@ -134,10 +137,11 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     },
     3: {
       subSector: 'AI Data Centers',
-      structureType: 'Contract-Backed SPV',
+      structureType: 'SPV / Project-Backed',
       structureBucket: 'SPV / Project-Backed',
       rating: 'BB-',
       ratingBucket: 'BB',
+      creditTier: 'HY',
       seniority: 'Contract-Backed SPV',
       recourseLabel: 'Ring-Fenced Campus SPV / Long-Term Lease Lockbox',
       debtToAssetPct: 82,
@@ -146,10 +150,11 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     },
     2: {
       subSector: 'Servers & Optical',
-      structureType: 'Unsecured Corporate Junk',
+      structureType: 'Senior Unsecured',
       structureBucket: 'Senior Unsecured',
       rating: 'BB+',
       ratingBucket: 'BB',
+      creditTier: 'HY',
       seniority: 'Senior Unsecured',
       recourseLabel: 'Parent Balance Sheet (Hardware / Optical)',
       debtToAssetPct: 48,
@@ -158,10 +163,11 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     },
     1: {
       subSector: 'Power & Thermal',
-      structureType: '1L Asset-Secured Corp',
+      structureType: 'Senior Unsecured',
       structureBucket: 'Senior Unsecured',
       rating: 'A',
       ratingBucket: 'IG',
+      creditTier: 'IG',
       seniority: 'Senior Unsecured',
       recourseLabel: 'Parent Balance Sheet (Hyperscaler / Utility)',
       debtToAssetPct: 26,
@@ -186,6 +192,7 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
     structureType: preset.structureType,
     rating: preset.rating,
     ratingBucket: preset.ratingBucket,
+    creditTier: preset.creditTier,
     seniority: preset.seniority,
     issueSizeM,
     basePrice: 100.0,

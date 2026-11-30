@@ -29,7 +29,7 @@ const STRUCTURE_FILTERS: Array<{
   { id: 'All', label: 'All Structures' },
   { id: 'Senior Unsecured', label: 'Senior Unsecured' },
   { id: 'SPV / Project-Backed', label: 'SPV / Project-Backed' },
-  { id: 'GPU-Backed HY', label: 'GPU-Backed HY' },
+  { id: 'GPU-Collateralized', label: 'GPU-Collateralized' },
 ];
 
 export function CapitalStackBlotter({
@@ -69,7 +69,8 @@ export function CapitalStackBlotter({
       'SPV / Project-Backed': layerScoped.filter(
         (b) => b.structureBucket === 'SPV / Project-Backed'
       ).length,
-      'GPU-Backed HY': layerScoped.filter((b) => b.structureBucket === 'GPU-Backed HY').length,
+      'GPU-Collateralized': layerScoped.filter((b) => b.structureBucket === 'GPU-Collateralized')
+        .length,
     };
   }, [bonds, selectedLayer]);
 
@@ -82,7 +83,7 @@ export function CapitalStackBlotter({
         if (watchlistOnly && !watchlistIds.has(b.id)) return false;
         if (q) {
           const hay =
-            `${b.issuer} ${b.ticker} ${b.cusip} ${b.recourseLabel} ${b.structureBucket} ${b.rating} L${b.cakeLayer}`.toLowerCase();
+            `${b.issuer} ${b.ticker} ${b.cusip} ${b.recourseLabel} ${b.structureBucket} ${b.rating} ${b.creditTier} L${b.cakeLayer}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -132,7 +133,7 @@ export function CapitalStackBlotter({
       ? 'text-[#06B6D4]'
       : selectedStructure === 'SPV / Project-Backed'
       ? 'text-[#F59E0B]'
-      : selectedStructure === 'GPU-Backed HY'
+      : selectedStructure === 'GPU-Collateralized'
       ? 'text-[#EF4444]'
       : 'text-slate-200';
 
@@ -217,7 +218,7 @@ export function CapitalStackBlotter({
                     ? 'bg-[#0F1E2B] text-[#06B6D4] border-[#06B6D4] shadow-[0_0_12px_-3px_rgba(6,182,212,0.6)]'
                     : f.id === 'SPV / Project-Backed'
                     ? 'bg-[#1A1713] text-[#F59E0B] border-[#F59E0B] shadow-[0_0_12px_-3px_rgba(245,158,11,0.6)]'
-                    : f.id === 'GPU-Backed HY'
+                    : f.id === 'GPU-Collateralized'
                     ? 'bg-[#1A1320] text-[#EF4444] border-[#EF4444] shadow-[0_0_12px_-3px_rgba(239,68,68,0.6)]'
                     : 'bg-slate-800 text-white border-slate-500';
                 return (
@@ -387,9 +388,23 @@ export function CapitalStackBlotter({
                       <div className="font-medium text-slate-100 group-hover:text-cyan-300 transition-colors">
                         {bond.issuer}
                       </div>
-                      <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5">
-                        {bond.ticker} · {bond.rating} · {bond.debtToAssetPct}% D/A · Px{' '}
-                        {bond.price.toFixed(2)}
+                      <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5 flex flex-wrap items-center gap-1">
+                        <span>{bond.ticker}</span>
+                        <span className="text-slate-600">·</span>
+                        <span className="text-slate-200">{bond.rating}</span>
+                        <span
+                          className={`text-[10px] font-semibold px-1 py-0 rounded ${
+                            bond.creditTier === 'IG'
+                              ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/70'
+                              : 'bg-amber-950/70 text-amber-300 border border-amber-800/60'
+                          }`}
+                        >
+                          {bond.creditTier}
+                        </span>
+                        <span className="text-slate-600">·</span>
+                        <span>{bond.debtToAssetPct}% D/A</span>
+                        <span className="text-slate-600">·</span>
+                        <span>Px {bond.price.toFixed(2)}</span>
                       </div>
                     </td>
 

@@ -208,9 +208,9 @@ export function OverviewView({
             AI &amp; GPU Infrastructure High-Yield Credit Monitor
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Real-time sub-investment-grade debt tracking across {bonds.length} AI &amp; GPU issues ($
-            {compositeMetrics.totalParB}B par) spanning Contract-Backed SPVs, Unsecured Corporate
-            Junk, GPU Lease SPVs, and 1L Secured Debt.
+            Real-time credit tracking across {bonds.length} AI &amp; GPU issues ($
+            {compositeMetrics.totalParB}B par) spanning Senior Unsecured, SPV / Project-Backed, and
+            GPU-Collateralized Debt.
           </p>
         </div>
 
@@ -344,7 +344,7 @@ export function OverviewView({
         </div>
       </section>
 
-      {/* Credit Group Breakdown: Toggleable between Debt Structure (Contract SPVs vs Unsecured Junk) & Industry Category */}
+      {/* Credit Group Breakdown: Toggleable between Debt Structure & Industry Category */}
       <section
         aria-label="AI and GPU Bond Group Breakdown"
         className="bg-white border border-slate-200 rounded-lg overflow-hidden"
@@ -358,7 +358,7 @@ export function OverviewView({
             </h2>
             <p className="text-xs text-slate-500">
               {groupLens === 'structure'
-                ? 'Compare Contract-Backed SPV Projects, Unsecured Corporate Junk, GPU Lease SPVs, and 1L Secured Debt. Click any group to inspect.'
+                ? 'Compare Senior Unsecured, SPV / Project-Backed, and GPU-Collateralized Debt. Click any group to inspect.'
                 : 'Click any AI & GPU sector category to open its grouped issues in the Bond Screener.'}
             </p>
           </div>
@@ -377,7 +377,7 @@ export function OverviewView({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              By Debt Structure (4)
+              By Debt Structure (3)
             </button>
             <button
               type="button"
@@ -394,7 +394,7 @@ export function OverviewView({
         </div>
 
         {groupLens === 'structure' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
             {structureData.map((st) => (
               <button
                 key={st.id}

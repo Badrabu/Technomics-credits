@@ -22,6 +22,7 @@ import {
   LAYER_PALETTE,
   type ThemeMode,
 } from '../lib/themeAndPalette';
+import { useRechartsSvgA11y } from '../lib/useRechartsSvgA11y';
 
 interface BondCompareModalProps {
   bonds: LiveBond[];
@@ -43,6 +44,9 @@ export function BondCompareModal({
   onOpenBondDetail,
 }: BondCompareModalProps) {
   const chartColors = useMemo(() => getChartThemeColors(theme), [theme]);
+  const radarChartRef = useRechartsSvgA11y(
+    'Radar chart comparing normalized yield, spread, duration, par size, and AI share across selected bonds'
+  );
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -126,7 +130,7 @@ export function BondCompareModal({
         <div className="overflow-auto flex-1">
           {/* Radar Profile Strip */}
           <div className="px-5 py-4 border-b border-slate-200 dark:border-zinc-800 bg-slate-50/70 dark:bg-[#0d0e12] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-            <div className="lg:col-span-5 h-[220px] w-full">
+            <div ref={radarChartRef} className="lg:col-span-5 h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radarData} cx="50%" cy="50%" outerRadius="72%">
                   <PolarGrid stroke={chartColors.grid} />

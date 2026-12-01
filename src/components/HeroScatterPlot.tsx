@@ -9,7 +9,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Columns2 } from 'lucide-react';
 import {
   formatBondCoupon,
   type CakeLayer,
@@ -28,6 +27,7 @@ import {
   type CreditTierBucket,
   type ThemeMode,
 } from '../lib/themeAndPalette';
+import { useRechartsSvgA11y } from '../lib/useRechartsSvgA11y';
 
 export type ScatterAxisPreset = 'yield_maturity' | 'spread_duration' | 'size_spread';
 export type ScatterColorBy = 'layer' | 'credit_tier';
@@ -50,7 +50,6 @@ interface HeroScatterPlotProps {
   onSelectCreditTier: (tier: 'All' | CreditTierBucket) => void;
   onHoverBond: (bondId: string | null) => void;
   onSelectBond: (bond: LiveBond) => void;
-  onOpenCompare: () => void;
   onResetFilters: () => void;
 }
 
@@ -104,15 +103,24 @@ export function HeroScatterPlot({
   onSelectCreditTier,
   onHoverBond,
   onSelectBond,
-  onOpenCompare,
   onResetFilters,
 }: HeroScatterPlotProps) {
   const [axisPreset, setAxisPreset] = useState<ScatterAxisPreset>('yield_maturity');
   const [colorBy, setColorBy] = useState<ScatterColorBy>('layer');
+  const [focusedBondId, setFocusedBondId] = useState<string | null>(null);
 
   const compareIdSet = useMemo(() => new Set(compareIds), [compareIds]);
   const chartColors = useMemo(() => getChartThemeColors(theme), [theme]);
   const isStressActive = activeScenario !== 'base';
+
+  const svgAriaLabel =
+    axisPreset === 'yield_maturity'
+      ? 'Scatter chart of bond yield versus maturity'
+      : axisPreset === 'spread_duration'
+      ? 'Scatter chart of bond spread versus effective duration'
+      : 'Scatter chart of bond par size versus spread';
+
+  const chartWrapperRef = useRechartsSvgA11y(svgAriaLabel);
 
   const { data, ghostData, connectors, xDomain, yDomain, xTicks } = useMemo(() => {
     const safeBonds = bonds.filter((b) => b.effectiveParM > 0);
@@ -129,7 +137,7 @@ export function HeroScatterPlot({
           : getCreditTierColor(tierBucket, theme);
 
       const s = Math.sqrt(Math.max(100, bond.effectiveParM));
-      const radius = Number(clamp(5 + ((s - minSqrt) / span) * 17, 5, 22).toFixed(1));
+      const radius = Number(clamp(5 + ((s - minSqrt) / span) * 16, 5, 21).toFixed(1));
 
       const baseYtw = baselineYtwById[bond.id] ?? bond.ytw;
       const baseOas = baselineOasById[bond.id] ?? bond.oas;
@@ -193,12 +201,11 @@ export function HeroScatterPlot({
       })
       .slice(0, 18);
 
-    // Draw larger bubbles first so smaller bubbles stay clickable on top, and active dot last
+    // Sensible left-to-right keyboard Tab order (x ascending, then larger bubbles first so smaller bubbles stay on top)
     points.sort((a, b) => {
-      const aActive = a.bond.id === hoveredBondId || a.bond.id === selectedBondId ? 1 : 0;
-      const bActive = b.bond.id === hoveredBondId || b.bond.id === selectedBondId ? 1 : 0;
-      if (aActive !== bActive) return aActive - bActive;
-      return b.radius - a.radius;
+      if (a.x !== b.x) return a.x - b.x;
+      if (a.radius !== b.radius) return b.radius - a.radius;
+      return a.y - b.y;
     });
 
     const allYs = [...points.map((p) => p.y), ...ghosts.map((g) => g.y)];
@@ -248,7 +255,6 @@ export function HeroScatterPlot({
     isStressActive,
     baselineOasById,
     baselineYtwById,
-    hoveredBondId,
     selectedBondId,
   ]);
 
@@ -293,12 +299,25 @@ export function HeroScatterPlot({
     const { bond, radius, color, isPending } = p.payload;
     const isHovered = hoveredBondId === bond.id;
     const isSelected = selectedBondId === bond.id;
+    const isKeyboardFocused = focusedBondId === bond.id;
     const isCompared = compareIdSet.has(bond.id);
     const hasHoverFocus = hoveredBondId !== null;
-    const dimmed = hasHoverFocus && !isHovered;
+    const dimmed = hasHoverFocus && !isHovered && !isKeyboardFocused;
 
-    const activeRadius = isHovered ? Math.min(26, radius + 4) : isSelected ? radius + 2.5 : radius;
-    const fillOpacity = dimmed ? 0.25 : isHovered || isSelected ? 0.95 : isPending ? 0.45 : 0.8;
+    const activeRadius =
+      isHovered || isKeyboardFocused
+        ? Math.min(24, radius + 3.5)
+        : isSelected
+        ? radius + 2
+        : radius;
+    const hitRadius = Math.max(16, activeRadius + 6);
+    const fillOpacity = dimmed
+      ? 0.25
+      : isHovered || isSelected || isKeyboardFocused
+      ? 0.96
+      : isPending
+      ? 0.45
+      : 0.82;
     const strokeOpacity = dimmed ? 0.3 : 1;
     const ringContrast = theme === 'dark' ? '#ffffff' : '#0f172a';
 
@@ -309,24 +328,44 @@ export function HeroScatterPlot({
           e.stopPropagation();
           onSelectBond(bond);
         }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            e.stopPropagation();
+            onSelectBond(bond);
+          }
+        }}
         onMouseEnter={() => onHoverBond(bond.id)}
         onMouseLeave={() => onHoverBond(null)}
+        onFocus={() => {
+          setFocusedBondId(bond.id);
+          onHoverBond(bond.id);
+        }}
+        onBlur={() => {
+          setFocusedBondId((prev) => (prev === bond.id ? null : prev));
+          onHoverBond(null);
+        }}
         style={{
           cursor: 'pointer',
           transition: 'opacity 150ms cubic-bezier(0.16, 1, 0.3, 1)',
         }}
         role="button"
-        tabIndex={-1}
-        aria-label={`${bond.issuer}, ${formatBondCoupon(bond)}, ${bond.ytw.toFixed(2)}% YTW, ${bond.oas} bps OAS`}
+        tabIndex={0}
+        data-bond-dot="true"
+        data-bond-id={bond.id}
+        aria-label={`${bond.issuer}, ${formatBondCoupon(bond)}, due ${bond.maturityLabel ?? bond.maturityYear}, ${bond.ytw.toFixed(2)}% YTW, ${bond.oas} bps OAS. Press Enter to inspect details.`}
       >
-        {(isHovered || isSelected) && (
+        {/* Guaranteed >= 16px radius (32px diameter) hit target for mouse and touch */}
+        <circle r={hitRadius} fill="transparent" stroke="none" pointerEvents="all" />
+
+        {(isHovered || isSelected || isKeyboardFocused) && (
           <>
             <circle
               r={activeRadius + 5}
               fill="none"
               stroke={chartColors.accent}
-              strokeWidth={1.75}
-              strokeOpacity={0.8}
+              strokeWidth={2}
+              strokeOpacity={0.95}
             />
             <circle
               r={activeRadius + 2}
@@ -338,7 +377,7 @@ export function HeroScatterPlot({
           </>
         )}
 
-        {isCompared && !isHovered && !isSelected && (
+        {isCompared && !isHovered && !isSelected && !isKeyboardFocused && (
           <circle
             r={activeRadius + 3.5}
             fill="none"
@@ -363,8 +402,14 @@ export function HeroScatterPlot({
           r={activeRadius}
           fill={color}
           fillOpacity={fillOpacity}
-          stroke={isHovered || isSelected ? ringContrast : isPending ? '#f59e0b' : color}
-          strokeWidth={isHovered || isSelected ? 2 : isPending ? 1.75 : 1}
+          stroke={
+            isHovered || isSelected || isKeyboardFocused
+              ? ringContrast
+              : isPending
+              ? '#f59e0b'
+              : color
+          }
+          strokeWidth={isHovered || isSelected || isKeyboardFocused ? 2 : isPending ? 1.75 : 1}
           strokeDasharray={isPending ? '3 2' : undefined}
           strokeOpacity={strokeOpacity}
         />
@@ -379,7 +424,9 @@ export function HeroScatterPlot({
     active?: boolean;
     payload?: ReadonlyArray<{ payload?: ScatterDatum }>;
   }) => {
-    const datum = payload?.find((entry) => entry.payload && !entry.payload.isGhost)?.payload ?? payload?.[0]?.payload;
+    const datum =
+      payload?.find((entry) => entry.payload && !entry.payload.isGhost)?.payload ??
+      payload?.[0]?.payload;
     if (!active || !datum) return null;
     const { bond, color, tierBucket, isPending, moved } = datum;
     const layerSpec = LAYER_PALETTE[bond.cakeLayer];
@@ -465,7 +512,7 @@ export function HeroScatterPlot({
           </div>
         </div>
         <div className="mt-1.5 text-[10.5px] text-sky-600 dark:text-sky-400">
-          Click dot to open credit details
+          Click or press Enter to open credit details
         </div>
       </div>
     );
@@ -474,100 +521,85 @@ export function HeroScatterPlot({
   return (
     <section
       aria-label="AI Capital Stack Yield and Spread Distribution"
-      className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden"
+      className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col h-full"
     >
-      {/* Chart Header Controls */}
-      <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-zinc-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      {/* Compact Chart Header Controls */}
+      <div className="px-3.5 sm:px-4 py-2 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
         {/* Left: Axis Picker */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="group"
-            aria-label="Choose scatter chart axes"
-            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg overflow-x-auto max-w-full"
-          >
-            {AXIS_PRESETS.map((preset) => {
-              const active = axisPreset === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => setAxisPreset(preset.id)}
-                  aria-pressed={active}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
-                  }`}
-                >
-                  <span className="hidden sm:inline">{preset.label}</span>
-                  <span className="sm:hidden">{preset.shortLabel}</span>
-                </button>
-              );
-            })}
-          </div>
+        <div
+          role="group"
+          aria-label="Choose scatter chart axes"
+          className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg overflow-x-auto max-w-full"
+        >
+          {AXIS_PRESETS.map((preset) => {
+            const active = axisPreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setAxisPreset(preset.id)}
+                aria-pressed={active}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                <span className="hidden sm:inline">{preset.label}</span>
+                <span className="sm:hidden">{preset.shortLabel}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Right: Color-By Toggle + Compare Trigger */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 dark:text-zinc-400 whitespace-nowrap">
-              Color by
-            </span>
-            <div
-              role="group"
-              aria-label="Color chart dots by layer or credit tier"
-              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg"
-            >
-              <button
-                type="button"
-                onClick={() => setColorBy('layer')}
-                aria-pressed={colorBy === 'layer'}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  colorBy === 'layer'
-                    ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                Layer
-              </button>
-              <button
-                type="button"
-                onClick={() => setColorBy('credit_tier')}
-                aria-pressed={colorBy === 'credit_tier'}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  colorBy === 'credit_tier'
-                    ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                Credit Tier
-              </button>
-            </div>
-          </div>
-
-          {compareIds.length >= 2 && (
+        {/* Right: Color-By Toggle */}
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] text-slate-500 dark:text-zinc-400 whitespace-nowrap hidden sm:inline">
+            Color by
+          </span>
+          <div
+            role="group"
+            aria-label="Color chart dots by layer or credit tier"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg"
+          >
             <button
               type="button"
-              onClick={onOpenCompare}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 hover:bg-sky-700 dark:hover:bg-sky-300 transition-colors whitespace-nowrap"
+              onClick={() => setColorBy('layer')}
+              aria-pressed={colorBy === 'layer'}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                colorBy === 'layer'
+                  ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+              }`}
             >
-              <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Compare ({compareIds.length}/4)</span>
+              Layer
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setColorBy('credit_tier')}
+              aria-pressed={colorBy === 'credit_tier'}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                colorBy === 'credit_tier'
+                  ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+              }`}
+            >
+              Credit Tier
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Interactive Legend Bar */}
-      <div className="px-4 sm:px-5 py-2 border-b border-slate-100 dark:border-zinc-800/80 bg-slate-50/70 dark:bg-[#0d0e12] flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="px-3.5 sm:px-4 py-1.5 border-b border-slate-100 dark:border-zinc-800/80 bg-slate-50/70 dark:bg-[#0d0e12] flex flex-wrap items-center justify-between gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-0.5">
           {colorBy === 'layer' ? (
             <>
               <button
                 type="button"
                 onClick={() => onSelectLayer(null)}
                 aria-pressed={selectedLayer === null}
-                className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                   selectedLayer === null
                     ? 'bg-slate-200/80 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -584,7 +616,7 @@ export function HeroScatterPlot({
                     type="button"
                     onClick={() => onSelectLayer(active ? null : spec.layer)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-sky-50 dark:bg-sky-400/15 text-sky-800 dark:text-sky-300'
                         : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -596,7 +628,7 @@ export function HeroScatterPlot({
                       aria-hidden="true"
                     />
                     <span className="font-mono">{spec.code}</span>
-                    <span className="hidden sm:inline">{spec.shortLabel}</span>
+                    <span className="hidden xl:inline">{spec.shortLabel}</span>
                   </button>
                 );
               })}
@@ -607,7 +639,7 @@ export function HeroScatterPlot({
                 type="button"
                 onClick={() => onSelectCreditTier('All')}
                 aria-pressed={selectedCreditTier === 'All'}
-                className={`px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                   selectedCreditTier === 'All'
                     ? 'bg-slate-200/80 dark:bg-zinc-800 text-slate-900 dark:text-zinc-100'
                     : 'text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -624,7 +656,7 @@ export function HeroScatterPlot({
                     type="button"
                     onClick={() => onSelectCreditTier(active ? 'All' : tier.id)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-sky-50 dark:bg-sky-400/15 text-sky-800 dark:text-sky-300'
                         : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -635,7 +667,7 @@ export function HeroScatterPlot({
                       style={{ backgroundColor: dotColor }}
                       aria-hidden="true"
                     />
-                    <span>{tier.label}</span>
+                    <span>{tier.shortLabel}</span>
                   </button>
                 );
               })}
@@ -643,34 +675,37 @@ export function HeroScatterPlot({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-zinc-400">
-          <span>Dot size = {parViewMode === 'ai_capex' ? 'AI-Share Par' : 'Par'}</span>
+        <div className="flex flex-wrap items-center gap-2.5 text-[10.5px] text-slate-500 dark:text-zinc-400">
+          <span>Size = {parViewMode === 'ai_capex' ? 'AI Par' : 'Par'}</span>
           <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1 whitespace-nowrap">
             <span
-              className="w-2.5 h-2.5 rounded-full border border-dashed border-amber-500 inline-block"
+              className="w-2 h-2 rounded-full border border-dashed border-amber-500 inline-block"
               aria-hidden="true"
             />
-            <span>Pending Syndication</span>
+            <span>Pending</span>
           </span>
           {isStressActive && ghostData.length > 0 && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5 text-amber-700 dark:text-amber-300 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-300 whitespace-nowrap">
                 <span
-                  className="w-2.5 h-2.5 rounded-full border border-dashed border-slate-400 dark:border-zinc-400 inline-block"
+                  className="w-2 h-2 rounded-full border border-dashed border-slate-400 dark:border-zinc-400 inline-block"
                   aria-hidden="true"
                 />
-                <span>Ghosted dots = pre-shock baseline</span>
+                <span>Ghosted = pre-shock</span>
               </span>
             </>
           )}
         </div>
       </div>
 
-      {/* Main Plot Area (~60vh on desktop, full-width 360px on mobile) */}
-      <div className="px-2 sm:px-4 pt-3 pb-2">
-        <div className="h-[360px] md:h-[60vh] md:min-h-[460px] md:max-h-[680px] w-full">
+      {/* Main Plot Area (45–50vh on desktop, min 380px, max 520px; compact on phone) */}
+      <div className="px-2 sm:px-3 pt-2 pb-1.5 flex-1 flex flex-col">
+        <div
+          ref={chartWrapperRef}
+          className="h-[310px] sm:h-[360px] lg:h-[46vh] lg:min-h-[380px] lg:max-h-[500px] w-full flex-1"
+        >
           {isHydrating && bonds.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 px-4 animate-pulse">
               <div className="w-full max-w-2xl h-48 rounded-xl bg-slate-100 dark:bg-zinc-900" />
@@ -696,7 +731,7 @@ export function HeroScatterPlot({
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <ScatterChart margin={{ top: 16, right: 20, bottom: 28, left: 10 }}>
+              <ScatterChart margin={{ top: 12, right: 16, bottom: 26, left: 6 }}>
                 <CartesianGrid
                   stroke={chartColors.grid}
                   strokeDasharray="2 4"
@@ -724,7 +759,7 @@ export function HeroScatterPlot({
                   label={{
                     value: xLabel,
                     position: 'insideBottom',
-                    offset: -16,
+                    offset: -15,
                     fill: chartColors.label,
                     fontSize: 11,
                   }}
@@ -743,7 +778,7 @@ export function HeroScatterPlot({
                   }}
                   axisLine={{ stroke: chartColors.axis }}
                   tickLine={{ stroke: chartColors.axis }}
-                  width={50}
+                  width={46}
                   label={{
                     value: yLabel,
                     angle: -90,
@@ -753,7 +788,11 @@ export function HeroScatterPlot({
                   }}
                 />
                 <Tooltip
-                  cursor={{ stroke: chartColors.accent, strokeDasharray: '3 3', strokeOpacity: 0.45 }}
+                  cursor={{
+                    stroke: chartColors.accent,
+                    strokeDasharray: '3 3',
+                    strokeOpacity: 0.45,
+                  }}
                   content={renderTooltip}
                   isAnimationActive={false}
                 />
@@ -792,7 +831,17 @@ export function HeroScatterPlot({
                 )}
 
                 {/* Primary (current / shocked) dots */}
-                <Scatter data={data} shape={renderDot} isAnimationActive={false} />
+                <Scatter
+                  data={data}
+                  shape={renderDot}
+                  isAnimationActive={false}
+                  onClick={(point: unknown) => {
+                    const datum = (point as { payload?: ScatterDatum } | null)?.payload;
+                    if (datum?.bond) {
+                      onSelectBond(datum.bond);
+                    }
+                  }}
+                />
               </ScatterChart>
             </ResponsiveContainer>
           )}

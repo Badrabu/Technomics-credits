@@ -297,13 +297,17 @@ export function formatAiShareBadgeLabel(aiSharePct: number): string {
   return `Desk Estimate — ${aiSharePct}% AI Capex Share`;
 }
 
+export const FILING_SOURCE_DATE_DEFINITION =
+  'the date of the document the figures come from (filing period end, pricing date or press report), not the date the row was checked.';
+
 export function isBondStale(
-  bond: Pick<BondStatic, 'lastVerified' | 'dealStatus'>,
+  bond: Pick<BondStatic, 'asOf' | 'pricingDate' | 'dealStatus'>,
   referenceDate: Date = new Date()
 ): boolean {
   if ((bond.dealStatus ?? 'Closed') !== 'Closed') return false;
-  if (!bond.lastVerified || !bond.lastVerified.trim()) return false;
-  const parsed = Date.parse(`${bond.lastVerified.trim()}T00:00:00Z`);
+  const sourceDate = bond.asOf?.trim() || bond.pricingDate?.trim();
+  if (!sourceDate) return false;
+  const parsed = Date.parse(`${sourceDate}T00:00:00Z`);
   if (Number.isNaN(parsed)) return false;
   const ageDays = (referenceDate.getTime() - parsed) / 86400000;
   return ageDays > 90;
@@ -540,7 +544,7 @@ const TICKER_SOURCE_METADATA: Record<
       'Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming.',
   },
   NVDA: {
-    sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm',
+    sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm',
     aiShareRationale:
       "Desk Estimate (90%): Conservative floor against NVIDIA's SEC-reported Data Center share of 89.7% in FY26 and 92.9% ($107.6B of $115.8B) in Q3 FY27 (Form 8-K, Nov 17, 2026).",
   },

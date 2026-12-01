@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import {
   buildBondHistoricalSeries,
+  FILING_SOURCE_DATE_DEFINITION,
   formatAiShareBadgeLabel,
   formatBondCoupon,
   getBondSourceType,
@@ -43,6 +44,7 @@ import {
   LAYER_PALETTE,
   type ThemeMode,
 } from '../lib/themeAndPalette';
+import { useRechartsSvgA11y } from '../lib/useRechartsSvgA11y';
 
 interface BondDetailDrawerProps {
   bond: LiveBond | null;
@@ -97,6 +99,11 @@ export function BondDetailDrawer({
   const [timeframe, setTimeframe] = useState<TimeframeKey>('6M');
   const [chartView, setChartView] = useState<'oas' | 'price'>('oas');
   const chartColors = useMemo(() => getChartThemeColors(theme), [theme]);
+  const historyChartRef = useRechartsSvgA11y(
+    chartView === 'oas'
+      ? `Area chart of ${bond?.ticker ?? 'bond'} historical OAS spread versus ICE BofA US HY`
+      : `Area chart of ${bond?.ticker ?? 'bond'} historical clean dollar price`
+  );
 
   useEffect(() => {
     if (!bond) return;
@@ -121,7 +128,8 @@ export function BondDetailDrawer({
   const hasSafeSourceUrl = isSafeHttpUrl(bond.sourceUrl);
   const bondStale = isBondStale(bond);
   const sourceType = getBondSourceType(bond);
-  const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
+  const isNonSecSource = sourceType !== 'SEC Filing';
+  const filingSourceDate = bond.asOf ?? bond.pricingDate;
   const maturitySummary = bond.maturityLabel
     ? `${bond.maturityLabel} (${bond.duration.toFixed(1)}y dur)`
     : `Due ${bond.maturityDate}`;
@@ -248,13 +256,23 @@ export function BondDetailDrawer({
             )}
           </div>
 
-          {/* Provenance metadata line (clean unboxed text per zero-pill discipline) */}
+          {/* Provenance metadata line */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-slate-500 dark:text-zinc-400">
             <span className="text-slate-700 dark:text-zinc-300">{sourceType}</span>
+            {isNonSecSource && (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] text-slate-600 dark:text-zinc-300">
+                IR / press source
+              </span>
+            )}
             {filingSourceDate && (
               <>
                 <span aria-hidden="true">·</span>
-                <span>Filing / Source Date: {filingSourceDate}</span>
+                <span
+                  title={`Filing / Source Date: ${FILING_SOURCE_DATE_DEFINITION}`}
+                  className="underline decoration-dotted decoration-slate-400 dark:decoration-zinc-600 underline-offset-2 cursor-help"
+                >
+                  Filing / Source Date: {filingSourceDate}
+                </span>
               </>
             )}
             <span aria-hidden="true">·</span>
@@ -262,7 +280,10 @@ export function BondDetailDrawer({
             {bondStale && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="text-amber-700 dark:text-amber-300 font-semibold">
+                <span
+                  title={`Filing / Source Date (${filingSourceDate}) is older than 90 days.`}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[10.5px] text-amber-800 dark:text-amber-300 font-semibold"
+                >
                   Stale (&gt;90d)
                 </span>
               </>
@@ -532,7 +553,7 @@ export function BondDetailDrawer({
               </div>
             </div>
 
-            <div className="h-[190px] w-full">
+            <div ref={historyChartRef} className="h-[190px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={history} margin={{ top: 6, right: 10, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke={chartColors.grid} vertical={false} />

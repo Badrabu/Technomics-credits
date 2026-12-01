@@ -149,7 +149,7 @@ export const STRESS_SCENARIOS: StressScenarioSpec[] = [
   {
     id: 'gpu_obsolescence',
     label: 'GPU Obsolescence',
-    shortLabel: 'GPU Obsol.',
+    shortLabel: 'GPU Shock',
     bannerTitle: 'GPU Obsolescence (-35% Silicon Value)',
     bannerDetail:
       'SPV / Project-Backed & GPU-Collateralized spreads blow out +180–320 bps, L5 Model Labs +140 bps, while L1–2 Senior Unsecured widens only +8–18 bps.',
@@ -165,7 +165,7 @@ export const STRESS_SCENARIOS: StressScenarioSpec[] = [
   {
     id: 'rates_100bps',
     label: '+100bps Rates',
-    shortLabel: '+100bps Rates',
+    shortLabel: '+100bp Rates',
     bannerTitle: '+100 bps Rates Shock (UST 10Y +1.00%)',
     bannerDetail:
       'Long-duration L1 IG bonds (15–40 yr curve) reprice -10% to -16% in dollar price while credit spreads hold tight (+15–25 bps).',
@@ -902,7 +902,7 @@ export function useLiveMarketFeed({
         if (nowMs - lastFired < 45000 && forceEmitKey !== bond.id) continue;
         cooldownRef.current[cdKey] = nowMs;
 
-        const headline = `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} breached ${metricLabel} ${rule.direction} ${rule.threshold} (live: ${observed})`;
+        const headline = `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} breached ${metricLabel} ${rule.direction} ${rule.threshold} (modeled: ${observed})`;
         const item: SessionAlertItem = {
           id: `evt-${nowMs}-${bond.id}-${rule.id.slice(0, 6)}`,
           ruleId: rule.id,
@@ -944,8 +944,8 @@ export function useLiveMarketFeed({
         const widening = bond.oasChange1D >= 0;
         const severity: AlertSeverity = Math.abs(bond.oasChange1D) >= 35 ? 'critical' : 'warning';
         const headline = widening
-          ? `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} OAS widened +${bond.oasChange1D} bps (${bond.oas} bps live)`
-          : `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} OAS tightened ${bond.oasChange1D} bps (${bond.oas} bps live)`;
+          ? `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} OAS widened +${bond.oasChange1D} bps (${bond.oas} bps modeled)`
+          : `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} OAS tightened ${bond.oasChange1D} bps (${bond.oas} bps modeled)`;
 
         const item: SessionAlertItem = {
           id: `auto-${nowMs}-${bond.id}`,
@@ -1183,8 +1183,8 @@ export function useLiveMarketFeed({
           : `Full Market Shock · ${spec.bannerTitle}`;
       const headline =
         scenario === 'rates_100bps'
-          ? `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} live, +${focalBond.oasChange1D} bps OAS)`
-          : `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps live, ${focalBond.priceChange1D.toFixed(2)} pts)`;
+          ? `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} repriced ${focalBond.priceChange1D.toFixed(2)} pts (${focalBond.price.toFixed(2)} modeled, +${focalBond.oasChange1D} bps OAS)`
+          : `${prefix} — ${focalBond.ticker} ${formatBondCoupon(focalBond)} ${focalBond.maturityYear} widened +${focalBond.oasChange1D} bps (${focalBond.oas} bps modeled, ${focalBond.priceChange1D.toFixed(2)} pts)`;
 
       const alertItem: SessionAlertItem = {
         id: `stress-${Date.now()}-${scenario}-${resolvedScope}`,

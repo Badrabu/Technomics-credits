@@ -1,8 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Check } from 'lucide-react';
 import {
+  FILING_SOURCE_DATE_DEFINITION,
   formatAiShareBadgeLabel,
   formatBondCoupon,
+  getBondSourceType,
+  isBondStale,
   type LiveBond,
   type ParViewMode,
 } from '../data/bondUniverse';
@@ -34,6 +37,8 @@ export interface CapitalStackBlotterProps {
 
 type SortKey = 'issuer' | 'cakeLayer' | 'effectiveParM' | 'ytw' | 'oas';
 
+const MOBILE_PAGE_SIZE = 20;
+
 export function CapitalStackBlotter({
   bonds,
   totalBondsCount,
@@ -52,6 +57,7 @@ export function CapitalStackBlotter({
 }: CapitalStackBlotterProps) {
   const [sortKey, setSortKey] = useState<SortKey>('oas');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [mobileVisibleCount, setMobileVisibleCount] = useState<number>(MOBILE_PAGE_SIZE);
 
   const compareIdSet = useMemo(() => new Set(compareIds), [compareIds]);
   const compareAtLimit = compareIds.length >= 4;
@@ -78,6 +84,17 @@ export function CapitalStackBlotter({
     });
   }, [bonds, sortKey, sortDir]);
 
+  // Reset mobile pagination whenever filter set or sort changes
+  useEffect(() => {
+    setMobileVisibleCount(MOBILE_PAGE_SIZE);
+  }, [bonds.length, sortKey, sortDir]);
+
+  const mobileDisplayedBonds = useMemo(
+    () => sortedBonds.slice(0, mobileVisibleCount),
+    [sortedBonds, mobileVisibleCount]
+  );
+  const mobileRemaining = Math.max(0, sortedBonds.length - mobileDisplayedBonds.length);
+
   const SortArrow = ({ col }: { col: SortKey }) => {
     if (sortKey !== col) return null;
     return sortDir === 'desc' ? (
@@ -98,12 +115,22 @@ export function CapitalStackBlotter({
           <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
             Bond Blotter
           </h2>
-          <span className="font-mono tabular-nums text-xs text-slate-500 dark:text-zinc-400">
+          {/* Desktop count */}
+          <span className="hidden md:inline font-mono tabular-nums text-xs text-slate-500 dark:text-zinc-400">
             Showing {sortedBonds.length} of {totalBondsCount}
           </span>
+          {/* Mobile paginated count */}
+          <span className="md:hidden font-mono tabular-nums text-xs text-slate-500 dark:text-zinc-400">
+            Showing {mobileDisplayedBonds.length} of {sortedBonds.length}
+            {sortedBonds.length !== totalBondsCount ? ` (${totalBondsCount} total)` : ''}
+          </span>
         </div>
-        <span className="text-xs text-slate-500 dark:text-zinc-400">
+
+        <span className="hidden md:inline text-xs text-slate-500 dark:text-zinc-400">
           Hover a row to spotlight on chart · Click to inspect · Tick 2–4 to compare
+        </span>
+        <span className="md:hidden text-xs text-slate-500 dark:text-zinc-400">
+          Tap a bond to inspect · Tick 2–4 to compare
         </span>
       </div>
 
@@ -197,7 +224,9 @@ export function CapitalStackBlotter({
                 const tierBucket = getBondCreditTierBucket(bond);
                 const tierSpec = CREDIT_TIER_PALETTE[tierBucket];
                 const isPending = bond.dealStatus === 'Pending Syndication';
-                const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
+                const filingSourceDate = bond.asOf ?? bond.pricingDate;
+                const stale = isBondStale(bond);
+                const isNonSecSource = getBondSourceType(bond) !== 'SEC Filing';
                 const isCompared = compareIdSet.has(bond.id);
                 const isHovered = hoveredBondId === bond.id;
                 const isSelected = selectedBondId === bond.id;
@@ -256,17 +285,37 @@ export function CapitalStackBlotter({
                     </td>
 
                     {/* 1. Issuer & Instrument */}
-                    <td className="py-2.5 px-3 min-w-[260px]">
+                    <td className="py-2.5 px-3 min-w-[280px]">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
                           {bond.ticker}
                         </span>
-                        <span className="font-medium text-slate-900 dark:text-zinc-100 leading-snug">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectBond(bond);
+                          }}
+                          className="font-medium text-left text-slate-900 dark:text-zinc-100 hover:text-sky-700 dark:hover:text-sky-300 leading-snug rounded-xs"
+                        >
                           {bond.issuer}
-                        </span>
+                        </button>
                         {isPending && (
                           <span className="font-mono text-[10.5px] font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap">
                             · Pending Syndication
+                          </span>
+                        )}
+                        {isNonSecSource && (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800/90 text-[10px] font-mono text-slate-600 dark:text-zinc-300 whitespace-nowrap">
+                            IR / press source
+                          </span>
+                        )}
+                        {stale && (
+                          <span
+                            title={`Filing / Source Date (${filingSourceDate}) is older than 90 days.`}
+                            className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[10px] font-mono font-medium text-amber-800 dark:text-amber-300 whitespace-nowrap"
+                          >
+                            Stale (&gt;90d)
                           </span>
                         )}
                       </div>
@@ -281,7 +330,10 @@ export function CapitalStackBlotter({
                         {filingSourceDate && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono">
+                            <span
+                              title={`Filing / Source Date: ${FILING_SOURCE_DATE_DEFINITION}`}
+                              className="font-mono underline decoration-dotted decoration-slate-400 dark:decoration-zinc-600 underline-offset-2 cursor-help"
+                            >
                               Filing / Source Date: {filingSourceDate}
                             </span>
                           </>
@@ -365,7 +417,7 @@ export function CapitalStackBlotter({
         </table>
       </div>
 
-      {/* Mobile Stacked Card List (< 768px) */}
+      {/* Mobile Stacked Card List (< 768px) — 20 cards at a time with Load more */}
       <div className="md:hidden divide-y divide-slate-200 dark:divide-zinc-800">
         {sortedBonds.length === 0 ? (
           <div className="py-10 px-4 text-center text-xs text-slate-500 dark:text-zinc-400">
@@ -379,125 +431,173 @@ export function CapitalStackBlotter({
             </button>
           </div>
         ) : (
-          sortedBonds.map((bond) => {
-            const layerSpec = LAYER_PALETTE[bond.cakeLayer];
-            const layerColor = getLayerColor(bond.cakeLayer, theme);
-            const tierBucket = getBondCreditTierBucket(bond);
-            const tierSpec = CREDIT_TIER_PALETTE[tierBucket];
-            const isPending = bond.dealStatus === 'Pending Syndication';
-            const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
-            const isCompared = compareIdSet.has(bond.id);
-            const disableCheck = !isCompared && compareAtLimit;
+          <>
+            {mobileDisplayedBonds.map((bond) => {
+              const layerSpec = LAYER_PALETTE[bond.cakeLayer];
+              const layerColor = getLayerColor(bond.cakeLayer, theme);
+              const tierBucket = getBondCreditTierBucket(bond);
+              const tierSpec = CREDIT_TIER_PALETTE[tierBucket];
+              const isPending = bond.dealStatus === 'Pending Syndication';
+              const filingSourceDate = bond.asOf ?? bond.pricingDate;
+              const stale = isBondStale(bond);
+              const isNonSecSource = getBondSourceType(bond) !== 'SEC Filing';
+              const isCompared = compareIdSet.has(bond.id);
+              const disableCheck = !isCompared && compareAtLimit;
 
-            return (
-              <div
-                key={bond.id}
-                onClick={() => onSelectBond(bond)}
-                className="p-4 active:bg-slate-50 dark:active:bg-zinc-900/90 transition-colors cursor-pointer"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: layerColor }}
-                        aria-hidden="true"
-                      />
-                      <span className="font-semibold text-slate-800 dark:text-zinc-200">
-                        {bond.ticker}
-                      </span>
-                      <span className="text-slate-400 dark:text-zinc-600">·</span>
-                      <span className="text-slate-500 dark:text-zinc-400">{layerSpec.code}</span>
-                      <span className="text-slate-400 dark:text-zinc-600">·</span>
-                      <span className={`font-semibold ${tierSpec.textClass}`}>{tierBucket}</span>
-                      {isPending && (
-                        <>
-                          <span className="text-slate-400 dark:text-zinc-600">·</span>
-                          <span className="font-semibold text-amber-700 dark:text-amber-300">
-                            Pending
-                          </span>
-                        </>
+              return (
+                <div
+                  key={bond.id}
+                  onClick={() => onSelectBond(bond)}
+                  className="p-4 active:bg-slate-50 dark:active:bg-zinc-900/90 transition-colors cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: layerColor }}
+                          aria-hidden="true"
+                        />
+                        <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                          {bond.ticker}
+                        </span>
+                        <span className="text-slate-400 dark:text-zinc-600">·</span>
+                        <span className="text-slate-500 dark:text-zinc-400">{layerSpec.code}</span>
+                        <span className="text-slate-400 dark:text-zinc-600">·</span>
+                        <span className={`font-semibold ${tierSpec.textClass}`}>{tierBucket}</span>
+                        {isPending && (
+                          <>
+                            <span className="text-slate-400 dark:text-zinc-600">·</span>
+                            <span className="font-semibold text-amber-700 dark:text-amber-300">
+                              Pending
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectBond(bond);
+                        }}
+                        className="mt-1 text-left text-sm font-medium text-slate-900 dark:text-zinc-100 leading-snug"
+                      >
+                        {bond.issuer}
+                      </button>
+                      {(isNonSecSource || stale) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {isNonSecSource && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] font-mono text-slate-600 dark:text-zinc-300">
+                              IR / press source
+                            </span>
+                          )}
+                          {stale && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 text-[10px] font-mono font-medium text-amber-800 dark:text-amber-300">
+                              Stale (&gt;90d)
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
-                    <div className="mt-1 text-sm font-medium text-slate-900 dark:text-zinc-100 leading-snug">
-                      {bond.issuer}
-                    </div>
-                  </div>
 
-                  {/* 44px touch-friendly compare toggle */}
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={isCompared}
-                    disabled={disableCheck}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onToggleCompare(bond.id);
-                    }}
-                    aria-label={
-                      isCompared
-                        ? `Remove ${bond.issuer} from comparison`
-                        : `Add ${bond.issuer} to comparison`
-                    }
-                    className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center shrink-0"
-                  >
-                    <span
-                      className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                    {/* 44px touch-friendly compare toggle */}
+                    <button
+                      type="button"
+                      role="checkbox"
+                      aria-checked={isCompared}
+                      disabled={disableCheck}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleCompare(bond.id);
+                      }}
+                      aria-label={
                         isCompared
-                          ? 'bg-sky-600 dark:bg-sky-400 border-sky-600 dark:border-sky-400 text-white dark:text-zinc-950'
-                          : disableCheck
-                          ? 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 opacity-40'
-                          : 'bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-700'
-                      }`}
-                    >
-                      {isCompared && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
-                    </span>
-                  </button>
-                </div>
-
-                <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-zinc-800/70 grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
-                  <div>
-                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">
-                      {parViewMode === 'ai_capex' ? 'AI Size' : 'Par Size'}
-                    </div>
-                    <div
-                      className={
-                        parViewMode === 'ai_capex'
-                          ? 'font-semibold text-sky-700 dark:text-sky-400'
-                          : 'font-semibold text-slate-900 dark:text-zinc-100'
+                          ? `Remove ${bond.issuer} from comparison`
+                          : `Add ${bond.issuer} to comparison`
                       }
+                      className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center shrink-0"
                     >
-                      ${bond.effectiveParM.toLocaleString()}M
-                    </div>
+                      <span
+                        className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                          isCompared
+                            ? 'bg-sky-600 dark:bg-sky-400 border-sky-600 dark:border-sky-400 text-white dark:text-zinc-950'
+                            : disableCheck
+                            ? 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 opacity-40'
+                            : 'bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-700'
+                        }`}
+                      >
+                        {isCompared && (
+                          <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
                   </div>
-                  <div>
-                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">YTW / Cpn</div>
-                    <div className="font-semibold text-slate-900 dark:text-zinc-100">
-                      {bond.ytw.toFixed(2)}%
-                    </div>
-                    <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
-                      {formatBondCoupon(bond)}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">Spread</div>
-                    <div className="font-semibold text-slate-900 dark:text-zinc-100">
-                      {bond.oas} bps
-                    </div>
-                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">
-                      {bond.maturityLabel ?? bond.maturityYear}
-                    </div>
-                  </div>
-                </div>
 
-                {filingSourceDate && (
-                  <div className="mt-2 text-[10.5px] font-mono text-slate-500 dark:text-zinc-400">
-                    Filing / Source Date: {filingSourceDate}
+                  <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-zinc-800/70 grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
+                    <div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400">
+                        {parViewMode === 'ai_capex' ? 'AI Size' : 'Par Size'}
+                      </div>
+                      <div
+                        className={
+                          parViewMode === 'ai_capex'
+                            ? 'font-semibold text-sky-700 dark:text-sky-400'
+                            : 'font-semibold text-slate-900 dark:text-zinc-100'
+                        }
+                      >
+                        ${bond.effectiveParM.toLocaleString()}M
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400">
+                        YTW / Cpn
+                      </div>
+                      <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                        {bond.ytw.toFixed(2)}%
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                        {formatBondCoupon(bond)}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400">Spread</div>
+                      <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                        {bond.oas} bps
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-zinc-400">
+                        {bond.maturityLabel ?? bond.maturityYear}
+                      </div>
+                    </div>
                   </div>
-                )}
+
+                  {filingSourceDate && (
+                    <div
+                      title={`Filing / Source Date: ${FILING_SOURCE_DATE_DEFINITION}`}
+                      className="mt-2 text-[10.5px] font-mono text-slate-500 dark:text-zinc-400"
+                    >
+                      Filing / Source Date: {filingSourceDate}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {mobileRemaining > 0 && (
+              <div className="p-4 flex flex-col items-center gap-2 bg-slate-50/70 dark:bg-[#0d0e12]">
+                <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-zinc-400">
+                  Showing {mobileDisplayedBonds.length} of {sortedBonds.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileVisibleCount((prev) => prev + MOBILE_PAGE_SIZE)}
+                  className="w-full min-h-[44px] px-4 py-2 rounded-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs font-semibold text-slate-800 dark:text-zinc-100 hover:border-sky-500 transition-colors"
+                >
+                  Load more ({Math.min(MOBILE_PAGE_SIZE, mobileRemaining)} of {mobileRemaining}{' '}
+                  remaining)
+                </button>
               </div>
-            );
-          })
+            )}
+          </>
         )}
       </div>
     </section>

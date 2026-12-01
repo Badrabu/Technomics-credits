@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  ChevronUp,
   Columns2,
+  Monitor,
   Moon,
   RotateCcw,
   Search,
@@ -19,6 +21,7 @@ import { BondDetailDrawer } from './components/BondDetailDrawer';
 import { BondCompareModal } from './components/BondCompareModal';
 import { FilingRadarCollapsible } from './components/FilingRadarCollapsible';
 import {
+  FILING_SOURCE_DATE_DEFINITION,
   formatShortAsOfDate,
   getBondSourceType,
   type CakeLayer,
@@ -39,18 +42,26 @@ type StatusFilter = 'All' | 'Closed' | 'Pending';
 
 const EMPTY_RULES: never[] = [];
 
-function getInitialTheme(): ThemeMode {
+function readSavedTheme(): ThemeMode | null {
   try {
     const saved = window.localStorage.getItem('technomics_theme');
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
     // Ignore storage restriction
   }
+  return null;
+}
+
+function getSystemTheme(): ThemeMode {
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
   return 'dark';
 }
 
 function DashboardApp() {
-  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [hasManualTheme, setHasManualTheme] = useState<boolean>(() => readSavedTheme() !== null);
+  const [theme, setTheme] = useState<ThemeMode>(() => readSavedTheme() ?? getSystemTheme());
   const [parViewMode, setParViewMode] = useState<ParViewMode>('full');
   const [selectedIssuerTicker, setSelectedIssuerTicker] = useState<string>('ALL');
   const [selectedLayer, setSelectedLayer] = useState<CakeLayer | null>(null);
@@ -61,37 +72,56 @@ function DashboardApp() {
   const [hoveredBondId, setHoveredBondId] = useState<string | null>(null);
   const [selectedBondId, setSelectedBondId] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [isCompareTrayOpen, setIsCompareTrayOpen] = useState(false);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
   const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [phoneBannerDismissed, setPhoneBannerDismissed] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem('technomics_phone_note_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const noopPersistAlert = useCallback(async () => {}, []);
 
+  // Apply theme class to <html>; only persist to localStorage after manual user toggle
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
+    root.classList.toggle('dark', theme === 'dark');
+    if (hasManualTheme) {
+      try {
+        window.localStorage.setItem('technomics_theme', theme);
+      } catch {
+        // Ignore storage restriction
+      }
     }
-    try {
-      window.localStorage.setItem('technomics_theme', theme);
-    } catch {
-      // Ignore storage restriction
-    }
-  }, [theme]);
+  }, [theme, hasManualTheme]);
+
+  // Follow device prefers-color-scheme automatically until user manually overrides
+  useEffect(() => {
+    if (hasManualTheme || typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => {
+      setTheme(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [hasManualTheme]);
 
   useEffect(() => {
-    if (!isMethodologyOpen && !isMobileFilterOpen) return;
+    if (!isMethodologyOpen && !isMobileFilterOpen && !isCompareTrayOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsMethodologyOpen(false);
         setIsMobileFilterOpen(false);
+        setIsCompareTrayOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMethodologyOpen, isMobileFilterOpen]);
+  }, [isMethodologyOpen, isMobileFilterOpen, isCompareTrayOpen]);
 
   const {
     bonds,
@@ -123,6 +153,29 @@ function DashboardApp() {
   const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
   const ust10yAsOfLabel = formatShortAsOfDate(macroBenchmarks.ust10y_as_of);
 
+  // Full-universe totals computed directly from data (never hardcoded in Methodology text)
+  const universeTotals = useMemo(() => {
+    let closedM = 0;
+    let pendingM = 0;
+    let closedCount = 0;
+    let pendingCount = 0;
+    for (const b of bonds) {
+      if (b.dealStatus === 'Pending Syndication') {
+        pendingM += b.issueSizeM;
+        pendingCount += 1;
+      } else {
+        closedM += b.issueSizeM;
+        closedCount += 1;
+      }
+    }
+    return {
+      closedParB: closedM / 1000,
+      pendingParB: pendingM / 1000,
+      closedCount,
+      pendingCount,
+    };
+  }, [bonds]);
+
   // Build issuer dropdown list grouped cleanly by ticker family
   const issuerOptions = useMemo(() => {
     const map = new Map<string, { ticker: string; name: string; count: number; parM: number }>();
@@ -142,6 +195,11 @@ function DashboardApp() {
     }
     return [...map.values()].sort((a, b) => b.parM - a.parM);
   }, [bonds]);
+
+  const selectedIssuerLabel = useMemo(() => {
+    if (selectedIssuerTicker === 'ALL') return null;
+    return issuerOptions.find((o) => o.ticker === selectedIssuerTicker)?.name ?? selectedIssuerTicker;
+  }, [selectedIssuerTicker, issuerOptions]);
 
   // Unified filtered universe shared by Summary Strip, Hero Chart, Secondary Charts, Stress Panel, and Blotter
   const filteredBonds = useMemo(() => {
@@ -246,6 +304,7 @@ function DashboardApp() {
       if (prev.includes(bondId)) {
         const next = prev.filter((id) => id !== bondId);
         if (next.length < 2) setIsCompareModalOpen(false);
+        if (next.length === 0) setIsCompareTrayOpen(false);
         return next;
       }
       if (prev.length >= 4) return prev;
@@ -256,6 +315,21 @@ function DashboardApp() {
   const handleClearCompare = useCallback(() => {
     setCompareIds([]);
     setIsCompareModalOpen(false);
+    setIsCompareTrayOpen(false);
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setHasManualTheme(true);
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
+
+  const handleDismissPhoneBanner = useCallback(() => {
+    setPhoneBannerDismissed(true);
+    try {
+      window.sessionStorage.setItem('technomics_phone_note_dismissed', '1');
+    } catch {
+      // Ignore storage restriction
+    }
   }, []);
 
   return (
@@ -267,19 +341,19 @@ function DashboardApp() {
         Skip to dashboard
       </a>
 
-      {/* 1. Top Bar */}
+      {/* 1. Compact Top Bar */}
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-sm border-b border-slate-200 dark:border-zinc-800">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-zinc-100 whitespace-nowrap">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+          <div className="min-w-0 flex flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-zinc-100 whitespace-nowrap">
                 TECHNOMICS
               </h1>
-              <span className="text-xs font-medium text-sky-700 dark:text-sky-400 whitespace-nowrap">
+              <span className="text-xs font-medium text-sky-700 dark:text-sky-400 whitespace-nowrap truncate">
                 AI Capital Stack Monitor
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate">
               Curated {bonds.length}-issue desk sample, not the full market
             </p>
           </div>
@@ -287,10 +361,10 @@ function DashboardApp() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              onClick={handleToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] px-2.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="inline-flex items-center justify-center min-w-[34px] min-h-[34px] px-2 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
               {theme === 'dark' ? (
                 <Sun className="w-4 h-4" aria-hidden="true" />
@@ -303,10 +377,11 @@ function DashboardApp() {
               type="button"
               onClick={() => setIsMethodologyOpen(true)}
               aria-label="Open Methodology and Data Limits"
-              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 text-xs font-medium text-slate-800 dark:text-zinc-100 bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 text-xs font-medium text-slate-800 dark:text-zinc-100 bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >
               <BookOpen className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-              <span>Methodology &amp; Data Limits</span>
+              <span className="hidden sm:inline">Methodology &amp; Data Limits</span>
+              <span className="sm:hidden">Methodology</span>
             </button>
           </div>
         </div>
@@ -315,24 +390,43 @@ function DashboardApp() {
       {/* Main Content */}
       <main
         id="main-dashboard"
-        className={`flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 ${
-          compareIds.length > 0 ? 'pb-24' : 'pb-10'
-        }`}
+        className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3 space-y-3.5 pb-12"
       >
-        {/* 2. Summary Strip */}
+        {/* Dismissible Phone-Only Advisory Note */}
+        {!phoneBannerDismissed && (
+          <div
+            role="note"
+            className="md:hidden flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 text-xs text-sky-900 dark:text-sky-200"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Monitor className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+              <span>Best viewed on desktop for the full chart and stress test.</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleDismissPhoneBanner}
+              aria-label="Dismiss desktop recommendation"
+              className="p-1 rounded-md text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40 shrink-0"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* 2. Compact Summary Strip */}
         <section
           aria-label="Portfolio Summary and Macro Snapshots"
-          className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl px-4 sm:px-5 py-3.5 space-y-3"
+          className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 space-y-2"
         >
-          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2.5">
             {/* 5 Core Figures */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-3 flex-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-2 flex-1">
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                <div className="text-[10.5px] text-slate-500 dark:text-zinc-400">
                   {parViewMode === 'ai_capex' ? 'Closed AI-Share Par' : 'Closed Par'}
                 </div>
                 <div
-                  className={`mt-0.5 text-lg font-bold font-mono tabular-nums ${
+                  className={`text-base font-bold font-mono tabular-nums ${
                     parViewMode === 'ai_capex'
                       ? 'text-sky-700 dark:text-sky-400'
                       : 'text-slate-900 dark:text-zinc-100'
@@ -343,23 +437,23 @@ function DashboardApp() {
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                <div className="text-[10.5px] text-slate-500 dark:text-zinc-400">
                   Pending Syndication
                 </div>
-                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-300">
+                <div className="text-base font-bold font-mono tabular-nums text-amber-700 dark:text-amber-300">
                   ${summaryStats.pendingParB.toFixed(1)}B
-                  <span className="ml-1.5 text-[11px] font-normal text-slate-500 dark:text-zinc-400">
+                  <span className="ml-1 text-[10.5px] font-normal text-slate-500 dark:text-zinc-400">
                     ({summaryStats.pendingCount})
                   </span>
                 </div>
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-zinc-400">Issues</div>
-                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                <div className="text-[10.5px] text-slate-500 dark:text-zinc-400">Issues</div>
+                <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
                   {summaryStats.filteredCount}
                   {summaryStats.filteredCount !== bonds.length && (
-                    <span className="text-xs font-normal text-slate-500 dark:text-zinc-400 ml-1">
+                    <span className="text-[11px] font-normal text-slate-500 dark:text-zinc-400 ml-1">
                       / {bonds.length}
                     </span>
                   )}
@@ -367,25 +461,29 @@ function DashboardApp() {
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-zinc-400">Avg. Yield (YTW)</div>
-                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                <div className="text-[10.5px] text-slate-500 dark:text-zinc-400">
+                  Avg. Yield (YTW)
+                </div>
+                <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
                   {summaryStats.weightedYtw.toFixed(2)}%
                 </div>
               </div>
 
               <div>
-                <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                <div className="text-[10.5px] text-slate-500 dark:text-zinc-400">
                   Avg. Spread (OAS)
                 </div>
-                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                <div className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
                   {summaryStats.weightedOas}{' '}
-                  <span className="text-xs font-normal text-slate-500 dark:text-zinc-400">bps</span>
+                  <span className="text-[11px] font-normal text-slate-500 dark:text-zinc-400">
+                    bps
+                  </span>
                 </div>
               </div>
             </div>
 
             {/* Right: Full Par vs AI-Capex Share Toggle */}
-            <div className="flex items-center xl:border-l border-slate-200 dark:border-zinc-800 xl:pl-4 pt-2 xl:pt-0 border-t xl:border-t-0">
+            <div className="flex items-center xl:border-l border-slate-200 dark:border-zinc-800 xl:pl-3.5 pt-1.5 xl:pt-0 border-t xl:border-t-0">
               <div
                 role="group"
                 aria-label="Par attribution basis"
@@ -395,7 +493,7 @@ function DashboardApp() {
                   type="button"
                   onClick={() => setParViewMode('full')}
                   aria-pressed={parViewMode === 'full'}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     parViewMode === 'full'
                       ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -407,7 +505,7 @@ function DashboardApp() {
                   type="button"
                   onClick={() => setParViewMode('ai_capex')}
                   aria-pressed={parViewMode === 'ai_capex'}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     parViewMode === 'ai_capex'
                       ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
                       : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -420,8 +518,8 @@ function DashboardApp() {
           </div>
 
           {/* Dated Macro Snapshot Footnote */}
-          <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div className="pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>
                 SOFR <strong className="text-slate-800 dark:text-zinc-200">{sofr.toFixed(2)}%</strong>{' '}
                 (as of {sofrAsOfLabel})
@@ -432,17 +530,21 @@ function DashboardApp() {
                 <strong className="text-slate-800 dark:text-zinc-200">{ust10y.toFixed(2)}%</strong>{' '}
                 (as of {ust10yAsOfLabel})
               </span>
-              <span aria-hidden="true">·</span>
-              <span>Pending Syndication kept separate from closed totals</span>
+              <span aria-hidden="true" className="hidden sm:inline">
+                ·
+              </span>
+              <span className="hidden sm:inline">
+                Pending Syndication kept separate from closed totals
+              </span>
             </div>
-            <span>Desk Snapshot: {macroBenchmarks.lastDataSync}</span>
+            <span>Data as of {macroBenchmarks.lastDataSync}</span>
           </div>
         </section>
 
-        {/* 3a. Unified Filter Bar Above Hero Chart (Desktop inline / Mobile collapses into sheet) */}
+        {/* 3. Unified Compact Filter Bar */}
         <section
           aria-label="Filter bonds across charts and table"
-          className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl px-4 py-3"
+          className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl px-3.5 py-2"
         >
           {/* Mobile Bar: Search + Filter Sheet Trigger */}
           <div className="flex md:hidden items-center gap-2">
@@ -457,13 +559,13 @@ function DashboardApp() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search issuer, ticker, CUSIP…"
                 aria-label="Search bonds"
-                className="w-full h-10 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+                className="w-full h-9 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:border-sky-500"
               />
             </div>
             <button
               type="button"
               onClick={() => setIsMobileFilterOpen(true)}
-              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-800 dark:text-zinc-100 whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-800 dark:text-zinc-100 whitespace-nowrap shrink-0"
             >
               <SlidersHorizontal className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
@@ -471,8 +573,7 @@ function DashboardApp() {
           </div>
 
           {/* Desktop Single-Row Filter Bar */}
-          <div className="hidden md:flex flex-wrap items-center gap-2.5">
-            {/* Issuer Select */}
+          <div className="hidden md:flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="filter-issuer">
               Filter by issuer
             </label>
@@ -480,7 +581,7 @@ function DashboardApp() {
               id="filter-issuer"
               value={selectedIssuerTicker}
               onChange={(e) => setSelectedIssuerTicker(e.target.value)}
-              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 focus:outline-none max-w-[205px]"
+              className="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 max-w-[205px]"
             >
               <option value="ALL">All Issuers ({issuerOptions.length})</option>
               {issuerOptions.map((opt) => (
@@ -490,7 +591,6 @@ function DashboardApp() {
               ))}
             </select>
 
-            {/* Layer Select */}
             <label className="sr-only" htmlFor="filter-layer">
               Filter by capital stack layer
             </label>
@@ -502,7 +602,7 @@ function DashboardApp() {
                   e.target.value === 'ALL' ? null : (Number(e.target.value) as CakeLayer)
                 )
               }
-              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 focus:outline-none"
+              className="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500"
             >
               <option value="ALL">All Layers (L1–L5)</option>
               {LAYER_LIST.map((l) => (
@@ -512,7 +612,6 @@ function DashboardApp() {
               ))}
             </select>
 
-            {/* Credit Tier Select */}
             <label className="sr-only" htmlFor="filter-tier">
               Filter by credit tier
             </label>
@@ -522,7 +621,7 @@ function DashboardApp() {
               onChange={(e) =>
                 setSelectedCreditTier(e.target.value as 'All' | CreditTierBucket)
               }
-              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 focus:outline-none"
+              className="h-8 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500"
             >
               <option value="All">All Credit Tiers</option>
               {CREDIT_TIER_LIST.map((t) => (
@@ -532,7 +631,6 @@ function DashboardApp() {
               ))}
             </select>
 
-            {/* Closed vs Pending Segmented */}
             <div
               role="group"
               aria-label="Filter by deal status"
@@ -546,7 +644,7 @@ function DashboardApp() {
                     type="button"
                     onClick={() => setStatusFilter(st)}
                     aria-pressed={active}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    className={`px-2.5 py-0.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
                         : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
@@ -558,10 +656,9 @@ function DashboardApp() {
               })}
             </div>
 
-            {/* Search Input */}
-            <div className="relative flex-1 min-w-[190px]">
+            <div className="relative flex-1 min-w-[180px]">
               <Search
-                className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -570,61 +667,60 @@ function DashboardApp() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search issuer, ticker, CUSIP…"
                 aria-label="Search bonds"
-                className="w-full h-9 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+                className="w-full h-8 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:border-sky-500"
               />
             </div>
+
+            {selectedIssuerTicker !== 'ALL' && (
+              <button
+                type="button"
+                onClick={() => setSelectedIssuerTicker('ALL')}
+                className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-400/15 border border-sky-300 dark:border-sky-400/50 rounded-lg hover:bg-sky-100 dark:hover:bg-sky-400/25 transition-colors whitespace-nowrap"
+              >
+                <span>Issuer: {selectedIssuerLabel}</span>
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
 
             {activeFilterCount > 0 && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1 h-9 px-3 text-xs font-medium text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
-                <span>Reset</span>
+                <span>Clear filters</span>
               </button>
             )}
           </div>
         </section>
 
-        {/* 3b. Hero Chart (~60vh desktop, full width) */}
-        <HeroScatterPlot
-          bonds={filteredBonds}
-          allBondsCount={bonds.length}
-          parViewMode={parViewMode}
-          theme={theme}
-          activeScenario={activeScenario}
-          baselineOasById={baselineOasById}
-          baselineYtwById={baselineYtwById}
-          selectedLayer={selectedLayer}
-          selectedCreditTier={selectedCreditTier}
-          hoveredBondId={hoveredBondId}
-          selectedBondId={selectedBondId}
-          compareIds={compareIds}
-          isHydrating={isHydrating}
-          onSelectLayer={setSelectedLayer}
-          onSelectCreditTier={setSelectedCreditTier}
-          onHoverBond={setHoveredBondId}
-          onSelectBond={(bond) => setSelectedBondId(bond.id)}
-          onOpenCompare={() => setIsCompareModalOpen(true)}
-          onResetFilters={handleResetFilters}
-        />
-
-        {/* 4 & 5. Secondary Charts (Tabbed) + Always-Visible Stress Test Panel */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-          <div className="xl:col-span-7 flex flex-col">
-            <SecondaryChartsPanel
+        {/* 4. First-Screen Hero Row: Scatter Plot (~68%) + Stress Test Panel (~32%) on Desktop; Stacked on Phone */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="lg:col-span-8 flex flex-col">
+            <HeroScatterPlot
               bonds={filteredBonds}
+              allBondsCount={bonds.length}
               parViewMode={parViewMode}
               theme={theme}
+              activeScenario={activeScenario}
+              baselineOasById={baselineOasById}
+              baselineYtwById={baselineYtwById}
               selectedLayer={selectedLayer}
-              selectedIssuerTicker={selectedIssuerTicker}
+              selectedCreditTier={selectedCreditTier}
+              hoveredBondId={hoveredBondId}
+              selectedBondId={selectedBondId}
+              compareIds={compareIds}
+              isHydrating={isHydrating}
               onSelectLayer={setSelectedLayer}
-              onSelectIssuerTicker={setSelectedIssuerTicker}
+              onSelectCreditTier={setSelectedCreditTier}
+              onHoverBond={setHoveredBondId}
+              onSelectBond={(bond) => setSelectedBondId(bond.id)}
               onResetFilters={handleResetFilters}
             />
           </div>
-          <div className="xl:col-span-5 flex flex-col">
+
+          <div className="lg:col-span-4 flex flex-col">
             <StressTestPanel
               bonds={filteredBonds}
               activeScenario={activeScenario}
@@ -640,7 +736,20 @@ function DashboardApp() {
           </div>
         </div>
 
-        {/* 6. Sortable, Sticky-Headed Blotter Table */}
+        {/* 5. Secondary Tabbed Analytics (Full Width for clear Treemap & Maturity Wall labels) */}
+        <SecondaryChartsPanel
+          bonds={filteredBonds}
+          parViewMode={parViewMode}
+          theme={theme}
+          selectedLayer={selectedLayer}
+          selectedIssuerTicker={selectedIssuerTicker}
+          selectedIssuerLabel={selectedIssuerLabel}
+          onSelectLayer={setSelectedLayer}
+          onSelectIssuerTicker={setSelectedIssuerTicker}
+          onResetFilters={handleResetFilters}
+        />
+
+        {/* 6. Sortable, Sticky-Headed Blotter Table (20-card paginated on mobile) */}
         <CapitalStackBlotter
           bonds={filteredBonds}
           totalBondsCount={bonds.length}
@@ -667,7 +776,7 @@ function DashboardApp() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#09090b] px-4 sm:px-6 py-3.5">
+      <footer className="border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#09090b] px-4 sm:px-6 py-3">
         <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-zinc-400">
           <span>
             TECHNOMICS by Badrdeen · Curated {bonds.length}-issue desk sample ·{' '}
@@ -680,70 +789,121 @@ function DashboardApp() {
         </div>
       </footer>
 
-      {/* Sticky Compare Bar (appears when 1–4 bonds ticked) */}
+      {/* Collapsible Floating Compare Chip at Bottom-Right (never covers chart axis or blotter content) */}
       {compareIds.length > 0 && (
         <div
           role="region"
           aria-label="Compare selected bonds"
-          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111216]/95 backdrop-blur-md border-t border-slate-200 dark:border-zinc-800 shadow-xl"
+          className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2"
         >
-          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 mr-1 whitespace-nowrap">
-                Compare ({compareIds.length}/4):
-              </span>
-              {comparedBonds.map((b) => (
-                <span
-                  key={b.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[11px] font-mono text-slate-800 dark:text-zinc-200"
+          {isCompareTrayOpen && (
+            <div className="w-72 bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl shadow-xl p-3 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-900 dark:text-zinc-100">
+                  Selected for Compare ({compareIds.length}/4)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsCompareTrayOpen(false)}
+                  aria-label="Collapse compare list"
+                  className="p-1 rounded-md text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
                 >
-                  <span
-                    className="w-1.5 h-1.5 rounded-full shrink-0"
-                    style={{ backgroundColor: getLayerColor(b.cakeLayer, theme) }}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {b.ticker} {b.maturityYear}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleToggleCompare(b.id)}
-                    aria-label={`Remove ${b.issuer} from comparison`}
-                    className="text-slate-400 hover:text-slate-900 dark:hover:text-white ml-0.5"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
-              {compareIds.length === 1 && (
-                <span className="hidden sm:inline text-xs text-slate-500 dark:text-zinc-400 ml-1">
-                  Select 1–3 more bonds to compare side-by-side
-                </span>
-              )}
-            </div>
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleClearCompare}
-                className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg hover:text-slate-900 dark:hover:text-white transition-colors"
-              >
-                Clear
-              </button>
-              <button
-                type="button"
-                disabled={compareIds.length < 2}
-                onClick={() => setIsCompareModalOpen(true)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
-                  compareIds.length >= 2
-                    ? 'bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 hover:bg-sky-700 dark:hover:bg-sky-300'
-                    : 'bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 cursor-not-allowed'
-                }`}
-              >
-                <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Compare Selected ({compareIds.length}/4)</span>
-              </button>
+              <div className="space-y-1">
+                {comparedBonds.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 font-mono text-[11px]"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: getLayerColor(b.cakeLayer, theme) }}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate text-slate-800 dark:text-zinc-200">
+                        {b.ticker} · {b.maturityYear}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleCompare(b.id)}
+                      aria-label={`Remove ${b.issuer} from comparison`}
+                      className="text-slate-400 hover:text-slate-900 dark:hover:text-white p-0.5 rounded"
+                    >
+                      <X className="w-3 h-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {compareIds.length < 2 && (
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  Tick 1–3 more bonds in the blotter or detail drawer to compare side-by-side.
+                </p>
+              )}
+
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleClearCompare}
+                  className="px-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  disabled={compareIds.length < 2}
+                  onClick={() => {
+                    setIsCompareTrayOpen(false);
+                    setIsCompareModalOpen(true);
+                  }}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                    compareIds.length >= 2
+                      ? 'bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 hover:bg-sky-700 dark:hover:bg-sky-300'
+                      : 'bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 cursor-not-allowed'
+                  }`}
+                >
+                  <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Open Side-by-Side</span>
+                </button>
+              </div>
             </div>
+          )}
+
+          <div className="inline-flex items-center rounded-xl bg-white/95 dark:bg-[#111216]/95 backdrop-blur-md border border-slate-300 dark:border-zinc-700 shadow-lg overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                if (compareIds.length >= 2) {
+                  setIsCompareTrayOpen(false);
+                  setIsCompareModalOpen(true);
+                } else {
+                  setIsCompareTrayOpen((prev) => !prev);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-900 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
+            >
+              <Columns2 className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+              <span>Compare ({compareIds.length}/4)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCompareTrayOpen((prev) => !prev)}
+              aria-expanded={isCompareTrayOpen}
+              aria-label={isCompareTrayOpen ? 'Collapse selected compare list' : 'Manage selected bonds'}
+              className="px-2 py-2 border-l border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+            >
+              <ChevronUp
+                className={`w-3.5 h-3.5 transition-transform ${
+                  isCompareTrayOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
         </div>
       )}
@@ -956,7 +1116,7 @@ function DashboardApp() {
             </div>
 
             <div className="p-5 space-y-4 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
-              {/* 1. Sample Scope vs. Market Total */}
+              {/* 1. Sample Scope vs. Market Total (dynamically computed par) */}
               <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-1.5">
                 <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
                   1. Sample Scope vs. Market Total
@@ -964,11 +1124,11 @@ function DashboardApp() {
                 <p>
                   The{' '}
                   <strong className="text-slate-900 dark:text-zinc-100 font-mono tabular-nums">
-                    $352.1B
+                    ${universeTotals.closedParB.toFixed(1)}B
                   </strong>{' '}
                   closed reported debt plus{' '}
                   <strong className="text-amber-700 dark:text-amber-300 font-mono tabular-nums">
-                    $4.3B
+                    ${universeTotals.pendingParB.toFixed(1)}B
                   </strong>{' '}
                   pending syndication (
                   <strong className="text-slate-900 dark:text-zinc-100 font-mono tabular-nums">
@@ -999,10 +1159,10 @@ function DashboardApp() {
                 </p>
               </section>
 
-              {/* 2. Source Hierarchy */}
+              {/* 2. Source Hierarchy & Filing / Source Date Definition */}
               <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-2">
                 <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
-                  2. Source Hierarchy
+                  2. Source Hierarchy &amp; Filing / Source Date
                 </h3>
                 <ul className="space-y-1.5">
                   <li>
@@ -1017,7 +1177,7 @@ function DashboardApp() {
                       Issuer / IR Disclosure ({sourceTypeCounts.irCount}):
                     </strong>{' '}
                     Private SPV, joint-venture, and non-SEC issuer press releases or investor
-                    relations disclosures.
+                    relations disclosures (tagged <span className="font-mono">IR / press source</span>).
                   </li>
                   <li>
                     <strong className="font-mono text-amber-700 dark:text-amber-300">
@@ -1027,7 +1187,15 @@ function DashboardApp() {
                     strictly separate from closed reported debt until settlement.
                   </li>
                 </ul>
-                <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-1.5 border-t border-slate-200 dark:border-zinc-800">
+                <p className="text-[11px] text-slate-600 dark:text-zinc-300 pt-1.5 border-t border-slate-200 dark:border-zinc-800">
+                  <strong className="text-slate-900 dark:text-zinc-100">
+                    Filing / Source Date:
+                  </strong>{' '}
+                  {FILING_SOURCE_DATE_DEFINITION} Closed rows whose Filing / Source Date is older
+                  than 90 days are flagged{' '}
+                  <span className="font-mono text-amber-700 dark:text-amber-300">Stale (&gt;90d)</span>.
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">
                   Note: Legacy CoreWeave delayed-draw term loan coupons (DDTL 1.0–3.0) reflect Q3
                   2026 Form 10-Q reported effective interest rates rather than unverified nominal
                   spread estimates.
@@ -1053,15 +1221,15 @@ function DashboardApp() {
               {/* 4. Rates & Pricing Limits */}
               <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-1.5">
                 <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
-                  4. Rates &amp; Pricing Limits
+                  4. Rates, Modeled Stress &amp; Pricing Limits
                 </h3>
                 <p>
                   Macro reference rates—<strong className="font-mono">SOFR</strong> ({sofr.toFixed(2)}
                   %) and <strong className="font-mono">UST 10Y</strong> ({ust10y.toFixed(2)}%)—are
                   point-in-time dated desk snapshots (
                   <span className="font-mono">as of {sofrAsOfLabel}</span>), not live feeds.
-                  Reference ICE BofA / Bloomberg OAS index comparisons inside bond tearsheets are
-                  Manual Desk Benchmarks rather than live licensed vendor index feeds.
+                  Stress test outputs are synthetic modeled scenarios, and reference ICE BofA /
+                  Bloomberg OAS index comparisons inside bond tearsheets are Manual Desk Benchmarks.
                 </p>
               </section>
             </div>

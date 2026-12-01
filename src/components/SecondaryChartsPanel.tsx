@@ -9,16 +9,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { X } from 'lucide-react';
 import type { CakeLayer, LiveBond, ParViewMode } from '../data/bondUniverse';
 import {
   getAiShareColor,
   getChartThemeColors,
   getIssuerFamilyName,
   getLayerColor,
+  getLayerTreemapFill,
   LAYER_LIST,
   LAYER_PALETTE,
   type ThemeMode,
 } from '../lib/themeAndPalette';
+import { useRechartsSvgA11y } from '../lib/useRechartsSvgA11y';
 
 export type SecondaryChartTab = 'layer_stack' | 'issuer_treemap' | 'maturity_wall';
 
@@ -28,6 +31,7 @@ interface SecondaryChartsPanelProps {
   theme: ThemeMode;
   selectedLayer: CakeLayer | null;
   selectedIssuerTicker: string;
+  selectedIssuerLabel: string | null;
   onSelectLayer: (layer: CakeLayer | null) => void;
   onSelectIssuerTicker: (ticker: string) => void;
   onResetFilters: () => void;
@@ -57,6 +61,7 @@ export function SecondaryChartsPanel({
   theme,
   selectedLayer,
   selectedIssuerTicker,
+  selectedIssuerLabel,
   onSelectLayer,
   onSelectIssuerTicker,
   onResetFilters,
@@ -64,6 +69,15 @@ export function SecondaryChartsPanel({
   const [activeTab, setActiveTab] = useState<SecondaryChartTab>('layer_stack');
   const [treemapColorMode, setTreemapColorMode] = useState<'layer' | 'ai_share'>('layer');
   const chartColors = useMemo(() => getChartThemeColors(theme), [theme]);
+
+  const svgAriaLabel =
+    activeTab === 'layer_stack'
+      ? 'Stacked bar chart of capital stack par by layer and debt structure'
+      : activeTab === 'issuer_treemap'
+      ? 'Treemap chart of bond par size by issuer family'
+      : 'Stacked bar chart of bond maturity wall by calendar year';
+
+  const chartWrapperRef = useRechartsSvgA11y(svgAriaLabel);
 
   // (a) Capital stack by layer stacked by debt structure
   const layerStackData = useMemo(() => {
@@ -130,7 +144,7 @@ export function SecondaryChartsPanel({
         const aiSharePct = Math.round(x.aiWeightedM / Math.max(1, x.parM));
         const fill =
           treemapColorMode === 'layer'
-            ? getLayerColor(x.layer, theme)
+            ? getLayerTreemapFill(x.layer)
             : getAiShareColor(aiSharePct, theme);
         return {
           name: x.name,
@@ -211,9 +225,9 @@ export function SecondaryChartsPanel({
       return <g />;
     }
     const isSelected = Boolean(p.ticker && selectedIssuerTicker === p.ticker);
-    const showTicker = p.width >= 42 && p.height >= 24;
-    const showPar = p.width >= 58 && p.height >= 40;
-    const showName = p.width >= 105 && p.height >= 58;
+    const showTicker = p.width >= 38 && p.height >= 22;
+    const showPar = p.width >= 56 && p.height >= 38;
+    const showName = p.width >= 96 && p.height >= 54;
     const stroke = isSelected
       ? theme === 'dark'
         ? '#ffffff'
@@ -222,11 +236,26 @@ export function SecondaryChartsPanel({
       ? '#09090b'
       : '#ffffff';
 
+    const handleSelect = () => {
+      if (p.ticker) {
+        onSelectIssuerTicker(selectedIssuerTicker === p.ticker ? 'ALL' : p.ticker);
+      }
+    };
+
+    const maxNameChars = Math.max(6, Math.floor((p.width - 14) / 6.2));
+    const displayName =
+      p.name && p.name.length > maxNameChars ? `${p.name.slice(0, maxNameChars - 1)}…` : p.name ?? '';
+
     return (
       <g
-        onClick={() => {
-          if (p.ticker) {
-            onSelectIssuerTicker(selectedIssuerTicker === p.ticker ? 'ALL' : p.ticker);
+        role="button"
+        tabIndex={0}
+        aria-label={`Filter by ${p.name ?? p.ticker ?? 'issuer'}: $${p.parB?.toFixed(1) ?? '0'}B par`}
+        onClick={handleSelect}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleSelect();
           }
         }}
         style={{ cursor: 'pointer' }}
@@ -238,8 +267,8 @@ export function SecondaryChartsPanel({
           height={p.height}
           rx={4}
           ry={4}
-          fill={p.fill || chartColors.accent}
-          fillOpacity={isSelected ? 1 : 0.86}
+          fill={p.fill || '#0369a1'}
+          fillOpacity={isSelected ? 1 : 0.94}
           stroke={stroke}
           strokeWidth={isSelected ? 2.5 : 1.5}
         />
@@ -251,6 +280,7 @@ export function SecondaryChartsPanel({
             fontSize={11}
             fontWeight={600}
             fontFamily="IBM Plex Mono, monospace"
+            style={{ pointerEvents: 'none' }}
           >
             {p.ticker}
           </text>
@@ -259,13 +289,14 @@ export function SecondaryChartsPanel({
           <text
             x={p.x + 7}
             y={p.y + 31}
-            fill="rgba(255,255,255,0.9)"
+            fill="#f8fafc"
             fontSize={10.5}
             fontFamily="IBM Plex Mono, monospace"
+            style={{ pointerEvents: 'none' }}
           >
             ${p.parB?.toFixed(1)}B
             {treemapColorMode === 'ai_share' && typeof p.aiSharePct === 'number'
-              ? ` · ${p.aiSharePct}% AI`
+              ? ` · ${p.aiSharePct}%`
               : ''}
           </text>
         )}
@@ -273,11 +304,12 @@ export function SecondaryChartsPanel({
           <text
             x={p.x + 7}
             y={p.y + 46}
-            fill="rgba(255,255,255,0.78)"
+            fill="rgba(248,250,252,0.88)"
             fontSize={10}
             fontFamily="Public Sans, sans-serif"
+            style={{ pointerEvents: 'none' }}
           >
-            {(p.name ?? '').slice(0, Math.max(8, Math.floor((p.width - 14) / 6)))}
+            {displayName}
           </text>
         )}
       </g>
@@ -289,32 +321,60 @@ export function SecondaryChartsPanel({
       aria-label="Secondary Capital Stack Analytics"
       className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl flex flex-col overflow-hidden"
     >
-      {/* Header with Clean Tab Switcher */}
-      <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
-        <div
-          role="tablist"
-          aria-label="Secondary chart views"
-          className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg overflow-x-auto max-w-full"
-        >
-          {TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  active
-                    ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
-                }`}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+      {/* Header with Clean Tab Switcher & Active Filter Clear Chips */}
+      <div className="px-4 sm:px-5 py-2.5 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Secondary chart views"
+            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg overflow-x-auto max-w-full"
+          >
+            {TABS.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedIssuerTicker !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => onSelectIssuerTicker('ALL')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-400/15 border border-sky-300 dark:border-sky-400/50 rounded-lg hover:bg-sky-100 dark:hover:bg-sky-400/25 transition-colors whitespace-nowrap"
+            >
+              <span>
+                Filtered: {selectedIssuerLabel ?? selectedIssuerTicker}
+              </span>
+              <span className="text-[11px] underline">Clear filter</span>
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+
+          {selectedLayer !== null && (
+            <button
+              type="button"
+              onClick={() => onSelectLayer(null)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-sky-800 dark:text-sky-300 bg-sky-50 dark:bg-sky-400/15 border border-sky-300 dark:border-sky-400/50 rounded-lg hover:bg-sky-100 dark:hover:bg-sky-400/25 transition-colors whitespace-nowrap"
+            >
+              <span>Layer: {LAYER_PALETTE[selectedLayer].code}</span>
+              <span className="text-[11px] underline">Clear</span>
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* Contextual sub-control for Treemap color encoding */}
@@ -357,9 +417,9 @@ export function SecondaryChartsPanel({
       </div>
 
       {/* Tab Body */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+      <div className="p-4 flex-1 flex flex-col justify-between">
         {bonds.length === 0 ? (
-          <div className="h-[290px] flex flex-col items-center justify-center text-center">
+          <div className="h-[260px] flex flex-col items-center justify-center text-center">
             <p className="text-xs text-slate-500 dark:text-zinc-400">
               No issues match the active filters.
             </p>
@@ -372,7 +432,7 @@ export function SecondaryChartsPanel({
             </button>
           </div>
         ) : activeTab === 'layer_stack' ? (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
@@ -400,7 +460,7 @@ export function SecondaryChartsPanel({
               <span>Click any bar to filter by layer</span>
             </div>
 
-            <div className="h-[275px] w-full">
+            <div ref={chartWrapperRef} className="h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={layerStackData}
@@ -439,7 +499,9 @@ export function SecondaryChartsPanel({
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)' }}
+                    cursor={{
+                      fill: theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)',
+                    }}
                     contentStyle={{
                       backgroundColor: chartColors.tooltipBg,
                       borderColor: chartColors.tooltipBorder,
@@ -490,10 +552,10 @@ export function SecondaryChartsPanel({
                   ? 'Shaded by Desk-Estimated AI-Capex Share % (darker blue = higher AI attribution)'
                   : 'Colored by Capital Stack Layer (L1–L5)'}
               </span>
-              <span>Click any tile to filter issuer</span>
+              <span>Click any tile to filter the chart and blotter</span>
             </div>
 
-            <div className="h-[275px] w-full">
+            <div ref={chartWrapperRef} className="h-[280px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <Treemap
                   data={treemapData}
@@ -528,7 +590,7 @@ export function SecondaryChartsPanel({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
               <div className="flex flex-wrap items-center gap-3">
                 {LAYER_LIST.map((spec) => (
@@ -544,7 +606,7 @@ export function SecondaryChartsPanel({
               <span>Par maturing by calendar year ($B)</span>
             </div>
 
-            <div className="h-[275px] w-full">
+            <div ref={chartWrapperRef} className="h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={maturityWallData}
@@ -574,7 +636,9 @@ export function SecondaryChartsPanel({
                     width={48}
                   />
                   <Tooltip
-                    cursor={{ fill: theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)' }}
+                    cursor={{
+                      fill: theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)',
+                    }}
                     contentStyle={{
                       backgroundColor: chartColors.tooltipBg,
                       borderColor: chartColors.tooltipBorder,

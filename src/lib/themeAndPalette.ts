@@ -171,12 +171,27 @@ export function getIssuerFamilyName(bond: Pick<BondStatic, 'ticker' | 'issuer'>)
   return ISSUER_FAMILY_NAMES[bond.ticker] ?? bond.issuer;
 }
 
+export function getLayerTreemapFill(layer: CakeLayer): string {
+  switch (layer) {
+    case 1:
+      return '#0369a1';
+    case 2:
+      return '#4338ca';
+    case 3:
+      return '#b45309';
+    case 4:
+      return '#be123c';
+    case 5:
+      return '#047857';
+  }
+}
+
 export function getAiShareColor(aiSharePct: number, theme: ThemeMode): string {
-  if (aiSharePct >= 95) return theme === 'dark' ? '#0284c7' : '#0369a1';
-  if (aiSharePct >= 75) return theme === 'dark' ? '#0ea5e9' : '#0284c7';
-  if (aiSharePct >= 55) return theme === 'dark' ? '#38bdf8' : '#38bdf8';
-  if (aiSharePct >= 35) return theme === 'dark' ? '#475569' : '#64748b';
-  return theme === 'dark' ? '#334155' : '#94a3b8';
+  if (aiSharePct >= 95) return theme === 'dark' ? '#075985' : '#0c4a6e';
+  if (aiSharePct >= 75) return theme === 'dark' ? '#0369a1' : '#075985';
+  if (aiSharePct >= 55) return theme === 'dark' ? '#0284c7' : '#0369a1';
+  if (aiSharePct >= 35) return theme === 'dark' ? '#475569' : '#475569';
+  return theme === 'dark' ? '#334155' : '#64748b';
 }
 
 export interface ChartThemeColors {

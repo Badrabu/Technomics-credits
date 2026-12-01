@@ -2,9 +2,7 @@
 
 This check refreshes public rates and lists SEC filings for a person to read. It does not edit `bonds.json` or `pending_deals.json`. Merging publishes the macro file and the status chip only.
 
-> **This check failed** (1 in a row). Do not assume the filing list is current.
-
-Window: filings dated 2026-11-17 through 2026-12-01 (America/Los_Angeles). Generated 2026-12-01T23:20:42.025Z.
+Window: filings dated 2026-11-17 through 2026-12-01 (America/Los_Angeles). Generated 2026-12-01T23:24:35.667Z.
 
 ## Rates
 
@@ -15,71 +13,90 @@ Window: filings dated 2026-11-17 through 2026-12-01 (America/Los_Angeles). Gener
 
 - **NY Fed SOFR** (ok): 4.03 as of 2026-11-30. https://markets.newyorkfed.org/api/rates/secured/sofr/last/1.json
 - **FRED DGS10** (ok): 4.93 as of 2026-11-30. https://api.stlouisfed.org/fred/series/observations?series_id=DGS10&file_type=json&sort_order=desc&limit=8
-- **EDGAR AMZN** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001018724.json
-- **EDGAR ANTH** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0002130357.json
-- **EDGAR APLD** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001144879.json
-- **EDGAR AVGO** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001730168.json
-- **EDGAR CIFR** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001819989.json
-- **EDGAR COHR** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0000820318.json
-- **EDGAR CORZ** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001839341.json
-- **EDGAR CRWV** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001769628.json
-- **EDGAR EQIX** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001101239.json
-- **EDGAR GOOGL** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001652044.json
-- **EDGAR HUT** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001964789.json
-- **EDGAR HYPR** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001823945.json
-- **EDGAR INTC** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0000050863.json
-- **EDGAR IREN** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001878848.json
-- **EDGAR LITE** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001633978.json
-- **EDGAR LUMN** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0000018926.json
-- **EDGAR META** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001326801.json
-- **EDGAR MSFT** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0000789019.json
-- **EDGAR NBIS** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001513845.json
-- **EDGAR NSCL** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0002110365.json
-- **EDGAR NVDA** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001045810.json
-- **EDGAR ORCL** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001341439.json
-- **EDGAR SMCI** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001375365.json
-- **EDGAR SNPS** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0000883241.json
-- **EDGAR SOPP** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0002012383.json
-- **EDGAR TLN** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001622536.json
-- **EDGAR VRT** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001674101.json
-- **EDGAR VST** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001692819.json
-- **EDGAR WOLF** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0000895419.json
-- **EDGAR WULF** (failed): Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value. https://data.sec.gov/submissions/CIK0001083301.json
-- **SEC submissions** (failed): 0 of 30 CIK requests succeeded. https://data.sec.gov/submissions/CIK##########.json
+- **SEC submissions** (ok): 30 of 30 CIK requests succeeded. https://data.sec.gov/submissions/CIK##########.json
 
-## Filings to review (0 new)
+## Filings to review (25 new)
 
-No new filings in this window. Items already in the queue were left as they were.
+| Filed | Form | Issuer | Hint | Filing |
+| --- | --- | --- | --- | --- |
+| 2026-11-25 | 8-K | Anthropic, PBC (ANTH) | material agreement | [open](https://www.sec.gov/Archives/edgar/data/2130357/000162828026075973/ant-20261119.htm) |
+| 2026-11-19 | 424B4 | Anthropic, PBC (ANTH) | new issue | [open](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm) |
+| 2026-11-19 | FWP | Anthropic, PBC (ANTH) | new issue | [open](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074937/anthropicpbc-fwppricing.htm) |
+| 2026-11-18 | FWP | Anthropic, PBC (ANTH) | new issue | [open](https://www.sec.gov/Archives/edgar/data/2130357/000162828026074628/anthropicpbc-fwpjapanprospa.htm) |
+| 2026-11-27 | 8-K | Applied Digital Corp. (APLD) | current report | [open](https://www.sec.gov/Archives/edgar/data/1144879/000114487926000069/apld-20261125.htm) |
+| 2026-11-24 | 8-K | Applied Digital Corp. (APLD) | material agreement | [open](https://www.sec.gov/Archives/edgar/data/1144879/000149315226054002/form8-k.htm) |
+| 2026-11-20 | 8-K | COHERENT CORP. (COHR) | current report | [open](https://www.sec.gov/Archives/edgar/data/820318/000119312526470356/d349041d8k.htm) |
+| 2026-11-19 | 8-K | COHERENT CORP. (COHR) | current report | [open](https://www.sec.gov/Archives/edgar/data/820318/000119312526467737/d867801d8k.htm) |
+| 2026-11-30 | 8-K | Core Scientific, Inc./tx (CORZ) | new issue | [open](https://www.sec.gov/Archives/edgar/data/1839341/000183934126000033/core-20261123.htm) |
+| 2026-11-24 | 8-K | Alphabet Inc. (GOOGL) | current report | [open](https://www.sec.gov/Archives/edgar/data/1652044/000119312526475973/d91615d8k.htm) |
+| 2026-11-23 | 424B2 | Alphabet Inc. (GOOGL) | new issue | [open](https://www.sec.gov/Archives/edgar/data/1652044/000119312526470750/d115240d424b2.htm) |
+| 2026-11-20 | FWP | Alphabet Inc. (GOOGL) | new issue | [open](https://www.sec.gov/Archives/edgar/data/1652044/000119312526469213/d21316dfwp.htm) |
+| 2026-11-19 | 424B5 | Alphabet Inc. (GOOGL) | new issue | [open](https://www.sec.gov/Archives/edgar/data/1652044/000119312526467927/d115240d424b5.htm) |
+| 2026-12-01 | 8-K | Hut 8 Corp. (HUT) | material agreement | [open](https://www.sec.gov/Archives/edgar/data/1964789/000110465926133026/tm2630922d1_8k.htm) |
+| 2026-11-30 | 8-K | Hut 8 Corp. (HUT) | current report | [open](https://www.sec.gov/Archives/edgar/data/1964789/000110465926132818/tm2630556d1_8k.htm) |
+| 2026-12-01 | 8-K | IREN Ltd (IREN) | current report | [open](https://www.sec.gov/Archives/edgar/data/1878848/000114036126046374/ef20086906_8k.htm) |
+| 2026-11-23 | 8-K | Lumentum Holdings Inc. (LITE) | current report | [open](https://www.sec.gov/Archives/edgar/data/1633978/000162828026075535/lite-20261118.htm) |
+| 2026-11-23 | 8-K | Meta Platforms, Inc. (META) | current report | [open](https://www.sec.gov/Archives/edgar/data/1326801/000162828026075541/meta-20261118.htm) |
+| 2026-11-23 | 8-K | NVIDIA CORP (NVDA) | current report | [open](https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm) |
+| 2026-11-17 | 8-K | NVIDIA CORP (NVDA) | current report | [open](https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm) |
+| 2026-11-20 | 8-K | ORACLE CORP (ORCL) | current report | [open](https://www.sec.gov/Archives/edgar/data/1341439/000119312526470351/orcl-20261118.htm) |
+| 2026-11-18 | 8-K/A | ChronoScale Holdings Corp (CHRN) | amendment | [open](https://www.sec.gov/Archives/edgar/data/1549084/000149315226053103/0001493152-26-053103-index.html) |
+| 2026-11-30 | 8-K/A | Vertical Data Inc. (VDTA) | amendment | [open](https://www.sec.gov/Archives/edgar/data/2033264/000149315226054657/0001493152-26-054657-index.html) |
+| 2026-11-23 | 8-K/A | SOAR AI, Inc. (SOAR) | amendment | [open](https://www.sec.gov/Archives/edgar/data/1853070/000149315226053685/0001493152-26-053685-index.html) |
+| 2026-11-24 | 8-K/A | AEVEX Corp. (AVEX) | amendment | [open](https://www.sec.gov/Archives/edgar/data/2096300/000119312526475730/0001193125-26-475730-index.html) |
+
+Details:
+
+- **2026-11-25 8-K ANTH** (0001628280-26-075973): 8-K Item 1.01 means a material definitive agreement. Items 1.01, 3.02, 3.03, 5.03, 7.01, 8.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/2130357/000162828026075973/ant-20261119.htm
+- **2026-11-19 424B4 ANTH** (0001628280-26-074944): Final prospectus (424B4). This form is often an equity IPO prospectus. Confirm it is debt before adding a bond.
+  https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm
+- **2026-11-19 FWP ANTH** (0001628280-26-074937): Free writing prospectus (FWP), often a pricing term sheet.
+  https://www.sec.gov/Archives/edgar/data/2130357/000162828026074937/anthropicpbc-fwppricing.htm
+- **2026-11-18 FWP ANTH** (0001628280-26-074628): Free writing prospectus (FWP), often a pricing term sheet.
+  https://www.sec.gov/Archives/edgar/data/2130357/000162828026074628/anthropicpbc-fwpjapanprospa.htm
+- **2026-11-27 8-K APLD** (0001144879-26-000069): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1144879/000114487926000069/apld-20261125.htm
+- **2026-11-24 8-K APLD** (0001493152-26-054002): 8-K Item 1.01 means a material definitive agreement. Items 1.01, 3.02, 7.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1144879/000149315226054002/form8-k.htm
+- **2026-11-20 8-K COHR** (0001193125-26-470356): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07.
+  https://www.sec.gov/Archives/edgar/data/820318/000119312526470356/d349041d8k.htm
+- **2026-11-19 8-K COHR** (0001193125-26-467737): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01.
+  https://www.sec.gov/Archives/edgar/data/820318/000119312526467737/d867801d8k.htm
+- **2026-11-30 8-K CORZ** (0001839341-26-000033): 8-K Item 2.03 means the issuer created a direct financial obligation. Items 1.01, 2.03, 7.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1839341/000183934126000033/core-20261123.htm
+- **2026-11-24 8-K GOOGL** (0001193125-26-475973): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1652044/000119312526475973/d91615d8k.htm
+- **2026-11-23 424B2 GOOGL** (0001193125-26-470750): Prospectus supplement (424B2), typically a note offering.
+  https://www.sec.gov/Archives/edgar/data/1652044/000119312526470750/d115240d424b2.htm
+- **2026-11-20 FWP GOOGL** (0001193125-26-469213): Free writing prospectus (FWP), often a pricing term sheet.
+  https://www.sec.gov/Archives/edgar/data/1652044/000119312526469213/d21316dfwp.htm
+- **2026-11-19 424B5 GOOGL** (0001193125-26-467927): Prospectus supplement (424B5), typically a note offering.
+  https://www.sec.gov/Archives/edgar/data/1652044/000119312526467927/d115240d424b5.htm
+- **2026-12-01 8-K HUT** (0001104659-26-133026): 8-K Item 1.01 means a material definitive agreement. Items 1.01, 8.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1964789/000110465926133026/tm2630922d1_8k.htm
+- **2026-11-30 8-K HUT** (0001104659-26-132818): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1964789/000110465926132818/tm2630556d1_8k.htm
+- **2026-12-01 8-K IREN** (0001140361-26-046374): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1878848/000114036126046374/ef20086906_8k.htm
+- **2026-11-23 8-K LITE** (0001628280-26-075535): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07.
+  https://www.sec.gov/Archives/edgar/data/1633978/000162828026075535/lite-20261118.htm
+- **2026-11-23 8-K META** (0001628280-26-075541): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01.
+  https://www.sec.gov/Archives/edgar/data/1326801/000162828026075541/meta-20261118.htm
+- **2026-11-23 8-K NVDA** (0001045810-26-000090): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.02, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm
+- **2026-11-17 8-K NVDA** (0001045810-26-000088): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 2.02, 9.01.
+  https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm
+- **2026-11-20 8-K ORCL** (0001193125-26-470351): 8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07.
+  https://www.sec.gov/Archives/edgar/data/1341439/000119312526470351/orcl-20261118.htm
+- **2026-11-18 8-K/A CHRN** (0001493152-26-053103): Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.
+  https://www.sec.gov/Archives/edgar/data/1549084/000149315226053103/0001493152-26-053103-index.html
+- **2026-11-30 8-K/A VDTA** (0001493152-26-054657): Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.
+  https://www.sec.gov/Archives/edgar/data/2033264/000149315226054657/0001493152-26-054657-index.html
+- **2026-11-23 8-K/A SOAR** (0001493152-26-053685): Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.
+  https://www.sec.gov/Archives/edgar/data/1853070/000149315226053685/0001493152-26-053685-index.html
+- **2026-11-24 8-K/A AVEX** (0001193125-26-475730): Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: ddtl.
+  https://www.sec.gov/Archives/edgar/data/2096300/000119312526475730/0001193125-26-475730-index.html
 
 0 queue item(s) were already on file and were not changed.
 
@@ -87,36 +104,36 @@ No new filings in this window. Items already in the queue were left as they were
 
 | Ticker | CIK | Role | SEC name | Result |
 | --- | --- | --- | --- | --- |
-| AMZN | 0001018724 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| ANTH | 0002130357 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| APLD | 0001144879 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| AVGO | 0001730168 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| CIFR | 0001819989 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| COHR | 0000820318 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| CORZ | 0001839341 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| CRWV | 0001769628 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| EQIX | 0001101239 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| GOOGL | 0001652044 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| HUT | 0001964789 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| HYPR | 0001823945 | sponsor |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| INTC | 0000050863 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| IREN | 0001878848 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| LITE | 0001633978 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| LUMN | 0000018926 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| META | 0001326801 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| MSFT | 0000789019 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| NBIS | 0001513845 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| NSCL | 0002110365 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| NVDA | 0001045810 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| ORCL | 0001341439 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| SMCI | 0001375365 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| SNPS | 0000883241 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| SOPP | 0002012383 | sponsor |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| TLN | 0001622536 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| VRT | 0001674101 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| VST | 0001692819 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| WOLF | 0000895419 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
-| WULF | 0001083301 | issuer |  | Headers.append: ""Technomics mr.abuabdalah@gmail.com"" is an invalid header value. |
+| AMZN | 0001018724 | issuer | AMAZON COM INC | SEC ticker list includes AMZN (AMAZON COM INC). 0 filing(s) in the window. |
+| ANTH | 0002130357 | issuer | Anthropic, PBC | SEC name "Anthropic, PBC" matches anthropic. 4 filing(s) in the window. |
+| APLD | 0001144879 | issuer | Applied Digital Corp. | SEC ticker list includes APLD (Applied Digital Corp.). 2 filing(s) in the window. |
+| AVGO | 0001730168 | issuer | Broadcom Inc. | SEC ticker list includes AVGO (Broadcom Inc.). 0 filing(s) in the window. |
+| CIFR | 0001819989 | issuer | Cipher Digital Inc. | SEC ticker list includes CIFR (Cipher Digital Inc.). 0 filing(s) in the window. |
+| COHR | 0000820318 | issuer | COHERENT CORP. | SEC ticker list includes COHR (COHERENT CORP.). 2 filing(s) in the window. |
+| CORZ | 0001839341 | issuer | Core Scientific, Inc./tx | SEC ticker list includes CORZ (Core Scientific, Inc./tx). 1 filing(s) in the window. |
+| CRWV | 0001769628 | issuer | CoreWeave, Inc. | SEC ticker list includes CRWV (CoreWeave, Inc.). 0 filing(s) in the window. |
+| EQIX | 0001101239 | issuer | EQUINIX INC | SEC ticker list includes EQIX (EQUINIX INC). 0 filing(s) in the window. |
+| GOOGL | 0001652044 | issuer | Alphabet Inc. | SEC ticker list includes GOOGL (Alphabet Inc.). 4 filing(s) in the window. |
+| HUT | 0001964789 | issuer | Hut 8 Corp. | SEC ticker list includes HUT (Hut 8 Corp.). 2 filing(s) in the window. |
+| HYPR | 0001823945 | sponsor | BLUE OWL CAPITAL INC. | SEC name "BLUE OWL CAPITAL INC." matches blue owl. 0 filing(s) in the window. |
+| INTC | 0000050863 | issuer | INTEL CORP | SEC ticker list includes INTC (INTEL CORP). 0 filing(s) in the window. |
+| IREN | 0001878848 | issuer | IREN Ltd | SEC ticker list includes IREN (IREN Ltd). 1 filing(s) in the window. |
+| LITE | 0001633978 | issuer | Lumentum Holdings Inc. | SEC ticker list includes LITE (Lumentum Holdings Inc.). 1 filing(s) in the window. |
+| LUMN | 0000018926 | issuer | Lumen Technologies, Inc. | SEC ticker list includes LUMN (Lumen Technologies, Inc.). 0 filing(s) in the window. |
+| META | 0001326801 | issuer | Meta Platforms, Inc. | SEC ticker list includes META (Meta Platforms, Inc.). 1 filing(s) in the window. |
+| MSFT | 0000789019 | issuer | MICROSOFT CORP | SEC ticker list includes MSFT (MICROSOFT CORP). 0 filing(s) in the window. |
+| NBIS | 0001513845 | issuer | Nebius Group N.V. | SEC ticker list includes NBIS (Nebius Group N.V.). 0 filing(s) in the window. |
+| NSCL | 0002110365 | issuer | Nscale plc | SEC name "Nscale plc" matches nscale. 0 filing(s) in the window. |
+| NVDA | 0001045810 | issuer | NVIDIA CORP | SEC ticker list includes NVDA (NVIDIA CORP). 2 filing(s) in the window. |
+| ORCL | 0001341439 | issuer | ORACLE CORP | SEC ticker list includes ORCL (ORACLE CORP). 1 filing(s) in the window. |
+| SMCI | 0001375365 | issuer | Super Micro Computer, Inc. | SEC ticker list includes SMCI (Super Micro Computer, Inc.). 0 filing(s) in the window. |
+| SNPS | 0000883241 | issuer | SYNOPSYS INC | SEC ticker list includes SNPS (SYNOPSYS INC). 0 filing(s) in the window. |
+| SOPP | 0002012383 | sponsor | BlackRock, Inc. | SEC name "BlackRock, Inc." matches blackrock. 0 filing(s) in the window. |
+| TLN | 0001622536 | issuer | Talen Energy Corp | SEC ticker list includes TLN (Talen Energy Corp). 0 filing(s) in the window. |
+| VRT | 0001674101 | issuer | Vertiv Holdings Co | SEC ticker list includes VRT (Vertiv Holdings Co). 0 filing(s) in the window. |
+| VST | 0001692819 | issuer | Vistra Corp. | SEC ticker list includes VST (Vistra Corp.). 0 filing(s) in the window. |
+| WOLF | 0000895419 | issuer | WOLFSPEED, INC. | SEC ticker list includes WOLF (WOLFSPEED, INC.). 0 filing(s) in the window. |
+| WULF | 0001083301 | issuer | TERAWULF INC. | SEC ticker list includes WULF (TERAWULF INC.). 0 filing(s) in the window. |
 
 ## Not crawled
 
@@ -139,17 +156,13 @@ No new filings in this window. Items already in the queue were left as they were
 
 Known issuers are covered by the CIK crawl above. These searches look for debt language at other filers. Each search keeps at most 25 new accessions. The total is the live hit count.
 
-- **gpu** — 0 hit(s) from this search, out of an unknown number of. The filing list above keeps one row per accession. Error: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.. The word GPU on prospectus supplements, free writing prospectuses, and 8-Ks.
+- **gpu** — 7 hit(s) from this search, out of 7. The filing list above keeps one row per accession. The word GPU on prospectus supplements, free writing prospectuses, and 8-Ks.
   https://efts.sec.gov/LATEST/search-index?q=GPU&forms=424B2%2C424B3%2C424B4%2C424B5%2CFWP%2C8-K%2C8-K%2FA&startdt=2026-11-17&enddt=2026-12-01
-- **ddtl** — 0 hit(s) from this search, out of an unknown number of. The filing list above keeps one row per accession. Error: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.. Delayed-draw term loan on 8-Ks and prospectus supplements. 10-Q and 10-K are left out: on 2026-12-01 a one-month search that included them was mostly business-development-company holdings (415 hits).
+- **ddtl** — 2 hit(s) from this search, out of 2. The filing list above keeps one row per accession. Delayed-draw term loan on 8-Ks and prospectus supplements. 10-Q and 10-K are left out: on 2026-12-01 a one-month search that included them was mostly business-development-company holdings (415 hits).
   https://efts.sec.gov/LATEST/search-index?q=%22delayed+draw+term+loan%22&forms=8-K%2C8-K%2FA%2C424B2%2C424B5%2CFWP&startdt=2026-11-17&enddt=2026-12-01
-- **senior-notes-gpu** — 0 hit(s) from this search, out of an unknown number of. The filing list above keeps one row per accession. Error: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.. Both "senior notes" and GPU. A senior-notes search with no second term returned 476 hits from 2026-11-24 to 2026-12-01, mostly bank notes.
+- **senior-notes-gpu** — 1 hit(s) from this search, out of 1. The filing list above keeps one row per accession. Both "senior notes" and GPU. A senior-notes search with no second term returned 476 hits from 2026-11-24 to 2026-12-01, mostly bank notes.
   https://efts.sec.gov/LATEST/search-index?q=%22senior+notes%22+GPU&forms=424B2%2C424B5%2CFWP%2C8-K%2C8-K%2FA&startdt=2026-11-17&enddt=2026-12-01
-- **senior-notes-data-center** — 0 hit(s) from this search, out of an unknown number of. The filing list above keeps one row per accession. Error: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.. Both "senior notes" and "data center", to surface data-center issuers that are not on the watchlist.
+- **senior-notes-data-center** — 0 hit(s) from this search, out of an unknown number of. The filing list above keeps one row per accession. Error: HTTP 500. Both "senior notes" and "data center", to surface data-center issuers that are not on the watchlist.
   https://efts.sec.gov/LATEST/search-index?q=%22senior+notes%22+%22data+center%22&forms=424B2%2C424B5%2CFWP%2C8-K%2C8-K%2FA&startdt=2026-11-17&enddt=2026-12-01
 
 ## Validation
@@ -185,75 +198,7 @@ The dashboard already flags these. This job does not rewrite them.
 
 ## Warnings
 
-- AMZN 0001018724: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- ANTH 0002130357: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- APLD 0001144879: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- AVGO 0001730168: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- CIFR 0001819989: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- COHR 0000820318: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- CORZ 0001839341: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- CRWV 0001769628: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- EQIX 0001101239: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- GOOGL 0001652044: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- HUT 0001964789: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- HYPR 0001823945: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- INTC 0000050863: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- IREN 0001878848: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- LITE 0001633978: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- LUMN 0000018926: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- META 0001326801: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- MSFT 0000789019: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- NBIS 0001513845: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- NSCL 0002110365: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- NVDA 0001045810: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- ORCL 0001341439: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- SMCI 0001375365: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- SNPS 0000883241: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- SOPP 0002012383: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- TLN 0001622536: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- VRT 0001674101: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- VST 0001692819: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- WOLF 0000895419: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- WULF 0001083301: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- Every EDGAR submissions request failed. The filing check is incomplete.
-- EFTS gpu: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- EFTS ddtl: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- EFTS senior-notes-gpu: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
-- EFTS senior-notes-data-center: Headers.append: ""Technomics
-mr.abuabdalah@gmail.com"" is an invalid header value.
+- EFTS senior-notes-data-center: HTTP 500
 
 ## Checklist
 

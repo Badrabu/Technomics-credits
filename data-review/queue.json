@@ -1,5 +1,468 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T23:20:42.025Z",
-  "items": []
+  "updatedAt": "2026-12-01T23:24:35.667Z",
+  "items": [
+    {
+      "accession": "0001104659-26-133026",
+      "issuer": "Hut 8 Corp.",
+      "ticker": "HUT",
+      "cik": "0001964789",
+      "form": "8-K",
+      "filingDate": "2026-12-01",
+      "items": [
+        "1.01",
+        "8.01",
+        "9.01"
+      ],
+      "hint": "material agreement",
+      "detail": "8-K Item 1.01 means a material definitive agreement. Items 1.01, 8.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1964789/000110465926133026/tm2630922d1_8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001140361-26-046374",
+      "issuer": "IREN Ltd",
+      "ticker": "IREN",
+      "cik": "0001878848",
+      "form": "8-K",
+      "filingDate": "2026-12-01",
+      "items": [
+        "5.07",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1878848/000114036126046374/ef20086906_8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001104659-26-132818",
+      "issuer": "Hut 8 Corp.",
+      "ticker": "HUT",
+      "cik": "0001964789",
+      "form": "8-K",
+      "filingDate": "2026-11-30",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1964789/000110465926132818/tm2630556d1_8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001493152-26-054657",
+      "issuer": "Vertical Data Inc.",
+      "ticker": "VDTA",
+      "cik": "0002033264",
+      "form": "8-K/A",
+      "filingDate": "2026-11-30",
+      "items": [
+        "2.01",
+        "7.01",
+        "9.01"
+      ],
+      "hint": "amendment",
+      "detail": "Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2033264/000149315226054657/0001493152-26-054657-index.html",
+      "origin": "efts",
+      "role": "off-watchlist",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001839341-26-000033",
+      "issuer": "Core Scientific, Inc./tx",
+      "ticker": "CORZ",
+      "cik": "0001839341",
+      "form": "8-K",
+      "filingDate": "2026-11-30",
+      "items": [
+        "1.01",
+        "2.03",
+        "7.01",
+        "9.01"
+      ],
+      "hint": "new issue",
+      "detail": "8-K Item 2.03 means the issuer created a direct financial obligation. Items 1.01, 2.03, 7.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000033/core-20261123.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001144879-26-000069",
+      "issuer": "Applied Digital Corp.",
+      "ticker": "APLD",
+      "cik": "0001144879",
+      "form": "8-K",
+      "filingDate": "2026-11-27",
+      "items": [
+        "7.01",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1144879/000114487926000069/apld-20261125.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001628280-26-075973",
+      "issuer": "Anthropic, PBC",
+      "ticker": "ANTH",
+      "cik": "0002130357",
+      "form": "8-K",
+      "filingDate": "2026-11-25",
+      "items": [
+        "1.01",
+        "3.02",
+        "3.03",
+        "5.03",
+        "7.01",
+        "8.01",
+        "9.01"
+      ],
+      "hint": "material agreement",
+      "detail": "8-K Item 1.01 means a material definitive agreement. Items 1.01, 3.02, 3.03, 5.03, 7.01, 8.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026075973/ant-20261119.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-475730",
+      "issuer": "AEVEX Corp.",
+      "ticker": "AVEX",
+      "cik": "0002096300",
+      "form": "8-K/A",
+      "filingDate": "2026-11-24",
+      "items": [
+        "9.01"
+      ],
+      "hint": "amendment",
+      "detail": "Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: ddtl.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2096300/000119312526475730/0001193125-26-475730-index.html",
+      "origin": "efts",
+      "role": "off-watchlist",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-475973",
+      "issuer": "Alphabet Inc.",
+      "ticker": "GOOGL",
+      "cik": "0001652044",
+      "form": "8-K",
+      "filingDate": "2026-11-24",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526475973/d91615d8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001493152-26-054002",
+      "issuer": "Applied Digital Corp.",
+      "ticker": "APLD",
+      "cik": "0001144879",
+      "form": "8-K",
+      "filingDate": "2026-11-24",
+      "items": [
+        "1.01",
+        "3.02",
+        "7.01",
+        "9.01"
+      ],
+      "hint": "material agreement",
+      "detail": "8-K Item 1.01 means a material definitive agreement. Items 1.01, 3.02, 7.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1144879/000149315226054002/form8-k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001045810-26-000090",
+      "issuer": "NVIDIA CORP",
+      "ticker": "NVDA",
+      "cik": "0001045810",
+      "form": "8-K",
+      "filingDate": "2026-11-23",
+      "items": [
+        "5.02",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.02, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000090/nvda-20261122.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-470750",
+      "issuer": "Alphabet Inc.",
+      "ticker": "GOOGL",
+      "cik": "0001652044",
+      "form": "424B2",
+      "filingDate": "2026-11-23",
+      "items": [],
+      "hint": "new issue",
+      "detail": "Prospectus supplement (424B2), typically a note offering.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526470750/d115240d424b2.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001493152-26-053685",
+      "issuer": "SOAR AI, Inc.",
+      "ticker": "SOAR",
+      "cik": "0001853070",
+      "form": "8-K/A",
+      "filingDate": "2026-11-23",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "hint": "amendment",
+      "detail": "Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1853070/000149315226053685/0001493152-26-053685-index.html",
+      "origin": "efts",
+      "role": "off-watchlist",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001628280-26-075535",
+      "issuer": "Lumentum Holdings Inc.",
+      "ticker": "LITE",
+      "cik": "0001633978",
+      "form": "8-K",
+      "filingDate": "2026-11-23",
+      "items": [
+        "5.07"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026075535/lite-20261118.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001628280-26-075541",
+      "issuer": "Meta Platforms, Inc.",
+      "ticker": "META",
+      "cik": "0001326801",
+      "form": "8-K",
+      "filingDate": "2026-11-23",
+      "items": [
+        "8.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026075541/meta-20261118.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-469213",
+      "issuer": "Alphabet Inc.",
+      "ticker": "GOOGL",
+      "cik": "0001652044",
+      "form": "FWP",
+      "filingDate": "2026-11-20",
+      "items": [],
+      "hint": "new issue",
+      "detail": "Free writing prospectus (FWP), often a pricing term sheet.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526469213/d21316dfwp.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-470351",
+      "issuer": "ORACLE CORP",
+      "ticker": "ORCL",
+      "cik": "0001341439",
+      "form": "8-K",
+      "filingDate": "2026-11-20",
+      "items": [
+        "5.07"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526470351/orcl-20261118.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-470356",
+      "issuer": "COHERENT CORP.",
+      "ticker": "COHR",
+      "cik": "0000820318",
+      "form": "8-K",
+      "filingDate": "2026-11-20",
+      "items": [
+        "5.07"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 5.07.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/820318/000119312526470356/d349041d8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-467737",
+      "issuer": "COHERENT CORP.",
+      "ticker": "COHR",
+      "cik": "0000820318",
+      "form": "8-K",
+      "filingDate": "2026-11-19",
+      "items": [
+        "7.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/820318/000119312526467737/d867801d8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001193125-26-467927",
+      "issuer": "Alphabet Inc.",
+      "ticker": "GOOGL",
+      "cik": "0001652044",
+      "form": "424B5",
+      "filingDate": "2026-11-19",
+      "items": [],
+      "hint": "new issue",
+      "detail": "Prospectus supplement (424B5), typically a note offering.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1652044/000119312526467927/d115240d424b5.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001628280-26-074937",
+      "issuer": "Anthropic, PBC",
+      "ticker": "ANTH",
+      "cik": "0002130357",
+      "form": "FWP",
+      "filingDate": "2026-11-19",
+      "items": [],
+      "hint": "new issue",
+      "detail": "Free writing prospectus (FWP), often a pricing term sheet.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074937/anthropicpbc-fwppricing.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001628280-26-074944",
+      "issuer": "Anthropic, PBC",
+      "ticker": "ANTH",
+      "cik": "0002130357",
+      "form": "424B4",
+      "filingDate": "2026-11-19",
+      "items": [],
+      "hint": "new issue",
+      "detail": "Final prospectus (424B4). This form is often an equity IPO prospectus. Confirm it is debt before adding a bond.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001493152-26-053103",
+      "issuer": "ChronoScale Holdings Corp",
+      "ticker": "CHRN",
+      "cik": "0001549084",
+      "form": "8-K/A",
+      "filingDate": "2026-11-18",
+      "items": [
+        "8.01",
+        "9.01"
+      ],
+      "hint": "amendment",
+      "detail": "Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1549084/000149315226053103/0001493152-26-053103-index.html",
+      "origin": "efts",
+      "role": "off-watchlist",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001628280-26-074628",
+      "issuer": "Anthropic, PBC",
+      "ticker": "ANTH",
+      "cik": "0002130357",
+      "form": "FWP",
+      "filingDate": "2026-11-18",
+      "items": [],
+      "hint": "new issue",
+      "detail": "Free writing prospectus (FWP), often a pricing term sheet.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074628/anthropicpbc-fwpjapanprospa.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    },
+    {
+      "accession": "0001045810-26-000088",
+      "issuer": "NVIDIA CORP",
+      "ticker": "NVDA",
+      "cik": "0001045810",
+      "form": "8-K",
+      "filingDate": "2026-11-17",
+      "items": [
+        "2.02",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 2.02, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-01T23:24:35.667Z"
+    }
+  ]
 }

@@ -320,6 +320,23 @@ export function formatShortAsOfDate(isoDate?: string): string {
   return `${months[monthIdx]} ${day}`;
 }
 
+export type SourceTypeLabel =
+  | 'SEC Filing'
+  | 'Press-Reported (Syndication)'
+  | 'Issuer / IR Disclosure';
+
+export function getBondSourceType(
+  bond: Pick<BondStatic, 'sourceUrl' | 'dealStatus'>
+): SourceTypeLabel {
+  if (bond.sourceUrl && bond.sourceUrl.includes('sec.gov/Archives/edgar/')) {
+    return 'SEC Filing';
+  }
+  if (bond.dealStatus === 'Pending Syndication') {
+    return 'Press-Reported (Syndication)';
+  }
+  return 'Issuer / IR Disclosure';
+}
+
 export interface LiveBond extends BondStatic {
   effectiveParM: number;
   price: number;
@@ -486,198 +503,230 @@ const TICKER_SOURCE_METADATA: Record<
 > = {
   CRWV: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   AMZN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   META: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm',
     aiShareRationale:
-      '65% attributed to Meta AI training/inference data centers & superclusters; remainder core apps & general corporate',
+      'Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations.',
   },
   ORCL: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm',
     aiShareRationale:
-      '65% attributed to OCI AI supercluster & gigawatt cloud campus buildout; remainder enterprise cloud/ERP refinancing',
+      'Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations.',
   },
   GOOGL: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1652044/000119312526340264/d32286d424b2.htm',
     aiShareRationale:
-      '50% attributed to Google Cloud TPU/GPU AI data-center & Gemini infrastructure capex; remainder general corporate (Scope: Alphabet (Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)',
   },
   MSFT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/789019/000119312526442618/d150456d424b2.htm',
     aiShareRationale:
-      '50% attributed to Azure AI data-center, power & frontier model hosting capex; remainder general corporate',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations.',
   },
   NVDA: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm',
     aiShareRationale:
-      '90% attributed to Blackwell/Rubin AI accelerator supply-chain, NVLink & data-center ecosystem expansion',
+      "Desk Estimate (90%): Anchored to NVIDIA's Data Center segment share (~88%–90% of total revenue per FY26/27 SEC filings).",
   },
   AVGO: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm',
     aiShareRationale:
-      '65% attributed to hyperscaler custom AI ASICs (XPUs) & Tomahawk Ethernet switching; remainder enterprise software',
+      "Desk Estimate (65%): Anchored to Broadcom's custom AI accelerator (XPU) and Tomahawk Ethernet switching semiconductor mix vs. enterprise infrastructure software.",
   },
   INTC: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm',
     aiShareRationale:
-      '55% attributed to advanced-node AI foundry & packaging capacity; remainder legacy client/server silicon',
+      "Desk Estimate (55%): Anchored to Intel's advanced-node AI foundry, data-center silicon, and packaging capex share vs. legacy client PC operations.",
   },
   SNPS: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/883241/000088324126000025/snps-20260731.htm',
     aiShareRationale:
-      '60% attributed to AI-driven EDA toolchains & hyperscaler custom silicon IP design infrastructure',
+      "Desk Estimate (60%): Anchored to Synopsys's AI-driven EDA toolchains and hyperscaler custom-silicon IP design revenue mix.",
   },
   EQIX: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1101239/000110465926122752/tm2628000-4_424b2.htm',
     aiShareRationale:
-      '65% attributed to xScale hyperscale AI data-center & high-density liquid-cooled interconnection buildout',
+      "Desk Estimate (65%): Anchored to Equinix's xScale hyperscale AI data-center and high-density liquid-cooled colocation buildout share.",
   },
   HYPR: {
     sourceUrl: 'https://ir.blueowl.com/news-events/press-releases',
     aiShareRationale:
-      '100% ring-fenced single-purpose Meta Richland Parish Hyperion AI data-center campus SPV',
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   SOPP: {
     sourceUrl: 'https://ir.blackrock.com/news-and-events/press-releases',
     aiShareRationale:
-      '100% ring-fenced single-purpose Meta El Paso AI data-center campus JV SPV',
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   SPCX: {
     sourceUrl: 'https://www.spacex.com/updates',
-    aiShareRationale: '100% dedicated terrestrial Nvidia AI GPU cluster equipment trust',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   XAI: {
     sourceUrl: 'https://x.ai/news',
-    aiShareRationale: '100% dedicated Memphis Colossus AI training supercluster & GPU SPV financing',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   FLDS: {
     sourceUrl: 'https://www.fluidstack.io/news',
-    aiShareRationale: '100% dedicated Blackwell GPU-as-a-service cluster ABS financing',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   HUT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/hut-20260930.htm',
-    aiShareRationale: '100% dedicated AI HPC data-center & GPU-hosting infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   LMBD: {
     sourceUrl: 'https://lambdalabs.com/blog',
-    aiShareRationale: '100% dedicated AI cloud GPU cluster procurement & deployment',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   CRSO: {
     sourceUrl: 'https://www.crusoe.ai/resources/newsroom',
-    aiShareRationale: '100% dedicated AI compute factory & Abilene clean-power data-center buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   NBIS: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1513845/000110465926126238/nbis-20261112x6k.htm',
-    aiShareRationale: '100% dedicated European & US neocloud GPU cluster capacity buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   NSCL: {
     sourceUrl: 'https://www.nscale.com/news',
-    aiShareRationale: '100% dedicated sovereign AI GPU cluster & hydro-powered campus buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   STGT: {
     sourceUrl: 'https://openai.com/index/announcing-the-stargate-project/',
-    aiShareRationale: '100% ring-fenced Stargate Abilene 1.2GW AI supercluster campus SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   JPTR: {
     sourceUrl: 'https://www.oracle.com/news/',
-    aiShareRationale: '100% ring-fenced New Mexico gigawatt AI campus & behind-the-meter power SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   MARC: {
     sourceUrl: 'https://www.vantage-dc.com/news/',
-    aiShareRationale: '100% ring-fenced 430MW hyperscaler AI data-center campus SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   VNTG: {
     sourceUrl: 'https://www.vantage-dc.com/news/',
-    aiShareRationale: '100% ring-fenced AI data-center escrow campus leased to AA- hyperscaler',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   CORZ: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1839341/000183934126000030/core-20260930.htm',
-    aiShareRationale: '100% dedicated AI HPC hosting campus conversions under 12-year contracts',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   APLD: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/apld-20260831.htm',
-    aiShareRationale: '100% ring-fenced Ellendale 400MW AI data-center campus SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   CIFR: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm',
-    aiShareRationale: '100% dedicated ERCOT high-density AI compute & substation infrastructure',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   WULF: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/wulf-20260930.htm',
-    aiShareRationale: '100% dedicated zero-carbon liquid-cooled AI hosting campus buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   IREN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm',
-    aiShareRationale: '100% dedicated West Texas 1.4GW AI data-center shell & GPU hosting buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   TLN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1622536/000162253626000086/tln-20260930.htm',
-    aiShareRationale: '100% co-located Susquehanna nuclear PPA SPV dedicated to hyperscale AI campus load',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   VRT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1674101/000162828026067893/vrt-20260930.htm',
-    aiShareRationale: '80% attributed to direct-to-chip liquid cooling & AI power switchgear backlog; remainder general data-center',
+    aiShareRationale:
+      "Desk Estimate (80%): Anchored to Vertiv's data-center critical power and thermal management revenue mix.",
   },
   VST: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1692819/000169281926000025/vistra-20260930.htm',
-    aiShareRationale: '70% attributed to incremental AI data-center grid peaker & nuclear baseload contracting; remainder retail/grid',
+    aiShareRationale:
+      "Desk Estimate (70%): Anchored to Vistra's dedicated data-center nuclear baseload and ERCOT/PJM peaker power capacity expansion vs. retail generation.",
   },
   HGRD: {
     sourceUrl: 'https://www.helionenergy.com/news/',
-    aiShareRationale: '100% ring-fenced AI campus high-voltage substation & grid-interconnection SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   LUMN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/18926/000001892626000073/lumn-20260930.htm',
-    aiShareRationale: '85% attributed to hyperscaler AI Private Connectivity Fabric (PCF) dark-fiber routes; remainder enterprise telecom',
+    aiShareRationale:
+      "Desk Estimate (85%): Anchored to Lumen's hyperscaler Private Connectivity Fabric (PCF) AI dark-fiber buildout share vs. legacy enterprise telecom.",
   },
   ZAYO: {
     sourceUrl: 'https://www.zayo.com/newsroom/',
-    aiShareRationale: '80% attributed to low-latency metro AI cluster dark-fiber interconnect routes; remainder carrier wholesale',
+    aiShareRationale:
+      "Desk Estimate (80%): Anchored to Zayo's high-count metro AI cluster dark-fiber interconnect routes vs. carrier wholesale transport.",
   },
   SMCI: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1375365/000137536526000027/smci-20260930.htm',
-    aiShareRationale: '90% attributed to liquid-cooled Nvidia GPU AI server rack assembly & working capital',
+    aiShareRationale:
+      "Desk Estimate (90%): Anchored to Supermicro's liquid-cooled GPU AI server rack assembly share of total data-center server revenue.",
   },
   COHR: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm',
-    aiShareRationale: '75% attributed to 800G/1.6T AI optical transceivers & datacenter laser fabs; remainder industrial lasers',
+    aiShareRationale:
+      "Desk Estimate (75%): Anchored to Coherent's 800G/1.6T AI datacenter optical transceiver and laser fab revenue mix vs. industrial lasers.",
   },
   LITE: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1633978/000162828026069615/lite-20260926.htm',
-    aiShareRationale: '75% attributed to hyperscale AI optical backhaul & EML laser capacity; remainder telecom',
+    aiShareRationale:
+      "Desk Estimate (75%): Anchored to Lumentum's hyperscale AI optical networking backhaul and EML laser capacity mix vs. legacy telecom optics.",
   },
   WOLF: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/895419/000089541926000081/wolf-20260927.htm',
-    aiShareRationale: '65% attributed to silicon-carbide high-voltage AI data-center power conversion; remainder EV powertrains',
+    aiShareRationale:
+      "Desk Estimate (65%): Anchored to Wolfspeed's silicon-carbide high-voltage AI data-center power conversion pipeline vs. EV powertrains.",
   },
   OAI: {
     sourceUrl: 'https://openai.com/news/',
-    aiShareRationale: '100% dedicated frontier AI model training & Stargate cluster lease SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   ANTH: {
     sourceUrl: 'https://www.anthropic.com/news',
-    aiShareRationale: '100% dedicated Project Rainier frontier AI training cluster lease SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   MSTR: {
     sourceUrl: 'https://mistral.ai/news',
-    aiShareRationale: '100% dedicated sovereign European frontier AI model compute buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   SSI: {
     sourceUrl: 'https://ssi.inc/',
-    aiShareRationale: '100% dedicated frontier AI superintelligence training GPU cluster SPV',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
 };
 
 function resolveSourceAndRationale(
   ticker: string,
   aiSharePct: number,
-  structureBucket: BondStructure,
+  _structureBucket: BondStructure,
   existingUrl?: unknown,
   existingRationale?: unknown
 ): { sourceUrl: string; aiShareRationale: string } {
@@ -690,8 +739,8 @@ function resolveSourceAndRationale(
       ? existingRationale.trim()
       : tickerMeta?.aiShareRationale ??
         (aiSharePct === 100
-          ? `100% dedicated AI infrastructure ${structureBucket.toLowerCase()} financing`
-          : `${aiSharePct}% attributed to AI data-center & compute capex; remainder general corporate`);
+          ? 'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.'
+          : `Desk Estimate (${aiSharePct}%): Weighted to AI infrastructure & data-center operating mix vs. core business lines.`);
   return { sourceUrl, aiShareRationale };
 }
 
@@ -1109,7 +1158,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$4,300M 6-year standalone GPU-backed syndicated loan (CoreWeave Financing DDTL IV-V, LLC) currently Pending Syndication (launched Nov 30, 2026 at floating SOFR + 3.25%, 98.50–99.00 OID, ~7.92% YTW, Expected IG), backstopped by Nvidia GPUs deployed under Meta’s Dalton, GA data-center contract and shown pro-forma atop CoreWeave’s $47,505M Q3 2026 Form 10-Q reported debt ($51,805M pro-forma).',
     volatility: 0.85,
     sourceUrl: 'https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-40-flt-32',
@@ -1150,7 +1200,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,200M floating-rate tranche (SOFR + 2.25%, 225 bps spread, maturing March 2032, BB+ / Ba2) of CoreWeave’s $4,583M drawn non-recourse DDTL 4.0 GPU-collateralized facility ($8,500M total capacity) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.94,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-40-fix-32',
@@ -1191,7 +1242,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,383M fixed-rate tranche (UST + 2.00% / ~6.15%, 200 bps spread, maturing March 2032, BB+ / Ba2) of CoreWeave’s $4,583M drawn non-recourse DDTL 4.0 GPU-collateralized facility ($8,500M total capacity) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.92,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-50-31',
@@ -1231,7 +1283,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,749M drawn (out of $3,100M committed capacity) under CoreWeave’s DDTL 5.0 floating-rate GPU-collateralized facility priced at SOFR + 4.50% (450 bps spread, ~9% effective rate, maturing November 2031, BB+ / Ba2) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.08,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-55-31',
@@ -1271,15 +1324,16 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,555M drawn (out of $2,600M total capacity) under CoreWeave’s DDTL 5.5 floating-rate GPU-collateralized facility priced at Term SOFR + 5.50% (550 bps spread, ~11% effective rate, maturing September 2031, BB+ / Ba2) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.15,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-10-28',
     ticker: 'CRWV',
     issuer: 'CoreWeave DDTL 1.0 Facility',
     cusip: '21873VAB2',
-    coupon: 13.75,
-    couponDisplay: '15% Eff. (DDTL 1.0)',
+    coupon: 15.0,
+    couponDisplay: '~15.0% (10-Q eff. rate)',
     pricingDate: '2023-08-03',
     maturityYear: 2028,
     maturityDate: '2028-03-31',
@@ -1310,15 +1364,16 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,139M remaining principal under CoreWeave’s legacy DDTL 1.0 GPU-collateralized facility (15% effective interest rate, maturing March 2028) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.28,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-20-30',
     ticker: 'CRWV',
     issuer: 'CoreWeave DDTL 2.0 Facility',
     cusip: '21873VAC0',
-    coupon: 10.75,
-    couponDisplay: '11% Eff. (DDTL 2.0)',
+    coupon: 11.0,
+    couponDisplay: '~11.0% (10-Q eff. rate)',
     pricingDate: '2024-05-17',
     maturityYear: 2030,
     maturityDate: '2030-08-31',
@@ -1349,15 +1404,16 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,796M outstanding principal under CoreWeave’s DDTL 2.0 GPU-collateralized facility (11% effective interest rate, maturing August 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.2,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-21-31',
     ticker: 'CRWV',
     issuer: 'CoreWeave DDTL 2.1 Facility',
     cusip: '21873VAE6',
-    coupon: 8.85,
-    couponDisplay: '9% Eff. (DDTL 2.1)',
+    coupon: 9.0,
+    couponDisplay: '~9.0% (10-Q eff. rate)',
     pricingDate: '2025-03-31',
     maturityYear: 2031,
     maturityDate: '2031-03-31',
@@ -1388,15 +1444,16 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,494M outstanding principal under CoreWeave’s DDTL 2.1 GPU-collateralized facility (9% effective interest rate, maturing March 2031) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.12,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-ddtl-30-30',
     ticker: 'CRWV',
     issuer: 'CoreWeave DDTL 3.0 Facility',
     cusip: '21873VAF3',
-    coupon: 8.9,
-    couponDisplay: '9% Eff. (DDTL 3.0)',
+    coupon: 9.0,
+    couponDisplay: '~9.0% (10-Q eff. rate)',
     pricingDate: '2025-08-31',
     maturityYear: 2030,
     maturityDate: '2030-08-31',
@@ -1427,7 +1484,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,323M outstanding principal under CoreWeave’s DDTL 3.0 GPU-collateralized facility (9% effective interest rate, maturing August 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.12,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-sn-925-30',
@@ -1465,7 +1523,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,000M CoreWeave 9.250% Senior Unsecured Notes due June 2030 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.48,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-sn-900-31',
@@ -1503,7 +1562,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,750M CoreWeave 9.000% Senior Unsecured Notes due February 2031 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.5,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-sn-975-31',
@@ -1541,7 +1601,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,750M CoreWeave 9.750% Senior Unsecured Notes issued April 2026 and maturing October 2031 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.52,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-sn-9625-32',
@@ -1579,7 +1640,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,250M CoreWeave 9.625% Senior Unsecured Notes issued June 2026 and maturing July 2032 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.54,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-sn-eur-32',
@@ -1618,7 +1680,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,272M USD-equivalent (€2,000M face, cross-currency swapped) CoreWeave 8.500% EUR Senior Unsecured Notes issued June 2026 and maturing July 2032 (9% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.5,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-conv-175-31',
@@ -1656,7 +1719,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,588M CoreWeave Convertible Senior Notes due December 2031 (2% effective interest rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.52,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-conv-175-32',
@@ -1693,7 +1757,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$4,000M CoreWeave 1.750% fixed-rate Convertible Senior Notes issued April 2026 and maturing October 2032 (2% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.55,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-conv-2875-33',
@@ -1730,7 +1795,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$4,200M CoreWeave 2.875% fixed-rate Convertible Senior Notes issued September 2026 and maturing April 2033 (3% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.6,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-rcf-29',
@@ -1771,7 +1837,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,200M drawn balance under CoreWeave’s $2,500M Revolving Credit Facility maturing November 2029 (7% effective interest rate; $546M letters of credit and $754M remaining availability as of Sept 30, 2026) per Note 10 of CoreWeave’s Q3 2026 Form 10-Q.',
     volatility: 0.88,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-oem-equip-rec-30',
@@ -1812,7 +1879,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$6,891M recourse OEM & software license financing arrangements (10% effective rate, maturing Dec 2026–Jul 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.96,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-oem-equip-nr-28',
@@ -1853,7 +1921,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$770M non-recourse OEM & software license financing arrangements (9% effective rate, maturing Oct 2026–Aug 2028) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.92,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'crwv-magnetar-29',
@@ -1892,7 +1961,8 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$195M remaining Magnetar Loan obligation (12% effective interest rate, maturing January 2029, following June 2026 $100M partial settlement to MagAI Ventures) completing the exact $47,505M Q3 2026 Form 10-Q debt schedule.',
     volatility: 1.35,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: '100% dedicated AI GPU cloud infrastructure buildout',
+    aiShareRationale:
+      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
   },
   {
     id: 'hut-cloud-10375-30',
@@ -4093,7 +4163,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.18,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-frn-29',
@@ -4133,7 +4203,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.16,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-460-29',
@@ -4171,7 +4241,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.2,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-480-31',
@@ -4209,7 +4279,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.24,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-510-33',
@@ -4247,7 +4317,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.26,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-530-36',
@@ -4285,7 +4355,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.28,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-600-46',
@@ -4323,7 +4393,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.34,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-610-56',
@@ -4361,7 +4431,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.36,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'amzn-625-66',
@@ -4399,7 +4469,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.39,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      '50% attributed to AWS AI data-center & Trainium/Inferentia capex; remainder general corporate (Scope: Amazon (July 2026 $25B Offering + $17.5B DDTL))',
+      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
   },
   {
     id: 'meta-555-36',

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  BookOpen,
   ExternalLink,
   FileLock2,
   Globe,
@@ -65,7 +66,9 @@ function DashboardTerminal() {
     'All'
   );
   const [selectedBondId, setSelectedBondId] = useState<string | null>(null);
-  const [activeDrawer, setActiveDrawer] = useState<'alerts' | 'insights' | null>(null);
+  const [activeDrawer, setActiveDrawer] = useState<'alerts' | 'insights' | 'methodology' | null>(
+    null
+  );
   const [alertPreselectBondId, setAlertPreselectBondId] = useState<string | null>(null);
   const [insightPreselectBondId, setInsightPreselectBondId] = useState<string | null>(null);
 
@@ -356,6 +359,23 @@ function DashboardTerminal() {
           >
             <FileLock2 className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
             <span className="hidden lg:inline">Notes</span>
+          </button>
+
+          {/* Subtle Methodology & Limits Panel Trigger */}
+          <button
+            type="button"
+            onClick={() =>
+              setActiveDrawer(activeDrawer === 'methodology' ? null : 'methodology')
+            }
+            aria-label="Open methodology and data limits"
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
+              activeDrawer === 'methodology'
+                ? 'bg-slate-800 border-slate-500 text-slate-100'
+                : 'bg-[#0D1321] border-[#1F2937] text-slate-400 hover:text-slate-100 hover:border-slate-600'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+            <span className="hidden xl:inline">Methodology &amp; Limits</span>
           </button>
         </div>
       </header>
@@ -1067,6 +1087,148 @@ function DashboardTerminal() {
                 onDeleteNote={deleteInsightNote}
                 onSelectBond={(bond) => handleSelectBondFromSideDrawer(bond.id)}
               />
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Slide-Over Methodology & Limits Panel */}
+      {activeDrawer === 'methodology' && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="methodology-drawer-title"
+          onClick={() => setActiveDrawer(null)}
+        >
+          <div
+            className="w-full max-w-xl bg-[#0B111E] h-full overflow-y-auto border-l border-[#1F2937] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 bg-[#0B111E] border-b border-[#1F2937] px-5 py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-cyan-400" aria-hidden="true" />
+                <h2
+                  id="methodology-drawer-title"
+                  className="text-base font-semibold text-slate-100"
+                >
+                  Methodology &amp; Data Limits
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(null)}
+                aria-label="Close methodology and limits panel"
+                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs text-slate-300 leading-relaxed">
+              {/* Block 1: Sample Scope vs. Market Total */}
+              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-1.5">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  1. Sample Scope vs. Market Total
+                </h3>
+                <p>
+                  The <strong className="text-slate-100 font-mono tabular-nums">$352.1B</strong>{' '}
+                  closed reported debt plus{' '}
+                  <strong className="text-amber-300 font-mono tabular-nums">$4.3B</strong> pending
+                  syndication (<strong className="text-slate-100 font-mono tabular-nums">{bonds.length}</strong>{' '}
+                  itemized issues) represents a curated, filing-linked credit sample—not the full
+                  global AI debt market. It is benchmarked against the{' '}
+                  <strong className="text-slate-100">
+                    Federal Reserve Nov 13, 2026 Financial Stability Report
+                  </strong>{' '}
+                  (<span className="font-mono text-emerald-300">$680B+</span> 2026 issuance,{' '}
+                  <span className="font-mono text-emerald-300">$1.1T+</span> public debt
+                  outstanding, <span className="font-mono text-amber-300">&gt;$1T</span>{' '}
+                  off-balance-sheet leases, and{' '}
+                  <span className="font-mono text-amber-300">&gt;$2T</span> take-or-pay and residual
+                  value guarantees).
+                </p>
+              </section>
+
+              {/* Block 2: Source Hierarchy */}
+              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-2">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  2. Source Hierarchy
+                </h3>
+                <ul className="space-y-1.5">
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-950/85 text-emerald-300 border border-emerald-600/70 whitespace-nowrap mt-0.5">
+                      SEC Filing
+                    </span>
+                    <span>
+                      Direct EDGAR prospectus supplements, pricing term sheets, and quarterly
+                      schedules (<span className="font-mono text-slate-200">424B2</span>,{' '}
+                      <span className="font-mono text-slate-200">424B5</span>,{' '}
+                      <span className="font-mono text-slate-200">8-K</span>,{' '}
+                      <span className="font-mono text-slate-200">10-Q</span>).
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-800/90 text-slate-200 border border-slate-600/80 whitespace-nowrap mt-0.5">
+                      Issuer / IR Disclosure
+                    </span>
+                    <span>
+                      Private SPV, joint-venture, and non-SEC issuer press releases or investor
+                      relations disclosures.
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap mt-0.5">
+                      Press-Reported (Syndication)
+                    </span>
+                    <span>
+                      In-market syndicated facilities (such as CoreWeave&apos;s $4.3B loan) kept
+                      strictly separate from closed reported debt until settlement.
+                    </span>
+                  </li>
+                </ul>
+                <p className="text-[11px] text-slate-400 pt-1 border-t border-[#1F2937]">
+                  Note: Legacy CoreWeave delayed-draw term loan coupons (DDTL 1.0–3.0) reflect Q3
+                  2026 Form 10-Q reported effective interest rates rather than unverified nominal
+                  spread estimates.
+                </p>
+              </section>
+
+              {/* Block 3: AI-Capex Share Methodology */}
+              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-1.5">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  3. AI-Capex Share Methodology
+                </h3>
+                <p>
+                  All <span className="font-mono text-slate-100">aiSharePct</span> weightings are
+                  transparent analyst desk estimates—not audited accounting allocations—anchored to
+                  each issuer&apos;s disclosed segment revenue or capital expenditure mix (e.g.,
+                  100% for pure-play AI SPVs and neoclouds, 90% for NVIDIA Data Center share, 80%
+                  for Vertiv data-center power/thermal mix, and 50%–65% for multi-line
+                  hyperscalers). Use the top-bar toggle to switch cleanly between{' '}
+                  <strong className="text-slate-100">Full Issuance Par</strong> and{' '}
+                  <strong className="text-cyan-300">Direct AI-Capex Share</strong>.
+                </p>
+              </section>
+
+              {/* Block 4: Rates & Pricing Limits */}
+              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-1.5">
+                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                  4. Rates &amp; Pricing Limits
+                </h3>
+                <p>
+                  Macro reference rates—<strong className="text-slate-100 font-mono">SOFR</strong>{' '}
+                  ({sofr.toFixed(2)}%) and{' '}
+                  <strong className="text-slate-100 font-mono">UST 10Y</strong> ({ust10y.toFixed(2)}
+                  %)—are point-in-time desk snapshots (<span className="font-mono text-slate-200">as of Nov 27, 2026</span>). The
+                  four <strong className="text-slate-100">ICE BofA / Bloomberg</strong> OAS cards (
+                  <span className="font-mono text-slate-200">H0A0</span>,{' '}
+                  <span className="font-mono text-slate-200">C0A0</span>,{' '}
+                  <span className="font-mono text-slate-200">LF98-T</span>,{' '}
+                  <span className="font-mono text-slate-200">H0A4</span>) are{' '}
+                  <strong className="text-slate-100">Manual Desk Benchmarks</strong> rather than
+                  live licensed vendor index feeds.
+                </p>
+              </section>
             </div>
           </div>
         </div>

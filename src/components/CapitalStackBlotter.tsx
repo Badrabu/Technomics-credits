@@ -458,7 +458,7 @@ export function CapitalStackBlotter({
                         {bond.lastVerified && (
                           <>
                             <span className="text-slate-600">·</span>
-                            <span className="text-slate-500">Verified {bond.lastVerified}</span>
+                            <span className="text-slate-500">Data as of {bond.lastVerified}</span>
                           </>
                         )}
                         {bond.instrumentType && (

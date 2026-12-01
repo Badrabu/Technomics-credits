@@ -8,6 +8,27 @@ export interface SecGetResult {
   error?: string;
 }
 
+export function sanitizeSecUserAgent(raw: string | undefined | null): string {
+  if (typeof raw !== "string") return "";
+  let value = raw.replace(/\r\n|\r|\n/g, " ");
+  value = value.replace(/[ \t\f\v]+/g, " ").trim();
+  let previous = "";
+  while (value !== previous && value.length >= 2) {
+    previous = value;
+    const open = value[0];
+    const close = value[value.length - 1];
+    if ((open === '"' && close === '"') || (open === "'" && close === "'")) {
+      value = value.slice(1, -1).replace(/\r\n|\r|\n/g, " ");
+      value = value.replace(/[ \t\f\v]+/g, " ").trim();
+    }
+  }
+  return value;
+}
+
+export function secUserAgentMissingEmailMessage(): string {
+  return "SEC_USER_AGENT has no contact email after removing line breaks, surrounding quotes, and extra whitespace. EDGAR was not called. Set a repo variable or secret such as: Technomics AI Capital Stack Monitor (you@example.com).";
+}
+
 export function createSecGet(options: {
   userAgent: string;
   fetchImpl?: FetchLike;
@@ -16,6 +37,7 @@ export function createSecGet(options: {
   now?: () => number;
   maxRetries?: number;
 }): (url: string) => Promise<SecGetResult> {
+  const userAgent = sanitizeSecUserAgent(options.userAgent);
   const fetchImpl = options.fetchImpl ?? fetch;
   const minIntervalMs = options.minIntervalMs ?? 200;
   const sleep = options.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -31,7 +53,7 @@ export function createSecGet(options: {
     try {
       const response = await fetchImpl(url, {
         headers: {
-          "User-Agent": options.userAgent,
+          "User-Agent": userAgent,
           Accept: "application/json, text/html;q=0.9",
           "Accept-Encoding": "gzip, deflate",
         },

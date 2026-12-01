@@ -646,6 +646,7 @@ export function useLiveMarketFeed({
 
   const [macroBenchmarks, setMacroBenchmarks] =
     useState<MacroBenchmarksPayload>(DEFAULT_MACRO_BENCHMARKS);
+  const [isHydrating, setIsHydrating] = useState<boolean>(true);
   const [baselineVersion, setBaselineVersion] = useState<number>(0);
   const [benchmarks, setBenchmarks] = useState<Record<BenchmarkId, LiveBenchmark>>(() =>
     cloneBenchmarks(baselineBenchmarksRef.current)
@@ -825,7 +826,11 @@ export function useLiveMarketFeed({
       setBaselineVersion((v) => v + 1);
     }
 
-    void hydrateFromPublicData();
+    void hydrateFromPublicData().finally(() => {
+      if (!controller.signal.aborted) {
+        setIsHydrating(false);
+      }
+    });
     return () => controller.abort();
   }, []);
 
@@ -841,6 +846,14 @@ export function useLiveMarketFeed({
     const map: Record<string, number> = {};
     for (const b of baselineBondsRef.current) {
       map[b.id] = b.price;
+    }
+    return map;
+  }, [baselineVersion]);
+
+  const baselineYtwById = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const b of baselineBondsRef.current) {
+      map[b.id] = b.ytw;
     }
     return map;
   }, [baselineVersion]);
@@ -1499,11 +1512,13 @@ export function useLiveMarketFeed({
 
   return {
     bonds: bondsAligned,
+    isHydrating,
     macroBenchmarks,
     pendingDeals,
     markFilingReviewed,
     baselineOasById,
     baselinePriceById,
+    baselineYtwById,
     baselineUst10y: macroBenchmarks.ust10y,
     activeScenario,
     shockScope,

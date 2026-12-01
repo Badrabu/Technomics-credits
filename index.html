@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>TECHNOMICS // AI CAPITAL STACK</title>
+    <title>TECHNOMICS — AI Capital Stack Monitor</title>
     <meta
       name="description"
-      content="TECHNOMICS by Badrdeen — AI Infrastructure Credit & Capital Stack Monitor tracking hyperscalers, chipmakers, ring-fenced SPVs, and high-yield GPU debt."
+      content="TECHNOMICS by Badrdeen — AI Capital Stack Monitor tracking hyperscalers, chipmakers, data center SPVs, neoclouds, and AI model labs."
     />
-    <meta property="og:title" content="TECHNOMICS // AI CAPITAL STACK" />
+    <meta property="og:title" content="TECHNOMICS — AI Capital Stack Monitor" />
     <meta
       property="og:description"
-      content="TECHNOMICS by Badrdeen — AI Infrastructure Credit & Capital Stack Monitor tracking hyperscalers, chipmakers, ring-fenced SPVs, and high-yield GPU debt."
+      content="TECHNOMICS by Badrdeen — AI Capital Stack Monitor tracking hyperscalers, chipmakers, data center SPVs, neoclouds, and AI model labs."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -23,8 +23,20 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&family=Public+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('technomics_theme');
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-[#090D16] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+  <body class="bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-zinc-100 antialiased selection:bg-sky-500/20 selection:text-sky-900 dark:selection:bg-sky-400/25 dark:selection:text-sky-100">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,501 +1,317 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, RotateCcw, Search, Star } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check } from 'lucide-react';
 import {
-  CAKE_LAYER_MAP,
   formatAiShareBadgeLabel,
   formatBondCoupon,
-  getBondSourceType,
-  isBondStale,
-  type CakeLayer,
   type LiveBond,
   type ParViewMode,
-  type TerminalStructureBucket,
 } from '../data/bondUniverse';
+import type { StressScenarioId } from '../hooks/useLiveMarketFeed';
+import {
+  CREDIT_TIER_PALETTE,
+  getBondCreditTierBucket,
+  getLayerColor,
+  LAYER_PALETTE,
+  type ThemeMode,
+} from '../lib/themeAndPalette';
 
-interface CapitalStackBlotterProps {
+export interface CapitalStackBlotterProps {
   bonds: LiveBond[];
+  totalBondsCount: number;
   parViewMode: ParViewMode;
-  selectedLayer: CakeLayer | null;
-  selectedStructure: 'All' | TerminalStructureBucket;
-  watchlistIds: Set<string>;
-  isAuthenticated: boolean;
-  onSelectLayer: (layer: CakeLayer | null) => void;
-  onSelectStructure: (structure: 'All' | TerminalStructureBucket) => void;
-  onToggleWatchlist: (bondId: string) => void;
-  onRequestSignIn: () => void;
+  theme: ThemeMode;
+  activeScenario: StressScenarioId;
+  baselineOasById: Record<string, number>;
+  hoveredBondId: string | null;
+  selectedBondId: string | null;
+  compareIds: string[];
+  isHydrating: boolean;
+  onHoverBond: (bondId: string | null) => void;
   onSelectBond: (bond: LiveBond) => void;
+  onToggleCompare: (bondId: string) => void;
+  onResetFilters: () => void;
 }
 
-type SortKey = 'cakeLayer' | 'effectiveParM' | 'coupon' | 'oas' | 'maturityYear';
-
-const STRUCTURE_FILTERS: Array<{
-  id: 'All' | TerminalStructureBucket;
-  label: string;
-}> = [
-  { id: 'All', label: 'All Structures' },
-  { id: 'Senior Unsecured', label: 'Senior Unsecured' },
-  { id: 'SPV / Project-Backed', label: 'SPV / Project-Backed' },
-  { id: 'GPU-Collateralized', label: 'GPU-Collateralized' },
-];
+type SortKey = 'issuer' | 'cakeLayer' | 'effectiveParM' | 'ytw' | 'oas';
 
 export function CapitalStackBlotter({
   bonds,
+  totalBondsCount,
   parViewMode,
-  selectedLayer,
-  selectedStructure,
-  watchlistIds,
-  isAuthenticated,
-  onSelectLayer,
-  onSelectStructure,
-  onToggleWatchlist,
-  onRequestSignIn,
+  theme,
+  activeScenario,
+  baselineOasById,
+  hoveredBondId,
+  selectedBondId,
+  compareIds,
+  isHydrating,
+  onHoverBond,
   onSelectBond,
+  onToggleCompare,
+  onResetFilters,
 }: CapitalStackBlotterProps) {
-  const [query, setQuery] = useState('');
-  const [sortKey, setSortKey] = useState<SortKey>('cakeLayer');
+  const [sortKey, setSortKey] = useState<SortKey>('oas');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
-  const [watchlistOnly, setWatchlistOnly] = useState(false);
+
+  const compareIdSet = useMemo(() => new Set(compareIds), [compareIds]);
+  const compareAtLimit = compareIds.length >= 4;
+  const isStressActive = activeScenario !== 'base';
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
       setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'));
     } else {
       setSortKey(key);
-      setSortDir('desc');
+      setSortDir(key === 'issuer' || key === 'cakeLayer' ? 'asc' : 'desc');
     }
   };
 
-  const structureCounts = useMemo(() => {
-    const layerScoped = selectedLayer
-      ? bonds.filter((b) => b.cakeLayer === selectedLayer)
-      : bonds;
-    return {
-      All: layerScoped.length,
-      'Senior Unsecured': layerScoped.filter((b) => b.structureBucket === 'Senior Unsecured')
-        .length,
-      'SPV / Project-Backed': layerScoped.filter(
-        (b) => b.structureBucket === 'SPV / Project-Backed'
-      ).length,
-      'GPU-Collateralized': layerScoped.filter((b) => b.structureBucket === 'GPU-Collateralized')
-        .length,
-    };
-  }, [bonds, selectedLayer]);
-
-  const filteredBonds = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return bonds
-      .filter((b) => {
-        if (selectedLayer !== null && b.cakeLayer !== selectedLayer) return false;
-        if (selectedStructure !== 'All' && b.structureBucket !== selectedStructure) return false;
-        if (watchlistOnly && !watchlistIds.has(b.id)) return false;
-        if (q) {
-          const hay =
-            `${b.issuer} ${b.ticker} ${b.cusip} ${b.recourseLabel} ${b.structureBucket} ${b.instrumentType ?? ''} ${b.rating} ${b.creditTier} L${b.cakeLayer}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        const diff = a[sortKey] - b[sortKey];
-        if (diff !== 0) return sortDir === 'desc' ? -diff : diff;
-        return b.oas - a.oas;
-      });
-  }, [bonds, selectedLayer, selectedStructure, watchlistOnly, watchlistIds, query, sortKey, sortDir]);
-
-  const renderInstrumentSubTag = (instrumentType?: string) => {
-    if (!instrumentType) return null;
-    if (instrumentType === 'Convertible Notes') {
-      return (
-        <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-violet-950/90 text-violet-200 border border-violet-500/60 whitespace-nowrap">
-          Convertible Notes
-        </span>
-      );
-    }
-    if (instrumentType === 'OEM / Equipment Financing') {
-      return (
-        <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-teal-950/90 text-teal-200 border border-teal-500/60 whitespace-nowrap">
-          OEM / Equipment Financing
-        </span>
-      );
-    }
-    return (
-      <span className="text-[10px] font-medium px-1.5 py-0 rounded bg-slate-800/90 text-slate-200 border border-slate-600/80 whitespace-nowrap">
-        {instrumentType}
-      </span>
-    );
-  };
-
-  const renderBadge = (bucket: TerminalStructureBucket) => {
-    if (bucket === 'Senior Unsecured') {
-      return (
-        <span className="inline-block font-mono text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded bg-[#0F1E2B] text-[#06B6D4] border border-[#06B6D4]/50 whitespace-nowrap">
-          UNSECURED
-        </span>
-      );
-    }
-    if (bucket === 'SPV / Project-Backed') {
-      return (
-        <span className="inline-block font-mono text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded bg-[#1A1713] text-[#F59E0B] border border-[#F59E0B]/50 whitespace-nowrap">
-          SPV / PROJECT-BACKED
-        </span>
-      );
-    }
-    return (
-      <span className="inline-block font-mono text-[10px] font-semibold tracking-wide px-2 py-0.5 rounded bg-[#1A1320] text-[#EF4444] border border-[#EF4444]/50 whitespace-nowrap">
-        GPU-COLLATERALIZED
-      </span>
-    );
-  };
+  const sortedBonds = useMemo(() => {
+    return [...bonds].sort((a, b) => {
+      if (sortKey === 'issuer') {
+        const cmp = a.issuer.localeCompare(b.issuer);
+        return sortDir === 'desc' ? -cmp : cmp;
+      }
+      const diff = a[sortKey] - b[sortKey];
+      if (diff !== 0) return sortDir === 'desc' ? -diff : diff;
+      return b.effectiveParM - a.effectiveParM;
+    });
+  }, [bonds, sortKey, sortDir]);
 
   const SortArrow = ({ col }: { col: SortKey }) => {
     if (sortKey !== col) return null;
     return sortDir === 'desc' ? (
-      <ArrowDown className="w-3 h-3 inline ml-0.5 text-cyan-400" aria-hidden="true" />
+      <ArrowDown className="w-3 h-3 inline ml-1 text-sky-600 dark:text-sky-400" aria-hidden="true" />
     ) : (
-      <ArrowUp className="w-3 h-3 inline ml-0.5 text-cyan-400" aria-hidden="true" />
+      <ArrowUp className="w-3 h-3 inline ml-1 text-sky-600 dark:text-sky-400" aria-hidden="true" />
     );
   };
 
-  const hasActiveFilter = selectedLayer !== null || selectedStructure !== 'All';
-
-  const structureTextColor =
-    selectedStructure === 'Senior Unsecured'
-      ? 'text-[#06B6D4]'
-      : selectedStructure === 'SPV / Project-Backed'
-      ? 'text-[#F59E0B]'
-      : selectedStructure === 'GPU-Collateralized'
-      ? 'text-[#EF4444]'
-      : 'text-slate-200';
-
-  const handleResetFilters = () => {
-    onSelectLayer(null);
-    onSelectStructure('All');
-  };
-
   return (
-    <div className="space-y-2.5">
-      {/* Compact Active-Filter Status Bar Directly Above Blotter */}
-      <div
-        role="status"
-        aria-live="polite"
-        className="bg-[#0D1321] border border-[#1F2937] rounded-md px-3.5 py-2 flex flex-wrap items-center justify-between gap-2.5 text-xs"
-      >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-slate-500">
-            Active Blotter Scope
-          </span>
-          <span className="text-slate-700" aria-hidden="true">
-            |
-          </span>
-          <span className="text-slate-400">
-            Cake Layer:{' '}
-            <strong
-              className={`font-mono ${
-                selectedLayer !== null ? 'text-slate-100' : 'text-slate-300'
-              }`}
-            >
-              {selectedLayer !== null
-                ? `${CAKE_LAYER_MAP[selectedLayer].code} · ${CAKE_LAYER_MAP[selectedLayer].name}`
-                : 'All Layers (L1–L5)'}
-            </strong>
-          </span>
-          <span className="text-slate-700" aria-hidden="true">
-            ·
-          </span>
-          <span className="text-slate-400">
-            Structure Bucket:{' '}
-            <strong className={`font-mono ${structureTextColor}`}>
-              {selectedStructure === 'All' ? 'All Structures' : selectedStructure}
-            </strong>
-          </span>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="font-mono tabular-nums text-[11px] text-slate-400">
-            {filteredBonds.length} / {bonds.length} issues
-          </span>
-          {hasActiveFilter && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded transition-colors whitespace-nowrap"
-            >
-              <RotateCcw className="w-3 h-3 text-[#06B6D4]" aria-hidden="true" />
-              Reset Filters
-            </button>
-          )}
-        </div>
-      </div>
-
-      <section className="bg-[#111827] border border-[#1F2937] rounded-lg overflow-hidden">
-        {/* Blotter Toolbar */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[#1F2937] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-100 mr-1 whitespace-nowrap">
-              Live AI Capital Stack Blotter
-            </h2>
-
-            {/* Structure Filter Pills */}
-            <div
-              role="group"
-              aria-label="Filter blotter by debt structure"
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {STRUCTURE_FILTERS.map((f) => {
-                const active = selectedStructure === f.id;
-                const activeColor =
-                  f.id === 'Senior Unsecured'
-                    ? 'bg-[#0F1E2B] text-[#06B6D4] border-[#06B6D4] shadow-[0_0_12px_-3px_rgba(6,182,212,0.6)]'
-                    : f.id === 'SPV / Project-Backed'
-                    ? 'bg-[#1A1713] text-[#F59E0B] border-[#F59E0B] shadow-[0_0_12px_-3px_rgba(245,158,11,0.6)]'
-                    : f.id === 'GPU-Collateralized'
-                    ? 'bg-[#1A1320] text-[#EF4444] border-[#EF4444] shadow-[0_0_12px_-3px_rgba(239,68,68,0.6)]'
-                    : 'bg-slate-800 text-white border-slate-500';
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => onSelectStructure(f.id)}
-                    aria-pressed={active}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-full border transition-all whitespace-nowrap ${
-                      active
-                        ? activeColor
-                        : 'bg-[#090D16] text-slate-400 border-[#1F2937] hover:text-slate-200 hover:border-slate-600'
-                    }`}
-                  >
-                    {f.label}{' '}
-                    <span className="font-mono tabular-nums text-[11px] opacity-80 ml-0.5">
-                      {structureCounts[f.id]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-        {/* Search + Watchlist Filter */}
+    <section
+      aria-label="Capital Stack Issue Blotter"
+      className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden"
+    >
+      {/* Header Bar */}
+      <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <div className="relative flex-1 sm:w-64">
-            <Search
-              className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search issuer, ticker, recourse, CUSIP..."
-              aria-label="Search capital stack blotter"
-              className="w-full h-8 pl-8 pr-3 rounded-md bg-[#090D16] border border-[#1F2937] text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              if (!isAuthenticated && !watchlistOnly) {
-                onRequestSignIn();
-                return;
-              }
-              setWatchlistOnly((prev) => !prev);
-            }}
-            aria-pressed={watchlistOnly}
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-              watchlistOnly
-                ? 'bg-amber-950/70 border-amber-500/70 text-amber-200'
-                : 'bg-[#090D16] border-[#1F2937] text-slate-400 hover:text-slate-200 hover:border-slate-600'
-            }`}
-          >
-            <Star
-              className={`w-3.5 h-3.5 ${watchlistOnly ? 'fill-amber-400 text-amber-400' : ''}`}
-              aria-hidden="true"
-            />
-            Pinned ({watchlistIds.size})
-          </button>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+            Bond Blotter
+          </h2>
+          <span className="font-mono tabular-nums text-xs text-slate-500 dark:text-zinc-400">
+            Showing {sortedBonds.length} of {totalBondsCount}
+          </span>
         </div>
+        <span className="text-xs text-slate-500 dark:text-zinc-400">
+          Hover a row to spotlight on chart · Click to inspect · Tick 2–4 to compare
+        </span>
       </div>
 
-      {/* Full-Width Dense Institutional Blotter Table */}
-      <div className="overflow-x-auto">
+      {/* Desktop Sticky-Headed Table (5 key columns + compare checkbox) */}
+      <div className="hidden md:block overflow-auto max-h-[560px]">
         <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-[#1F2937] bg-[#0D1321] text-[11px] font-medium text-slate-400">
-              <th className="py-2.5 px-4 sm:px-5">Issuer</th>
+          <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-[#0d0e12] border-b border-slate-200 dark:border-zinc-800 shadow-[0_1px_0_0_rgba(148,163,184,0.15)]">
+            <tr className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+              <th className="py-2.5 pl-4 pr-2 w-11 text-center" aria-label="Compare selection">
+                <span className="font-mono text-[10px]">Cmp</span>
+              </th>
+              <th className="py-2.5 px-3">
+                <button
+                  type="button"
+                  onClick={() => toggleSort('issuer')}
+                  className="hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
+                >
+                  Issuer &amp; Instrument
+                  <SortArrow col="issuer" />
+                </button>
+              </th>
               <th className="py-2.5 px-3 whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => toggleSort('cakeLayer')}
-                  className="hover:text-slate-100 transition-colors"
+                  className="hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
                 >
-                  Cake Layer
+                  Layer &amp; Tier
                   <SortArrow col="cakeLayer" />
                 </button>
               </th>
-              <th className="py-2.5 px-3 whitespace-nowrap">Debt Structure</th>
-              <th className="py-2.5 px-3 whitespace-nowrap">Recourse / Backstop</th>
               <th className="py-2.5 px-3 text-right whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => toggleSort('effectiveParM')}
-                  className="hover:text-slate-100 transition-colors"
+                  className="hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
                 >
-                  {parViewMode === 'ai_capex' ? 'AI Share ($M)' : 'Size ($M)'}
+                  {parViewMode === 'ai_capex' ? 'AI-Share Par ($M)' : 'Par Size ($M)'}
                   <SortArrow col="effectiveParM" />
                 </button>
               </th>
               <th className="py-2.5 px-3 text-right whitespace-nowrap">
                 <button
                   type="button"
-                  onClick={() => toggleSort('coupon')}
-                  className="hover:text-slate-100 transition-colors"
+                  onClick={() => toggleSort('ytw')}
+                  className="hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
                 >
-                  Coupon
-                  <SortArrow col="coupon" />
+                  Yield / Coupon
+                  <SortArrow col="ytw" />
                 </button>
               </th>
-              <th className="py-2.5 px-3 text-right whitespace-nowrap">
+              <th className="py-2.5 pl-3 pr-5 text-right whitespace-nowrap">
                 <button
                   type="button"
                   onClick={() => toggleSort('oas')}
-                  className="hover:text-slate-100 transition-colors"
+                  className="hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
                 >
-                  Live OAS (bps)
+                  Spread (OAS)
                   <SortArrow col="oas" />
                 </button>
               </th>
-              <th className="py-2.5 px-3 text-right whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => toggleSort('maturityYear')}
-                  className="hover:text-slate-100 transition-colors"
-                >
-                  Maturity
-                  <SortArrow col="maturityYear" />
-                </button>
-              </th>
-              <th className="py-2.5 px-4 text-center whitespace-nowrap">Pin</th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-[#1F2937]/80 text-xs">
-            {filteredBonds.length === 0 ? (
+          <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/70 text-xs">
+            {isHydrating && sortedBonds.length === 0 ? (
+              Array.from({ length: 6 }).map((_, idx) => (
+                <tr key={`skel-${idx}`} className="animate-pulse">
+                  <td colSpan={6} className="py-3.5 px-5">
+                    <div className="h-4 rounded bg-slate-100 dark:bg-zinc-900 w-full" />
+                  </td>
+                </tr>
+              ))
+            ) : sortedBonds.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-10 px-5 text-center text-slate-400">
-                  No bonds match the current layer, structure, or search filter.{' '}
+                <td colSpan={6} className="py-10 px-5 text-center text-slate-500 dark:text-zinc-400">
+                  No bonds match your current filter criteria.{' '}
                   <button
                     type="button"
-                    onClick={() => {
-                      onSelectLayer(null);
-                      onSelectStructure('All');
-                      setQuery('');
-                      setWatchlistOnly(false);
-                    }}
-                    className="text-cyan-400 hover:underline font-medium ml-1"
+                    onClick={onResetFilters}
+                    className="text-sky-600 dark:text-sky-400 hover:underline font-medium ml-1"
                   >
                     Reset all filters
                   </button>
                 </td>
               </tr>
             ) : (
-              filteredBonds.map((bond) => {
-                const pinned = watchlistIds.has(bond.id);
-                const layerMeta = CAKE_LAYER_MAP[bond.cakeLayer];
-                const yearsToMat = Math.max(1, bond.maturityYear - 2026);
-                const bondStale = isBondStale(bond);
-                const sourceType = getBondSourceType(bond);
+              sortedBonds.map((bond) => {
+                const layerSpec = LAYER_PALETTE[bond.cakeLayer];
+                const layerColor = getLayerColor(bond.cakeLayer, theme);
+                const tierBucket = getBondCreditTierBucket(bond);
+                const tierSpec = CREDIT_TIER_PALETTE[tierBucket];
+                const isPending = bond.dealStatus === 'Pending Syndication';
                 const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
-                const oasColor =
-                  bond.oasChange1D > 0
-                    ? 'text-red-400'
-                    : bond.oasChange1D < 0
-                    ? 'text-emerald-400'
-                    : 'text-slate-400';
+                const isCompared = compareIdSet.has(bond.id);
+                const isHovered = hoveredBondId === bond.id;
+                const isSelected = selectedBondId === bond.id;
+                const disableCheck = !isCompared && compareAtLimit;
+                const oasDelta = isStressActive
+                  ? Math.round(bond.oas - (baselineOasById[bond.id] ?? bond.oas))
+                  : 0;
 
                 return (
                   <tr
                     key={bond.id}
                     onClick={() => onSelectBond(bond)}
-                    className="hover:bg-[#162033] cursor-pointer transition-colors group"
+                    onMouseEnter={() => onHoverBond(bond.id)}
+                    onMouseLeave={() => onHoverBond(null)}
+                    className={`cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-sky-50/90 dark:bg-sky-400/10'
+                        : isHovered
+                        ? 'bg-slate-50 dark:bg-zinc-900/90'
+                        : 'hover:bg-slate-50/80 dark:hover:bg-zinc-900/60'
+                    }`}
                   >
-                    <td className="py-2.5 px-4 sm:px-5 min-w-[230px]">
-                      <div className="font-medium text-slate-100 group-hover:text-cyan-300 transition-colors flex flex-wrap items-center gap-1.5">
-                        <span>{bond.issuer}</span>
-                        {bond.dealStatus === 'Pending Syndication' && (
-                          <>
-                            <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
-                              PENDING SYNDICATION
-                            </span>
-                            <span className="font-mono text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-950/80 text-amber-200 border border-amber-500/70 whitespace-nowrap">
-                              {sourceType}
-                            </span>
-                          </>
-                        )}
-                        {bondStale && (
-                          <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
-                            STALE (&gt;90d)
+                    {/* Compare Checkbox */}
+                    <td
+                      className="py-2.5 pl-4 pr-2 text-center"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={isCompared}
+                        disabled={disableCheck}
+                        onClick={() => onToggleCompare(bond.id)}
+                        aria-label={
+                          isCompared
+                            ? `Remove ${bond.issuer} from comparison`
+                            : `Add ${bond.issuer} to comparison`
+                        }
+                        title={
+                          disableCheck
+                            ? 'Maximum 4 bonds can be compared at once'
+                            : isCompared
+                            ? 'Remove from comparison'
+                            : 'Select for comparison'
+                        }
+                        className={`w-4 h-4 rounded border inline-flex items-center justify-center transition-colors ${
+                          isCompared
+                            ? 'bg-sky-600 dark:bg-sky-400 border-sky-600 dark:border-sky-400 text-white dark:text-zinc-950'
+                            : disableCheck
+                            ? 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 opacity-40 cursor-not-allowed'
+                            : 'bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-700 hover:border-sky-500'
+                        }`}
+                      >
+                        {isCompared && <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />}
+                      </button>
+                    </td>
+
+                    {/* 1. Issuer & Instrument */}
+                    <td className="py-2.5 px-3 min-w-[260px]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-zinc-300">
+                          {bond.ticker}
+                        </span>
+                        <span className="font-medium text-slate-900 dark:text-zinc-100 leading-snug">
+                          {bond.issuer}
+                        </span>
+                        {isPending && (
+                          <span className="font-mono text-[10.5px] font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                            · Pending Syndication
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] font-mono tabular-nums text-slate-400 mt-0.5 flex flex-wrap items-center gap-1">
-                        <span>{bond.ticker}</span>
-                        <span className="text-slate-600">·</span>
-                        {bond.rating === 'Expected IG' ? (
-                          <span className="text-[10px] font-semibold px-1.5 py-0 rounded bg-amber-950/90 text-amber-300 border border-amber-500/70">
-                            Expected IG
-                          </span>
-                        ) : (
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-1.5">
+                        <span>{bond.structureBucket}</span>
+                        {bond.instrumentType && (
                           <>
-                            <span className="text-slate-200">{bond.rating}</span>
-                            <span
-                              className={`text-[10px] font-semibold px-1 py-0 rounded ${
-                                bond.creditTier === 'IG'
-                                  ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/70'
-                                  : 'bg-amber-950/70 text-amber-300 border border-amber-800/60'
-                              }`}
-                            >
-                              {bond.creditTier}
-                            </span>
+                            <span aria-hidden="true">·</span>
+                            <span>{bond.instrumentType}</span>
                           </>
                         )}
-                        <span className="text-slate-600">·</span>
-                        <span>{bond.debtToAssetPct}% D/A</span>
-                        <span className="text-slate-600">·</span>
-                        <span>
-                          {bond.oid ? `OID ${bond.oid}` : `Px ${bond.price.toFixed(2)}`}
-                        </span>
                         {filingSourceDate && (
                           <>
-                            <span className="text-slate-600">·</span>
-                            <span className="text-slate-500">
+                            <span aria-hidden="true">·</span>
+                            <span className="font-mono">
                               Filing / Source Date: {filingSourceDate}
                             </span>
                           </>
                         )}
-                        {bond.instrumentType && (
-                          <>
-                            <span className="text-slate-600">·</span>
-                            {renderInstrumentSubTag(bond.instrumentType)}
-                          </>
-                        )}
                       </div>
                     </td>
 
+                    {/* 2. Layer & Credit Tier */}
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      <span className="font-mono tabular-nums font-semibold text-slate-200">
-                        {layerMeta.code}
-                      </span>
-                      <span className="text-slate-500 mx-1">·</span>
-                      <span className="text-slate-300">{layerMeta.shortName}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-800 dark:text-zinc-200">
+                          <span
+                            className="w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: layerColor }}
+                            aria-hidden="true"
+                          />
+                          <span>{layerSpec.code}</span>
+                        </span>
+                        <span className="text-slate-300 dark:text-zinc-700">·</span>
+                        <span className={`font-mono text-[11px] font-semibold ${tierSpec.textClass}`}>
+                          {tierBucket}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-slate-500 dark:text-zinc-400">
+                        {layerSpec.shortLabel}
+                        {bond.rating !== 'Expected IG' ? ` · ${bond.rating}` : ''}
+                      </div>
                     </td>
 
-                    <td className="py-2.5 px-3 whitespace-nowrap">
-                      {renderBadge(bond.structureBucket)}
-                    </td>
-
-                    <td className="py-2.5 px-3 text-slate-300 max-w-[260px] truncate">
-                      {bond.recourseLabel}
-                    </td>
-
+                    {/* 3. Par Size ($M) */}
                     <td
                       className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap"
                       title={formatAiShareBadgeLabel(bond.aiSharePct)}
@@ -503,77 +319,43 @@ export function CapitalStackBlotter({
                       <div
                         className={
                           parViewMode === 'ai_capex'
-                            ? 'font-semibold text-cyan-300'
-                            : 'text-slate-200'
+                            ? 'font-semibold text-sky-700 dark:text-sky-400'
+                            : 'font-medium text-slate-900 dark:text-zinc-100'
                         }
                       >
-                        ${bond.effectiveParM.toLocaleString()}
+                        ${bond.effectiveParM.toLocaleString()}M
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[11px] text-slate-500 dark:text-zinc-400">
                         {parViewMode === 'ai_capex'
-                          ? `${bond.aiSharePct}% of $${bond.issueSizeM.toLocaleString()}`
-                          : `${bond.aiSharePct}% AI`}
+                          ? `${bond.aiSharePct}% of $${bond.issueSizeM.toLocaleString()}M`
+                          : `${bond.aiSharePct}% AI est.`}
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-200 whitespace-nowrap">
-                      {formatBondCoupon(bond)}
-                    </td>
-
+                    {/* 4. Yield / Coupon */}
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
-                      <div className="font-semibold text-slate-100">{bond.oas}</div>
-                      <div className={`text-[10px] ${oasColor}`}>
-                        {bond.oasChange1D > 0 ? '+' : ''}
-                        {bond.oasChange1D} bps 1D
+                      <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                        {bond.ytw.toFixed(2)}%
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                        {formatBondCoupon(bond)}
                       </div>
                     </td>
 
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">
-                      <div>{bond.maturityLabel ?? bond.maturityYear}</div>
-                      <div
-                        className={`text-[10px] ${
-                          yearsToMat > 4 && bond.structureBucket !== 'Senior Unsecured'
-                            ? 'text-amber-400'
-                            : 'text-slate-500'
-                        }`}
-                      >
-                        {bond.maturityLabel
-                          ? `${bond.duration.toFixed(1)}y dur`
-                          : `${yearsToMat}.0y tenor`}
+                    {/* 5. Spread (OAS) */}
+                    <td className="py-2.5 pl-3 pr-5 text-right font-mono tabular-nums whitespace-nowrap">
+                      <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                        {bond.oas} bps
+                        {oasDelta !== 0 && (
+                          <span className="ml-1 text-[10.5px] text-amber-700 dark:text-amber-300">
+                            ({oasDelta > 0 ? '+' : ''}
+                            {oasDelta})
+                          </span>
+                        )}
                       </div>
-                    </td>
-
-                    <td
-                      className="py-2.5 px-4 text-center"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (!isAuthenticated) {
-                            onRequestSignIn();
-                            return;
-                          }
-                          onToggleWatchlist(bond.id);
-                        }}
-                        aria-label={
-                          pinned
-                            ? `Remove ${bond.issuer} from watchlist`
-                            : `Pin ${bond.issuer} to watchlist`
-                        }
-                        aria-pressed={pinned}
-                        className="p-1.5 rounded hover:bg-slate-800 transition-colors"
-                      >
-                        <Star
-                          className={`w-3.5 h-3.5 ${
-                            pinned
-                              ? 'fill-amber-400 text-amber-400'
-                              : 'text-slate-500 hover:text-slate-300'
-                          }`}
-                        />
-                      </button>
+                      <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                        {bond.maturityLabel ?? `Due ${bond.maturityYear}`}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -583,14 +365,141 @@ export function CapitalStackBlotter({
         </table>
       </div>
 
-      {/* Footer count strip */}
-      <div className="px-4 sm:px-5 py-2.5 border-t border-[#1F2937] bg-[#0D1321] flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span className="font-mono tabular-nums">
-          Showing {filteredBonds.length} of {bonds.length} tracked AI infrastructure bonds
-        </span>
-        <span>Click any row to open full credit tearsheet, OAS history &amp; covenant audit</span>
+      {/* Mobile Stacked Card List (< 768px) */}
+      <div className="md:hidden divide-y divide-slate-200 dark:divide-zinc-800">
+        {sortedBonds.length === 0 ? (
+          <div className="py-10 px-4 text-center text-xs text-slate-500 dark:text-zinc-400">
+            No bonds match your current filters.{' '}
+            <button
+              type="button"
+              onClick={onResetFilters}
+              className="text-sky-600 dark:text-sky-400 hover:underline font-medium ml-1"
+            >
+              Reset all filters
+            </button>
+          </div>
+        ) : (
+          sortedBonds.map((bond) => {
+            const layerSpec = LAYER_PALETTE[bond.cakeLayer];
+            const layerColor = getLayerColor(bond.cakeLayer, theme);
+            const tierBucket = getBondCreditTierBucket(bond);
+            const tierSpec = CREDIT_TIER_PALETTE[tierBucket];
+            const isPending = bond.dealStatus === 'Pending Syndication';
+            const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
+            const isCompared = compareIdSet.has(bond.id);
+            const disableCheck = !isCompared && compareAtLimit;
+
+            return (
+              <div
+                key={bond.id}
+                onClick={() => onSelectBond(bond)}
+                className="p-4 active:bg-slate-50 dark:active:bg-zinc-900/90 transition-colors cursor-pointer"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: layerColor }}
+                        aria-hidden="true"
+                      />
+                      <span className="font-semibold text-slate-800 dark:text-zinc-200">
+                        {bond.ticker}
+                      </span>
+                      <span className="text-slate-400 dark:text-zinc-600">·</span>
+                      <span className="text-slate-500 dark:text-zinc-400">{layerSpec.code}</span>
+                      <span className="text-slate-400 dark:text-zinc-600">·</span>
+                      <span className={`font-semibold ${tierSpec.textClass}`}>{tierBucket}</span>
+                      {isPending && (
+                        <>
+                          <span className="text-slate-400 dark:text-zinc-600">·</span>
+                          <span className="font-semibold text-amber-700 dark:text-amber-300">
+                            Pending
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    <div className="mt-1 text-sm font-medium text-slate-900 dark:text-zinc-100 leading-snug">
+                      {bond.issuer}
+                    </div>
+                  </div>
+
+                  {/* 44px touch-friendly compare toggle */}
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isCompared}
+                    disabled={disableCheck}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleCompare(bond.id);
+                    }}
+                    aria-label={
+                      isCompared
+                        ? `Remove ${bond.issuer} from comparison`
+                        : `Add ${bond.issuer} to comparison`
+                    }
+                    className="min-w-[44px] min-h-[44px] -mr-2 -mt-2 flex items-center justify-center shrink-0"
+                  >
+                    <span
+                      className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                        isCompared
+                          ? 'bg-sky-600 dark:bg-sky-400 border-sky-600 dark:border-sky-400 text-white dark:text-zinc-950'
+                          : disableCheck
+                          ? 'bg-slate-100 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 opacity-40'
+                          : 'bg-white dark:bg-zinc-950 border-slate-300 dark:border-zinc-700'
+                      }`}
+                    >
+                      {isCompared && <Check className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />}
+                    </span>
+                  </button>
+                </div>
+
+                <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-zinc-800/70 grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
+                  <div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">
+                      {parViewMode === 'ai_capex' ? 'AI Size' : 'Par Size'}
+                    </div>
+                    <div
+                      className={
+                        parViewMode === 'ai_capex'
+                          ? 'font-semibold text-sky-700 dark:text-sky-400'
+                          : 'font-semibold text-slate-900 dark:text-zinc-100'
+                      }
+                    >
+                      ${bond.effectiveParM.toLocaleString()}M
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">YTW / Cpn</div>
+                    <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                      {bond.ytw.toFixed(2)}%
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400 truncate">
+                      {formatBondCoupon(bond)}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">Spread</div>
+                    <div className="font-semibold text-slate-900 dark:text-zinc-100">
+                      {bond.oas} bps
+                    </div>
+                    <div className="text-[10px] text-slate-500 dark:text-zinc-400">
+                      {bond.maturityLabel ?? bond.maturityYear}
+                    </div>
+                  </div>
+                </div>
+
+                {filingSourceDate && (
+                  <div className="mt-2 text-[10.5px] font-mono text-slate-500 dark:text-zinc-400">
+                    Filing / Source Date: {filingSourceDate}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
       </div>
-      </section>
-    </div>
+    </section>
   );
 }

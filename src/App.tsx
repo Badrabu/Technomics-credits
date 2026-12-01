@@ -1,1262 +1,1067 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  Bell,
   BookOpen,
-  ExternalLink,
-  FileLock2,
-  Globe,
-  Pause,
-  Play,
-  Radar,
+  Columns2,
+  Moon,
   RotateCcw,
-  Target,
+  Search,
+  SlidersHorizontal,
+  Sun,
   X,
 } from 'lucide-react';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import {
-  STRESS_SCENARIO_MAP,
-  STRESS_SCENARIOS,
-  useLiveMarketFeed,
-  type StressScenarioId,
-} from './hooks/useLiveMarketFeed';
-import { CapitalStackCake } from './components/CapitalStackCake';
-import { RiskMatrixPanel } from './components/RiskMatrixPanel';
+import { useLiveMarketFeed } from './hooks/useLiveMarketFeed';
+import { HeroScatterPlot } from './components/HeroScatterPlot';
+import { SecondaryChartsPanel } from './components/SecondaryChartsPanel';
+import { StressTestPanel } from './components/StressTestPanel';
 import { CapitalStackBlotter } from './components/CapitalStackBlotter';
 import { BondDetailDrawer } from './components/BondDetailDrawer';
-import { AlertsView } from './components/AlertsView';
-import { ProprietaryInsightsView } from './components/ProprietaryInsightsView';
+import { BondCompareModal } from './components/BondCompareModal';
+import { FilingRadarCollapsible } from './components/FilingRadarCollapsible';
 import {
   formatShortAsOfDate,
   getBondSourceType,
-  type BenchmarkId,
   type CakeLayer,
   type LiveBond,
   type ParViewMode,
-  type TerminalStructureBucket,
 } from './data/bondUniverse';
+import {
+  CREDIT_TIER_LIST,
+  getBondCreditTierBucket,
+  getIssuerFamilyName,
+  getLayerColor,
+  LAYER_LIST,
+  type CreditTierBucket,
+  type ThemeMode,
+} from './lib/themeAndPalette';
 
-function DashboardTerminal() {
-  const {
-    user,
-    profile,
-    authBusy,
-    signIn,
-    updateDeskFocus,
-    alertRules,
-    alertEvents,
-    insightNotes,
-    watchlistIds,
-    createAlertRule,
-    toggleAlertRule,
-    deleteAlertRule,
-    recordAlertEvent,
-    updateAlertEventStatus,
-    deleteAlertEvent,
-    createInsightNote,
-    updateInsightNote,
-    deleteInsightNote,
-    toggleWatchlist,
-  } = useAuth();
+type StatusFilter = 'All' | 'Closed' | 'Pending';
 
-  const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkId>('ICE_HY');
+const EMPTY_RULES: never[] = [];
+
+function getInitialTheme(): ThemeMode {
+  try {
+    const saved = window.localStorage.getItem('technomics_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Ignore storage restriction
+  }
+  return 'dark';
+}
+
+function DashboardApp() {
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [parViewMode, setParViewMode] = useState<ParViewMode>('full');
+  const [selectedIssuerTicker, setSelectedIssuerTicker] = useState<string>('ALL');
   const [selectedLayer, setSelectedLayer] = useState<CakeLayer | null>(null);
-  const [selectedStructure, setSelectedStructure] = useState<'All' | TerminalStructureBucket>(
-    'All'
-  );
+  const [selectedCreditTier, setSelectedCreditTier] = useState<'All' | CreditTierBucket>('All');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [hoveredBondId, setHoveredBondId] = useState<string | null>(null);
   const [selectedBondId, setSelectedBondId] = useState<string | null>(null);
-  const [activeDrawer, setActiveDrawer] = useState<'alerts' | 'insights' | 'methodology' | null>(
-    null
-  );
-  const [alertPreselectBondId, setAlertPreselectBondId] = useState<string | null>(null);
-  const [insightPreselectBondId, setInsightPreselectBondId] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+  const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
+  const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+
+  const noopPersistAlert = useCallback(async () => {}, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem('technomics_theme', theme);
+    } catch {
+      // Ignore storage restriction
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (!isMethodologyOpen && !isMobileFilterOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMethodologyOpen(false);
+        setIsMobileFilterOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMethodologyOpen, isMobileFilterOpen]);
 
   const {
     bonds,
+    isHydrating,
     macroBenchmarks,
     pendingDeals,
     markFilingReviewed,
     baselineOasById,
-    baselineUst10y,
+    baselinePriceById,
+    baselineYtwById,
     activeScenario,
     shockScope,
-    shockedTargetBondId,
     changeShockScope,
     selectedBondStressImpact,
     applyStressScenario,
     resetToBaseline,
-    benchmarks,
     activeBenchmark,
     ust10y,
     sofr,
-    compositeMetrics,
-    isLive,
-    setIsLive,
-    lastUpdated,
-    sessionAlerts,
-    latestToastAlert,
-    dismissToast,
-    simulateMarketShock,
-    updateSessionAlertStatus,
   } = useLiveMarketFeed({
-    selectedBenchmark,
+    selectedBenchmark: 'ICE_HY',
     parViewMode,
     selectedBondId,
-    userRules: alertRules,
-    isAuthenticated: Boolean(user),
-    onPersistAlert: recordAlertEvent,
+    userRules: EMPTY_RULES,
+    isAuthenticated: false,
+    onPersistAlert: noopPersistAlert,
   });
 
-  const activeScenarioMeta = STRESS_SCENARIO_MAP[activeScenario];
-  const isShockActive = activeScenario !== 'base';
-  const ustDeltaBps = Math.round((ust10y - baselineUst10y) * 100);
   const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
   const ust10yAsOfLabel = formatShortAsOfDate(macroBenchmarks.ust10y_as_of);
-  const benchmarkCardList = useMemo(
-    () => [benchmarks.ICE_HY, benchmarks.ICE_IG, benchmarks.BBG_HY_TECH, benchmarks.ICE_BB_B],
-    [benchmarks]
-  );
+
+  // Build issuer dropdown list grouped cleanly by ticker family
+  const issuerOptions = useMemo(() => {
+    const map = new Map<string, { ticker: string; name: string; count: number; parM: number }>();
+    for (const b of bonds) {
+      const existing = map.get(b.ticker);
+      if (existing) {
+        existing.count += 1;
+        existing.parM += b.issueSizeM;
+      } else {
+        map.set(b.ticker, {
+          ticker: b.ticker,
+          name: getIssuerFamilyName(b),
+          count: 1,
+          parM: b.issueSizeM,
+        });
+      }
+    }
+    return [...map.values()].sort((a, b) => b.parM - a.parM);
+  }, [bonds]);
+
+  // Unified filtered universe shared by Summary Strip, Hero Chart, Secondary Charts, Stress Panel, and Blotter
+  const filteredBonds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return bonds.filter((b) => {
+      if (selectedIssuerTicker !== 'ALL' && b.ticker !== selectedIssuerTicker) return false;
+      if (selectedLayer !== null && b.cakeLayer !== selectedLayer) return false;
+      if (selectedCreditTier !== 'All' && getBondCreditTierBucket(b) !== selectedCreditTier) {
+        return false;
+      }
+      if (statusFilter === 'Closed' && b.dealStatus === 'Pending Syndication') return false;
+      if (statusFilter === 'Pending' && b.dealStatus !== 'Pending Syndication') return false;
+      if (q) {
+        const hay =
+          `${b.issuer} ${getIssuerFamilyName(b)} ${b.ticker} ${b.cusip} ${b.structureBucket} ${
+            b.instrumentType ?? ''
+          } ${b.rating} ${b.creditTier} L${b.cakeLayer}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [
+    bonds,
+    selectedIssuerTicker,
+    selectedLayer,
+    selectedCreditTier,
+    statusFilter,
+    searchQuery,
+  ]);
+
+  // Summary strip figures: Pending Syndication stays strictly outside Closed Par totals
+  const summaryStats = useMemo(() => {
+    const closedBonds = filteredBonds.filter((b) => b.dealStatus !== 'Pending Syndication');
+    const pendingBonds = filteredBonds.filter((b) => b.dealStatus === 'Pending Syndication');
+
+    const closedParM = closedBonds.reduce((s, b) => s + b.effectiveParM, 0);
+    const pendingParM = pendingBonds.reduce((s, b) => s + b.effectiveParM, 0);
+    const totalEffectiveParM = closedParM + pendingParM;
+
+    const weightedYtw =
+      totalEffectiveParM > 0
+        ? filteredBonds.reduce((s, b) => s + b.ytw * b.effectiveParM, 0) / totalEffectiveParM
+        : 0;
+    const weightedOas =
+      totalEffectiveParM > 0
+        ? Math.round(
+            filteredBonds.reduce((s, b) => s + b.oas * b.effectiveParM, 0) / totalEffectiveParM
+          )
+        : 0;
+
+    return {
+      closedParB: closedParM / 1000,
+      pendingParB: pendingParM / 1000,
+      closedCount: closedBonds.length,
+      pendingCount: pendingBonds.length,
+      filteredCount: filteredBonds.length,
+      weightedYtw,
+      weightedOas,
+    };
+  }, [filteredBonds]);
+
   const sourceTypeCounts = useMemo(() => {
     let secCount = 0;
     let irCount = 0;
     let pressCount = 0;
     for (const b of bonds) {
       const st = getBondSourceType(b);
-      if (st === 'SEC Filing') {
-        secCount += 1;
-      } else if (st === 'Issuer / IR Disclosure') {
-        irCount += 1;
-      } else {
-        pressCount += 1;
-      }
+      if (st === 'SEC Filing') secCount += 1;
+      else if (st === 'Issuer / IR Disclosure') irCount += 1;
+      else pressCount += 1;
     }
     return { secCount, irCount, pressCount };
   }, [bonds]);
 
-  const getScenarioButtonClasses = (id: StressScenarioId) => {
-    const isActive = activeScenario === id;
-    if (!isActive) {
-      return 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/70';
-    }
-    if (id === 'gpu_obsolescence') {
-      return 'bg-[#EF4444] text-white font-semibold shadow-[0_0_12px_-2px_rgba(239,68,68,0.75)]';
-    }
-    if (id === 'capex_pause') {
-      return 'bg-[#F59E0B] text-slate-950 font-semibold shadow-[0_0_12px_-2px_rgba(245,158,11,0.75)]';
-    }
-    if (id === 'rates_100bps') {
-      return 'bg-[#06B6D4] text-slate-950 font-semibold shadow-[0_0_12px_-2px_rgba(6,182,212,0.75)]';
-    }
-    return 'bg-slate-800 text-slate-100 font-medium';
-  };
+  const activeFilterCount =
+    (selectedIssuerTicker !== 'ALL' ? 1 : 0) +
+    (selectedLayer !== null ? 1 : 0) +
+    (selectedCreditTier !== 'All' ? 1 : 0) +
+    (statusFilter !== 'All' ? 1 : 0) +
+    (searchQuery.trim() ? 1 : 0);
 
-  useEffect(() => {
-    if (!activeDrawer) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setActiveDrawer(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeDrawer]);
+  const handleResetFilters = useCallback(() => {
+    setSelectedIssuerTicker('ALL');
+    setSelectedLayer(null);
+    setSelectedCreditTier('All');
+    setStatusFilter('All');
+    setSearchQuery('');
+  }, []);
 
   const selectedBond: LiveBond | null = useMemo(() => {
     if (!selectedBondId) return null;
     return bonds.find((b) => b.id === selectedBondId) || null;
   }, [selectedBondId, bonds]);
 
-  const openAlertCount = useMemo(() => {
-    if (user) {
-      const persistedOpen = alertEvents.filter((e) => e.status === 'open').length;
-      const localOpen = sessionAlerts.filter((e) => !e.persisted && e.status === 'open').length;
-      return persistedOpen + localOpen;
-    }
-    return sessionAlerts.filter((e) => e.status === 'open').length;
-  }, [user, alertEvents, sessionAlerts]);
+  const comparedBonds: LiveBond[] = useMemo(() => {
+    const byId = new Map(bonds.map((b) => [b.id, b]));
+    return compareIds.map((id) => byId.get(id)).filter((b): b is LiveBond => Boolean(b));
+  }, [bonds, compareIds]);
 
-  const handleCreateAlertFromDrawer = (bond: LiveBond) => {
-    setSelectedBondId(null);
-    setAlertPreselectBondId(bond.id);
-    setActiveDrawer('alerts');
-  };
+  const handleToggleCompare = useCallback((bondId: string) => {
+    setCompareIds((prev) => {
+      if (prev.includes(bondId)) {
+        const next = prev.filter((id) => id !== bondId);
+        if (next.length < 2) setIsCompareModalOpen(false);
+        return next;
+      }
+      if (prev.length >= 4) return prev;
+      return [...prev, bondId];
+    });
+  }, []);
 
-  const handleOpenInsightsFromDrawer = (bond: LiveBond) => {
-    setSelectedBondId(null);
-    setInsightPreselectBondId(bond.id);
-    setActiveDrawer('insights');
-  };
-
-  const handleSelectBondFromSideDrawer = (bondId: string) => {
-    setActiveDrawer(null);
-    setSelectedBondId(bondId);
-  };
-
-  const formattedClock = lastUpdated.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
+  const handleClearCompare = useCallback(() => {
+    setCompareIds([]);
+    setIsCompareModalOpen(false);
+  }, []);
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col">
-      {/* Skip to workspace link */}
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#09090b] dark:text-zinc-100 flex flex-col overflow-x-hidden">
       <a
-        href="#main-terminal"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-cyan-400 focus:text-slate-950 focus:rounded-md text-xs font-semibold"
+        href="#main-dashboard"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-sky-600 focus:text-white focus:rounded-lg text-xs font-semibold"
       >
-        Skip to terminal workspace
+        Skip to dashboard
       </a>
 
-      {/* Top Command Header (48px) */}
-      <header className="sticky top-0 z-30 h-12 bg-[#0B111E] border-b border-[#1F2937] px-3 sm:px-5 flex items-center justify-between gap-3">
-        {/* Left: Brand Lockup + Live UST 10Y + Benchmark OAS Toggle */}
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs sm:text-sm font-bold tracking-wider text-slate-100 whitespace-nowrap shrink-0">
-              TECHNOMICS
-            </span>
-            <span
-              className="hidden md:inline text-xs font-mono text-slate-600 shrink-0"
-              aria-hidden="true"
-            >
-              //
-            </span>
-            <span className="hidden md:inline text-xs font-mono tracking-wide text-cyan-400 truncate">
-              AI CAPITAL STACK
-            </span>
-          </div>
-
-          <span className="hidden lg:inline-block h-4 w-px bg-[#1F2937] shrink-0" aria-hidden="true" />
-
-          {/* Live UST 10Y */}
-          <div className="hidden sm:flex items-center gap-1.5 text-xs font-mono tabular-nums whitespace-nowrap shrink-0">
-            <span className="text-slate-500">UST 10Y</span>
-            <span
-              className={`font-semibold ${
-                ustDeltaBps >= 50 ? 'text-[#EF4444]' : 'text-slate-200'
-              }`}
-            >
-              {ust10y.toFixed(2)}%
-            </span>
-            {ustDeltaBps !== 0 && (
-              <span className="text-[10px] font-semibold text-[#F59E0B]">
-                ({ustDeltaBps > 0 ? '+' : ''}
-                {ustDeltaBps}bp)
+      {/* 1. Top Bar */}
+      <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-sm border-b border-slate-200 dark:border-zinc-800">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-zinc-100 whitespace-nowrap">
+                TECHNOMICS
+              </h1>
+              <span className="text-xs font-medium text-sky-700 dark:text-sky-400 whitespace-nowrap">
+                AI Capital Stack Monitor
               </span>
-            )}
-          </div>
-
-          {/* Active Benchmark OAS + ICE_HY / IG Toggle */}
-          <div className="hidden 2xl:flex items-center gap-2 shrink-0">
-            <div
-              role="group"
-              aria-label="Toggle active credit benchmark"
-              className="inline-flex items-center p-0.5 bg-[#090D16] border border-[#1F2937] rounded"
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedBenchmark('ICE_HY')}
-                aria-pressed={selectedBenchmark === 'ICE_HY'}
-                className={`px-2 py-0.5 text-[11px] font-mono font-medium rounded-xs transition-colors whitespace-nowrap ${
-                  selectedBenchmark === 'ICE_HY'
-                    ? 'bg-slate-800 text-amber-300'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                ICE_HY
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedBenchmark('ICE_IG')}
-                aria-pressed={selectedBenchmark === 'ICE_IG'}
-                className={`px-2 py-0.5 text-[11px] font-mono font-medium rounded-xs transition-colors whitespace-nowrap ${
-                  selectedBenchmark === 'ICE_IG'
-                    ? 'bg-slate-800 text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                IG
-              </button>
             </div>
-            <span className="text-xs font-mono tabular-nums text-slate-300 whitespace-nowrap">
-              {activeBenchmark.code}:{' '}
-              <strong className="text-slate-100">{activeBenchmark.oas} bps</strong>
-            </span>
-          </div>
-        </div>
-
-        {/* Right: 3-Scenario Stress-Test Switcher + Reset + Stream Control + Alerts + Notes + Auth */}
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Segmented 3-Scenario Stress-Test Bar (Desktop lg+) */}
-          <div
-            role="group"
-            aria-label="Wall Street credit stress-test scenarios"
-            className="hidden lg:inline-flex items-center p-0.5 bg-[#090D16] border border-[#1F2937] rounded shrink-0"
-          >
-            {STRESS_SCENARIOS.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                onClick={() => applyStressScenario(sc.id)}
-                aria-pressed={activeScenario === sc.id}
-                title={sc.bannerDetail}
-                className={`px-2 py-1 text-[11px] font-mono rounded-xs transition-all whitespace-nowrap ${getScenarioButtonClasses(
-                  sc.id
-                )}`}
-              >
-                {sc.label}
-              </button>
-            ))}
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
+              Curated {bonds.length}-issue desk sample, not the full market
+            </p>
           </div>
 
-          {/* Dedicated One-Click Reset Button whenever a non-base scenario is active */}
-          {isShockActive && (
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={resetToBaseline}
-              aria-label="Reset stress-test scenario to base snapshot"
-              className="hidden lg:inline-flex items-center gap-1 h-8 px-2.5 text-[11px] font-mono font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="inline-flex items-center justify-center min-w-[38px] min-h-[38px] px-2.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
-              <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
-              <span>Reset</span>
+              {theme === 'dark' ? (
+                <Sun className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              )}
             </button>
-          )}
 
-          {/* Live / Paused Stream Toggle */}
-          <button
-            type="button"
-            onClick={() => setIsLive((prev) => !prev)}
-            aria-pressed={isLive}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-slate-200 bg-[#111827] border border-[#1F2937] hover:border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
-          >
-            {isLive ? (
-              <Pause className="w-3 h-3 text-emerald-400" aria-hidden="true" />
-            ) : (
-              <Play className="w-3 h-3 text-slate-400" aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline text-[11px]">
-              {isLive ? 'Live' : 'Paused'}
-            </span>
-            <span className="hidden xl:inline font-mono tabular-nums text-[11px] text-slate-400">
-              {formattedClock}
-            </span>
-          </button>
-
-          {/* Alerts Drawer Trigger */}
-          <button
-            type="button"
-            onClick={() => setActiveDrawer(activeDrawer === 'alerts' ? null : 'alerts')}
-            aria-label={`Open market alerts (${openAlertCount} open)`}
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-              activeDrawer === 'alerts'
-                ? 'bg-slate-800 border-amber-500/70 text-amber-200'
-                : 'bg-[#111827] border-[#1F2937] text-slate-200 hover:border-slate-600'
-            }`}
-          >
-            <Bell className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-            <span className="hidden md:inline">Alerts</span>
-            {openAlertCount > 0 && (
-              <span className="font-mono tabular-nums text-[11px] font-semibold px-1.5 py-0.2 rounded bg-red-950/90 text-red-300 border border-red-800/80">
-                {openAlertCount}
-              </span>
-            )}
-          </button>
-
-          {/* Proprietary Notes Drawer Trigger */}
-          <button
-            type="button"
-            onClick={() => setActiveDrawer(activeDrawer === 'insights' ? null : 'insights')}
-            aria-label="Open proprietary desk notes"
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-              activeDrawer === 'insights'
-                ? 'bg-slate-800 border-cyan-500/70 text-cyan-200'
-                : 'bg-[#111827] border-[#1F2937] text-slate-200 hover:border-slate-600'
-            }`}
-          >
-            <FileLock2 className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-            <span className="hidden lg:inline">Notes</span>
-          </button>
-
-          {/* Subtle Methodology & Limits Panel Trigger */}
-          <button
-            type="button"
-            onClick={() =>
-              setActiveDrawer(activeDrawer === 'methodology' ? null : 'methodology')
-            }
-            aria-label="Open methodology and data limits"
-            className={`inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 ${
-              activeDrawer === 'methodology'
-                ? 'bg-slate-800 border-slate-500 text-slate-100'
-                : 'bg-[#0D1321] border-[#1F2937] text-slate-400 hover:text-slate-100 hover:border-slate-600'
-            }`}
-          >
-            <BookOpen className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-            <span className="hidden xl:inline">Methodology &amp; Limits</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setIsMethodologyOpen(true)}
+              aria-label="Open Methodology and Data Limits"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 text-xs font-medium text-slate-800 dark:text-zinc-100 bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+              <span>Methodology &amp; Data Limits</span>
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* 32px Editorial Desk Thesis Strip */}
-      <div
-        role="note"
-        aria-label="Desk Thesis"
-        className="bg-[#0D1321] border-b border-[#1F2937] px-3 sm:px-5 min-h-8 py-1.5 flex items-center"
-      >
-        <div className="max-w-[1600px] w-full mx-auto flex items-baseline gap-2 text-xs leading-snug">
-          <span className="font-mono font-semibold tracking-wider text-[#F59E0B] whitespace-nowrap shrink-0">
-            DESK THESIS (FED FSR NOV 2026):
-          </span>
-          <p className="text-slate-300">{macroBenchmarks.fedMacro.deskThesisText}</p>
-        </div>
-      </div>
-
-      {/* Compact Stress-Test Switcher Sub-bar for Tablet & Mobile (< lg) */}
-      <div className="lg:hidden bg-[#0B111E] border-b border-[#1F2937] px-3 sm:px-5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label="Wall Street credit stress-test scenarios"
-          className="inline-flex flex-wrap items-center gap-1 p-0.5 bg-[#090D16] border border-[#1F2937] rounded"
-        >
-          {STRESS_SCENARIOS.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              onClick={() => applyStressScenario(sc.id)}
-              aria-pressed={activeScenario === sc.id}
-              className={`px-2 py-1 text-[11px] font-mono rounded-xs transition-all whitespace-nowrap ${getScenarioButtonClasses(
-                sc.id
-              )}`}
-            >
-              {sc.label}
-            </button>
-          ))}
-        </div>
-        {isShockActive && (
-          <button
-            type="button"
-            onClick={resetToBaseline}
-            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-mono font-semibold text-slate-100 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded transition-colors whitespace-nowrap"
-          >
-            <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
-            <span>Reset</span>
-          </button>
-        )}
-      </div>
-
-      {/* Active Stress-Test Scenario Strip */}
-      {isShockActive && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`border-b px-3 sm:px-5 py-1.5 flex items-center ${
-            activeScenario === 'gpu_obsolescence'
-              ? 'bg-red-950/45 border-red-800/70'
-              : activeScenario === 'capex_pause'
-              ? 'bg-amber-950/45 border-amber-700/70'
-              : 'bg-cyan-950/45 border-cyan-700/70'
-          }`}
-        >
-          <div className="max-w-[1600px] w-full mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-baseline gap-2 min-w-0">
-              <span
-                className={`font-mono text-[11px] font-semibold tracking-wider uppercase whitespace-nowrap ${
-                  activeScenario === 'gpu_obsolescence'
-                    ? 'text-[#EF4444]'
-                    : activeScenario === 'capex_pause'
-                    ? 'text-[#F59E0B]'
-                    : 'text-[#06B6D4]'
-                }`}
-              >
-                {shockScope === 'selected' ? 'SELECTED BOND SHOCK' : 'FULL MARKET SHOCK'} ·{' '}
-                {activeScenarioMeta.bannerTitle}:
-              </span>
-              <span className="text-slate-200">
-                {shockScope === 'selected' && shockedTargetBondId
-                  ? `Targeted on ${
-                      bonds.find((b) => b.id === shockedTargetBondId)?.issuer ?? shockedTargetBondId
-                    } (all other issues at base).`
-                  : activeScenarioMeta.bannerDetail}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              {(shockScope === 'selected' || selectedBondId) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    changeShockScope(shockScope === 'selected' ? 'market' : 'selected')
-                  }
-                  className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono font-semibold text-amber-200 bg-amber-950/80 hover:bg-amber-900/80 border border-amber-600/70 rounded transition-colors whitespace-nowrap"
-                >
-                  {shockScope === 'selected' ? (
-                    <>
-                      <Globe className="w-3 h-3" aria-hidden="true" />
-                      <span>Expand to Full Market Shock</span>
-                    </>
-                  ) : (
-                    <>
-                      <Target className="w-3 h-3" aria-hidden="true" />
-                      <span>Target Selected Bond Only</span>
-                    </>
-                  )}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={resetToBaseline}
-                className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-mono font-semibold text-slate-100 bg-[#0B111E] hover:bg-slate-800 border border-slate-600 rounded transition-colors whitespace-nowrap shrink-0"
-              >
-                <RotateCcw className="w-3 h-3 text-cyan-400" aria-hidden="true" />
-                <span>Reset to Base</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Benchmark Toggle Sub-strip (visible below 2xl so benchmark switcher stays reachable) */}
-      <div className="2xl:hidden bg-[#0D1321] border-b border-[#1F2937] px-3 sm:px-5 py-1.5 flex items-center justify-between gap-2 text-xs font-mono tabular-nums">
-        <div className="flex items-center gap-2">
-          <span className="text-slate-400">Benchmark:</span>
-          <button
-            type="button"
-            onClick={() => setSelectedBenchmark('ICE_HY')}
-            className={`px-2 py-0.5 rounded text-[11px] ${
-              selectedBenchmark === 'ICE_HY'
-                ? 'bg-slate-800 text-amber-300'
-                : 'text-slate-400'
-            }`}
-          >
-            ICE_HY
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedBenchmark('ICE_IG')}
-            className={`px-2 py-0.5 rounded text-[11px] ${
-              selectedBenchmark === 'ICE_IG'
-                ? 'bg-slate-800 text-cyan-300'
-                : 'text-slate-400'
-            }`}
-          >
-            IG
-          </button>
-        </div>
-        <span className="text-slate-200">
-          {activeBenchmark.code} {activeBenchmark.oas} bps · UST {ust10y.toFixed(2)}%
-        </span>
-      </div>
-
-      {/* Live Automated Market Shift / New Filing Radar Alert Toast */}
-      {latestToastAlert && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`border-b px-4 sm:px-6 py-2 flex items-center justify-between gap-4 text-xs ${
-            latestToastAlert.isNewFilingRadar
-              ? 'bg-cyan-950/65 border-cyan-700/80'
-              : 'bg-amber-950/70 border-amber-700/80'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {latestToastAlert.isNewFilingRadar ? (
-              <>
-                <Radar className="w-4 h-4 text-cyan-400 shrink-0" aria-hidden="true" />
-                <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cyan-900/80 text-cyan-200 border border-cyan-500/60 whitespace-nowrap shrink-0">
-                  NEW FILING RADAR
-                </span>
-                <span className="font-semibold text-slate-100 whitespace-nowrap shrink-0">
-                  {latestToastAlert.bondIssuer}:
-                </span>
-                <span className="text-cyan-100 truncate">{latestToastAlert.headline}</span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-                <span className="font-semibold text-amber-300 whitespace-nowrap">
-                  Market Shift Alert:
-                </span>
-                <span className="text-amber-100 truncate">{latestToastAlert.headline}</span>
-              </>
-            )}
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
-            {latestToastAlert.isNewFilingRadar && latestToastAlert.sourceUrl && (
-              <a
-                href={latestToastAlert.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-medium text-cyan-300 hover:underline whitespace-nowrap"
-              >
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>View Filing</span>
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                dismissToast();
-                setActiveDrawer('alerts');
-              }}
-              className="font-medium text-amber-300 hover:underline whitespace-nowrap"
-            >
-              Open Alerts
-            </button>
-            <button
-              type="button"
-              onClick={dismissToast}
-              aria-label="Dismiss market shift alert"
-              className="text-slate-300 hover:text-white p-1"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Single-Screen Command Workspace */}
+      {/* Main Content */}
       <main
-        id="main-terminal"
-        className="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4"
+        id="main-dashboard"
+        className={`flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5 ${
+          compareIds.length > 0 ? 'pb-24' : 'pb-10'
+        }`}
       >
-        {/* Top Filter Strip: Full Issuance Par vs Direct AI-Capex Share Toggle */}
+        {/* 2. Summary Strip */}
         <section
-          aria-label="Par attribution basis selector"
-          className="bg-[#0D1321] border border-[#1F2937] rounded-lg px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+          aria-label="Portfolio Summary and Macro Snapshots"
+          className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl px-4 sm:px-5 py-3.5 space-y-3"
         >
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
-              Par Attribution Basis
-            </span>
-            <div
-              role="group"
-              aria-label="Toggle between Full Issuance Par and Direct AI-Capex Share"
-              className="inline-flex items-center p-0.5 bg-[#090D16] border border-[#1F2937] rounded-md"
-            >
-              <button
-                type="button"
-                onClick={() => setParViewMode('full')}
-                aria-pressed={parViewMode === 'full'}
-                className={`px-3 py-1.5 text-xs font-mono rounded transition-all whitespace-nowrap ${
-                  parViewMode === 'full'
-                    ? 'bg-slate-800 text-slate-100 font-semibold border border-slate-600/80 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                Full Issuance Par (${Math.round(compositeMetrics.fullParB)}B)
-              </button>
-              <button
-                type="button"
-                onClick={() => setParViewMode('ai_capex')}
-                aria-pressed={parViewMode === 'ai_capex'}
-                className={`px-3 py-1.5 text-xs font-mono rounded transition-all whitespace-nowrap ${
-                  parViewMode === 'ai_capex'
-                    ? 'bg-cyan-950/90 text-cyan-200 font-semibold border border-cyan-500/70 shadow-[0_0_12px_-3px_rgba(6,182,212,0.65)]'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                Direct AI-Capex Share (${compositeMetrics.aiCapexParB.toFixed(1)}B)
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-slate-400">
-            <span>
-              {parViewMode === 'ai_capex' ? (
-                <>
-                  <strong className="text-cyan-300 font-semibold">
-                    {compositeMetrics.aiShareOfFullPct.toFixed(1)}%
-                  </strong>{' '}
-                  AI-attributed (${compositeMetrics.aiCapexParB.toFixed(1)}B of $
-                  {compositeMetrics.fullParB.toFixed(1)}B face · per-issue desk estimates)
-                </>
-              ) : (
-                <>
-                  Showing full face par · Direct AI-Capex Share:{' '}
-                  <strong className="text-cyan-300 font-semibold">
-                    ${compositeMetrics.aiCapexParB.toFixed(1)}B (
-                    {compositeMetrics.aiShareOfFullPct.toFixed(1)}%)
-                  </strong>
-                </>
-              )}
-            </span>
-            <span className="hidden md:inline text-slate-700" aria-hidden="true">
-              |
-            </span>
-            <span className="text-slate-400">
-              Desk Snapshot:{' '}
-              <strong className="text-slate-200">{macroBenchmarks.lastDataSync}</strong> · SOFR{' '}
-              <strong className="text-slate-200">{sofr.toFixed(2)}%</strong> (as of {sofrAsOfLabel}
-              ) · UST 10Y <strong className="text-slate-200">{ust10y.toFixed(2)}%</strong> (as of{' '}
-              {ust10yAsOfLabel})
-            </span>
-          </div>
-        </section>
-
-        {/* ROW 1: 4 Macro Pulse KPI Cards (The Thesis in 3 Seconds) */}
-        <section
-          aria-label="Macro AI Credit Pulse"
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
-        >
-          {/* KPI 1: Closed Reported Debt + Pending Syndication (Pro-Forma) */}
-          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-300">
-                {parViewMode === 'ai_capex'
-                  ? 'Closed Reported Debt (AI Share)'
-                  : 'Closed Reported Debt'}
-              </span>
-              <span className="font-mono tabular-nums text-[11px] text-slate-400 whitespace-nowrap shrink-0">
-                {bonds.length} Issues
-              </span>
-            </div>
-            <div className="mt-2 space-y-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="flex items-baseline gap-2">
-                  <span
-                    className={`text-2xl font-bold font-mono tabular-nums ${
-                      parViewMode === 'ai_capex' ? 'text-cyan-300' : 'text-slate-100'
-                    }`}
-                  >
-                    ${compositeMetrics.closedParB.toFixed(1)}B
-                  </span>
-                  {parViewMode === 'ai_capex' && (
-                    <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                      / ${compositeMetrics.closedFullParB.toFixed(1)}B closed
-                    </span>
-                  )}
+          <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+            {/* 5 Core Figures */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-3 flex-1">
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  {parViewMode === 'ai_capex' ? 'Closed AI-Share Par' : 'Closed Par'}
                 </div>
-                <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                  Pro-Forma ${compositeMetrics.totalParB.toFixed(1)}B
-                </span>
-              </div>
-              {compositeMetrics.pendingParB > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-mono tabular-nums">
-                  <span className="text-amber-300 font-semibold">
-                    +${compositeMetrics.pendingParB.toFixed(1)}B Pending Syndication (Pro-Forma)
-                  </span>
-                  <span className="text-slate-400">
-                    Unsec ${compositeMetrics.seniorUnsecuredParB.toFixed(1)}B · SPV/GPU $
-                    {compositeMetrics.spvAssetBackedParB.toFixed(1)}B
-                  </span>
-                </div>
-              )}
-            </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[10.5px] font-mono tabular-nums leading-snug text-slate-400">
-              {parViewMode === 'ai_capex'
-                ? `${compositeMetrics.aiShareOfFullPct.toFixed(1)}% AI Attribution · Fed Nov 2026 Market:`
-                : 'Curated Multi-Layer Sample · Fed Nov 2026 Market Total:'}{' '}
-              <span className="text-emerald-300">
-                {macroBenchmarks.fedMacro.aiDebtIssuance2026} Issued /{' '}
-                {macroBenchmarks.fedMacro.aiDebtOutstanding} Public
-              </span>
-            </div>
-          </div>
-
-          {/* KPI 2: Weighted Avg Spread (OAS) */}
-          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-400">
-                Weighted Avg Spread (OAS)
-              </span>
-              <span
-                className={`font-mono tabular-nums text-xs font-semibold ${
-                  compositeMetrics.weightedOasChg1D > 0
-                    ? 'text-red-400'
-                    : compositeMetrics.weightedOasChg1D < 0
-                    ? 'text-emerald-400'
-                    : 'text-slate-400'
-                }`}
-              >
-                {compositeMetrics.weightedOasChg1D > 0 ? '+' : ''}
-                {compositeMetrics.weightedOasChg1D} bps 1D
-              </span>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2.5">
-              <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-                {compositeMetrics.weightedOas}{' '}
-                <span className="text-sm font-medium text-slate-400">bps</span>
-              </span>
-              <span className="text-xs font-mono tabular-nums text-slate-400">
-                YTW {compositeMetrics.weightedYtw.toFixed(2)}%
-              </span>
-            </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[11px] font-mono tabular-nums flex items-center justify-between">
-              <span className="text-slate-400">vs {activeBenchmark.shortName}</span>
-              <span
-                className={
-                  compositeMetrics.spreadVsBench >= 0
-                    ? 'text-amber-300 font-semibold'
-                    : 'text-emerald-400 font-semibold'
-                }
-              >
-                {compositeMetrics.spreadVsBench >= 0 ? '+' : ''}
-                {compositeMetrics.spreadVsBench} bps
-              </span>
-            </div>
-          </div>
-
-          {/* KPI 3: SPV / Asset-Backed Share (%) */}
-          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-400">
-                SPV / Asset-Backed Share
-              </span>
-              <span className="text-[11px] font-mono text-amber-400">Off-B/S &amp; GPU Trusts</span>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2.5">
-              <span className="text-2xl font-bold font-mono tabular-nums text-amber-400">
-                {compositeMetrics.spvAssetBackedSharePct.toFixed(1)}%
-              </span>
-              <span className="text-xs font-mono tabular-nums text-cyan-400">
-                vs {compositeMetrics.seniorUnsecuredSharePct.toFixed(1)}% Unsecured
-              </span>
-            </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] space-y-1.5">
-              <div className="w-full h-1.5 bg-[#090D16] rounded-xs overflow-hidden flex">
                 <div
-                  className="h-full bg-gradient-to-r from-amber-500 to-red-500"
-                  style={{ width: `${compositeMetrics.spvAssetBackedSharePct}%` }}
-                />
-                <div
-                  className="h-full bg-cyan-500"
-                  style={{ width: `${compositeMetrics.seniorUnsecuredSharePct}%` }}
-                />
-              </div>
-              <p className="text-[10.5px] font-mono tabular-nums text-slate-400 leading-snug">
-                <span className="text-amber-300">Big 7 Off-B/S Commitments:</span>{' '}
-                {macroBenchmarks.fedMacro.big7OffBsLeases} +{' '}
-                {macroBenchmarks.fedMacro.big7TakeOrPayGuarantees}
-              </p>
-            </div>
-          </div>
-
-          {/* KPI 4: Duration vs. GPU Life Gap */}
-          <div className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-400">
-                Duration vs. GPU Life Gap
-              </span>
-              <span className="font-mono tabular-nums text-[11px] font-semibold text-red-400">
-                +{compositeMetrics.gpuLifeGapYrs.toFixed(1)} yr mismatch
-              </span>
-            </div>
-            <div className="mt-2 flex items-baseline gap-2.5">
-              <span className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-                {compositeMetrics.weightedAvgMaturityYrs.toFixed(1)}{' '}
-                <span className="text-sm font-medium text-slate-400">yrs</span>
-              </span>
-              <span className="text-xs font-mono tabular-nums text-slate-400">
-                vs {compositeMetrics.gpuLifeBenchmarkYrs.toFixed(1)} yr GPU life
-              </span>
-            </div>
-            <div className="mt-2 pt-2 border-t border-[#1F2937] text-[11px] text-slate-400 flex items-center justify-between">
-              <span>Debt outlives silicon depreciation cycle</span>
-              <span className="font-mono text-amber-300">Refi Risk</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Vendor Index Reference OAS Strip (4 ICE / Bloomberg Manual Desk Benchmarks) */}
-        <section
-          aria-label="Manual Desk Benchmarks"
-          className="bg-[#0D1321] border border-[#1F2937] rounded-lg p-3 space-y-2"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-slate-300">
-                Credit Index Benchmarks (ICE BofA / Bloomberg OAS)
-              </span>
-              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700/80 whitespace-nowrap">
-                Manual Desk Benchmarks
-              </span>
-            </div>
-            <span className="font-mono text-[10.5px] text-slate-500">
-              Desk index snapshots · Click any index to set active spread basis
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            {benchmarkCardList.map((bench) => {
-              const isActive = selectedBenchmark === bench.id;
-              return (
-                <button
-                  key={bench.id}
-                  type="button"
-                  onClick={() => setSelectedBenchmark(bench.id)}
-                  aria-pressed={isActive}
-                  className={`text-left rounded-md border px-3 py-2 transition-all ${
-                    isActive
-                      ? 'bg-[#111D30] border-cyan-500/70 ring-1 ring-cyan-500/30'
-                      : 'bg-[#111827] border-[#1F2937] hover:border-slate-600'
+                  className={`mt-0.5 text-lg font-bold font-mono tabular-nums ${
+                    parViewMode === 'ai_capex'
+                      ? 'text-sky-700 dark:text-sky-400'
+                      : 'text-slate-900 dark:text-zinc-100'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-slate-200 truncate">
-                      {bench.shortName}
+                  ${summaryStats.closedParB.toFixed(1)}B
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  Pending Syndication
+                </div>
+                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-amber-700 dark:text-amber-300">
+                  ${summaryStats.pendingParB.toFixed(1)}B
+                  <span className="ml-1.5 text-[11px] font-normal text-slate-500 dark:text-zinc-400">
+                    ({summaryStats.pendingCount})
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400">Issues</div>
+                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                  {summaryStats.filteredCount}
+                  {summaryStats.filteredCount !== bonds.length && (
+                    <span className="text-xs font-normal text-slate-500 dark:text-zinc-400 ml-1">
+                      / {bonds.length}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400 shrink-0">
-                      {bench.code}
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-baseline justify-between gap-2 font-mono tabular-nums">
-                    <span
-                      className={`text-sm font-semibold ${
-                        isActive ? 'text-cyan-300' : 'text-slate-100'
-                      }`}
-                    >
-                      {bench.oas} bps
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      YTW {bench.ytw.toFixed(2)}% · {bench.duration.toFixed(2)}y
-                    </span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500">
-                    <span>Manual Desk Benchmarks</span>
-                    {bench.oasChange1D !== 0 && (
-                      <span
-                        className={
-                          bench.oasChange1D > 0 ? 'text-red-400' : 'text-emerald-400'
-                        }
-                      >
-                        {bench.oasChange1D > 0 ? '+' : ''}
-                        {bench.oasChange1D} bp
-                      </span>
-                    )}
-                  </div>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400">Avg. Yield (YTW)</div>
+                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                  {summaryStats.weightedYtw.toFixed(2)}%
+                </div>
+              </div>
+
+              <div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  Avg. Spread (OAS)
+                </div>
+                <div className="mt-0.5 text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-zinc-100">
+                  {summaryStats.weightedOas}{' '}
+                  <span className="text-xs font-normal text-slate-500 dark:text-zinc-400">bps</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Full Par vs AI-Capex Share Toggle */}
+            <div className="flex items-center xl:border-l border-slate-200 dark:border-zinc-800 xl:pl-4 pt-2 xl:pt-0 border-t xl:border-t-0">
+              <div
+                role="group"
+                aria-label="Par attribution basis"
+                className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg"
+              >
+                <button
+                  type="button"
+                  onClick={() => setParViewMode('full')}
+                  aria-pressed={parViewMode === 'full'}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    parViewMode === 'full'
+                      ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  Full Par
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => setParViewMode('ai_capex')}
+                  aria-pressed={parViewMode === 'ai_capex'}
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    parViewMode === 'ai_capex'
+                      ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                  }`}
+                >
+                  AI-Capex Share (Desk Est.)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Dated Macro Snapshot Footnote */}
+          <div className="pt-2.5 border-t border-slate-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span>
+                SOFR <strong className="text-slate-800 dark:text-zinc-200">{sofr.toFixed(2)}%</strong>{' '}
+                (as of {sofrAsOfLabel})
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                UST 10Y{' '}
+                <strong className="text-slate-800 dark:text-zinc-200">{ust10y.toFixed(2)}%</strong>{' '}
+                (as of {ust10yAsOfLabel})
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>Pending Syndication kept separate from closed totals</span>
+            </div>
+            <span>Desk Snapshot: {macroBenchmarks.lastDataSync}</span>
           </div>
         </section>
 
-        {/* ROW 2: Two Side-by-Side Story Visualizations (60% / 40% Split) */}
-        <div className="grid grid-cols-1 xl:grid-cols-[60fr_40fr] gap-4 items-stretch">
-          <CapitalStackCake
-            bonds={bonds}
-            parViewMode={parViewMode}
-            activeBenchmark={activeBenchmark}
-            selectedLayer={selectedLayer}
-            onSelectLayer={setSelectedLayer}
-          />
-          <RiskMatrixPanel
-            bonds={bonds}
-            parViewMode={parViewMode}
-            baselineOasById={baselineOasById}
-            activeScenario={activeScenario}
-            selectedStructure={selectedStructure}
-            onSelectStructure={setSelectedStructure}
-            onSelectBond={(bond) => setSelectedBondId(bond.id)}
-          />
+        {/* 3a. Unified Filter Bar Above Hero Chart (Desktop inline / Mobile collapses into sheet) */}
+        <section
+          aria-label="Filter bonds across charts and table"
+          className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl px-4 py-3"
+        >
+          {/* Mobile Bar: Search + Filter Sheet Trigger */}
+          <div className="flex md:hidden items-center gap-2">
+            <div className="relative flex-1">
+              <Search
+                className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search issuer, ticker, CUSIP…"
+                aria-label="Search bonds"
+                className="w-full h-10 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileFilterOpen(true)}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-800 dark:text-zinc-100 whitespace-nowrap shrink-0"
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+            </button>
+          </div>
+
+          {/* Desktop Single-Row Filter Bar */}
+          <div className="hidden md:flex flex-wrap items-center gap-2.5">
+            {/* Issuer Select */}
+            <label className="sr-only" htmlFor="filter-issuer">
+              Filter by issuer
+            </label>
+            <select
+              id="filter-issuer"
+              value={selectedIssuerTicker}
+              onChange={(e) => setSelectedIssuerTicker(e.target.value)}
+              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 focus:outline-none max-w-[205px]"
+            >
+              <option value="ALL">All Issuers ({issuerOptions.length})</option>
+              {issuerOptions.map((opt) => (
+                <option key={opt.ticker} value={opt.ticker}>
+                  {opt.name} ({opt.count})
+                </option>
+              ))}
+            </select>
+
+            {/* Layer Select */}
+            <label className="sr-only" htmlFor="filter-layer">
+              Filter by capital stack layer
+            </label>
+            <select
+              id="filter-layer"
+              value={selectedLayer === null ? 'ALL' : String(selectedLayer)}
+              onChange={(e) =>
+                setSelectedLayer(
+                  e.target.value === 'ALL' ? null : (Number(e.target.value) as CakeLayer)
+                )
+              }
+              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 focus:outline-none"
+            >
+              <option value="ALL">All Layers (L1–L5)</option>
+              {LAYER_LIST.map((l) => (
+                <option key={l.layer} value={String(l.layer)}>
+                  {l.code} · {l.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Credit Tier Select */}
+            <label className="sr-only" htmlFor="filter-tier">
+              Filter by credit tier
+            </label>
+            <select
+              id="filter-tier"
+              value={selectedCreditTier}
+              onChange={(e) =>
+                setSelectedCreditTier(e.target.value as 'All' | CreditTierBucket)
+              }
+              className="h-9 px-2.5 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-800 dark:text-zinc-100 focus:border-sky-500 focus:outline-none"
+            >
+              <option value="All">All Credit Tiers</option>
+              {CREDIT_TIER_LIST.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+
+            {/* Closed vs Pending Segmented */}
+            <div
+              role="group"
+              aria-label="Filter by deal status"
+              className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg"
+            >
+              {(['All', 'Closed', 'Pending'] as StatusFilter[]).map((st) => {
+                const active = statusFilter === st;
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    aria-pressed={active}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search Input */}
+            <div className="relative flex-1 min-w-[190px]">
+              <Search
+                className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search issuer, ticker, CUSIP…"
+                aria-label="Search bonds"
+                className="w-full h-9 pl-8 pr-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex items-center gap-1 h-9 px-3 text-xs font-medium text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-900 hover:bg-slate-200 dark:hover:bg-zinc-800 border border-slate-200 dark:border-zinc-700 rounded-lg transition-colors whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* 3b. Hero Chart (~60vh desktop, full width) */}
+        <HeroScatterPlot
+          bonds={filteredBonds}
+          allBondsCount={bonds.length}
+          parViewMode={parViewMode}
+          theme={theme}
+          activeScenario={activeScenario}
+          baselineOasById={baselineOasById}
+          baselineYtwById={baselineYtwById}
+          selectedLayer={selectedLayer}
+          selectedCreditTier={selectedCreditTier}
+          hoveredBondId={hoveredBondId}
+          selectedBondId={selectedBondId}
+          compareIds={compareIds}
+          isHydrating={isHydrating}
+          onSelectLayer={setSelectedLayer}
+          onSelectCreditTier={setSelectedCreditTier}
+          onHoverBond={setHoveredBondId}
+          onSelectBond={(bond) => setSelectedBondId(bond.id)}
+          onOpenCompare={() => setIsCompareModalOpen(true)}
+          onResetFilters={handleResetFilters}
+        />
+
+        {/* 4 & 5. Secondary Charts (Tabbed) + Always-Visible Stress Test Panel */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+          <div className="xl:col-span-7 flex flex-col">
+            <SecondaryChartsPanel
+              bonds={filteredBonds}
+              parViewMode={parViewMode}
+              theme={theme}
+              selectedLayer={selectedLayer}
+              selectedIssuerTicker={selectedIssuerTicker}
+              onSelectLayer={setSelectedLayer}
+              onSelectIssuerTicker={setSelectedIssuerTicker}
+              onResetFilters={handleResetFilters}
+            />
+          </div>
+          <div className="xl:col-span-5 flex flex-col">
+            <StressTestPanel
+              bonds={filteredBonds}
+              activeScenario={activeScenario}
+              shockScope={shockScope}
+              selectedBond={selectedBond}
+              baselineOasById={baselineOasById}
+              baselinePriceById={baselinePriceById}
+              onApplyStressScenario={applyStressScenario}
+              onChangeShockScope={changeShockScope}
+              onResetStressScenario={resetToBaseline}
+              onSelectBond={(bond) => setSelectedBondId(bond.id)}
+            />
+          </div>
         </div>
 
-        {/* ROW 3: Live AI Capital Stack Blotter (Full-Width Table) */}
+        {/* 6. Sortable, Sticky-Headed Blotter Table */}
         <CapitalStackBlotter
-          bonds={bonds}
+          bonds={filteredBonds}
+          totalBondsCount={bonds.length}
           parViewMode={parViewMode}
-          selectedLayer={selectedLayer}
-          selectedStructure={selectedStructure}
-          watchlistIds={watchlistIds}
-          isAuthenticated={Boolean(user)}
-          onSelectLayer={setSelectedLayer}
-          onSelectStructure={setSelectedStructure}
-          onToggleWatchlist={(id) => void toggleWatchlist(id)}
-          onRequestSignIn={() => void signIn()}
+          theme={theme}
+          activeScenario={activeScenario}
+          baselineOasById={baselineOasById}
+          hoveredBondId={hoveredBondId}
+          selectedBondId={selectedBondId}
+          compareIds={compareIds}
+          isHydrating={isHydrating}
+          onHoverBond={setHoveredBondId}
           onSelectBond={(bond) => setSelectedBondId(bond.id)}
+          onToggleCompare={handleToggleCompare}
+          onResetFilters={handleResetFilters}
+        />
+
+        {/* 7. Compact Collapsible Filing Radar */}
+        <FilingRadarCollapsible
+          pendingDeals={pendingDeals}
+          theme={theme}
+          onMarkFilingReviewed={markFilingReviewed}
         />
       </main>
 
-      {/* Institutional Attribution Footer */}
-      <footer className="border-t border-[#1F2937] bg-[#0B111E] px-3 sm:px-5 py-3">
-        <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+      {/* Quiet Footer */}
+      <footer className="border-t border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#09090b] px-4 sm:px-6 py-3.5">
+        <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] font-mono text-slate-500 dark:text-zinc-400">
           <span>
-            TECHNOMICS by Badrdeen · Data: {macroBenchmarks.fedMacro.reportLabel} &amp; Curated{' '}
-            {bonds.length}-Issue Desk Sample
+            TECHNOMICS by Badrdeen · Curated {bonds.length}-issue desk sample ·{' '}
+            {macroBenchmarks.fedMacro.reportLabel}
           </span>
-          <span className="text-slate-400 tabular-nums text-center md:text-right">
+          <span className="tabular-nums text-center sm:text-right">
             SOFR {sofr.toFixed(2)}% (as of {sofrAsOfLabel}) · UST 10Y {ust10y.toFixed(2)}% (as of{' '}
-            {ust10yAsOfLabel}) · Desk Snapshot:{' '}
-            <strong className="text-slate-200 font-semibold">
-              {macroBenchmarks.lastDataSync}
-            </strong>
+            {ust10yAsOfLabel})
           </span>
         </div>
       </footer>
 
-      {/* Slide-Over Tearsheet Drawer (Bond Detail) */}
+      {/* Sticky Compare Bar (appears when 1–4 bonds ticked) */}
+      {compareIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Compare selected bonds"
+          className="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111216]/95 backdrop-blur-md border-t border-slate-200 dark:border-zinc-800 shadow-xl"
+        >
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="text-xs font-medium text-slate-500 dark:text-zinc-400 mr-1 whitespace-nowrap">
+                Compare ({compareIds.length}/4):
+              </span>
+              {comparedBonds.map((b) => (
+                <span
+                  key={b.id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-[11px] font-mono text-slate-800 dark:text-zinc-200"
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full shrink-0"
+                    style={{ backgroundColor: getLayerColor(b.cakeLayer, theme) }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {b.ticker} {b.maturityYear}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCompare(b.id)}
+                    aria-label={`Remove ${b.issuer} from comparison`}
+                    className="text-slate-400 hover:text-slate-900 dark:hover:text-white ml-0.5"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+              {compareIds.length === 1 && (
+                <span className="hidden sm:inline text-xs text-slate-500 dark:text-zinc-400 ml-1">
+                  Select 1–3 more bonds to compare side-by-side
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleClearCompare}
+                className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg hover:text-slate-900 dark:hover:text-white transition-colors"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                disabled={compareIds.length < 2}
+                onClick={() => setIsCompareModalOpen(true)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                  compareIds.length >= 2
+                    ? 'bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 hover:bg-sky-700 dark:hover:bg-sky-300'
+                    : 'bg-slate-200 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500 cursor-not-allowed'
+                }`}
+              >
+                <Columns2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Compare Selected ({compareIds.length}/4)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Filter Bottom Sheet (< 768px) */}
+      {isMobileFilterOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden flex items-end bg-black/55 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-filter-title"
+          onClick={() => setIsMobileFilterOpen(false)}
+        >
+          <div
+            className="w-full bg-white dark:bg-[#111216] rounded-t-2xl border-t border-slate-200 dark:border-zinc-800 p-5 space-y-4 max-h-[82vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="mobile-filter-title" className="text-base font-semibold">
+                Filter Bonds
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterOpen(false)}
+                aria-label="Close filters"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 dark:text-zinc-400"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3.5 text-xs">
+              <div>
+                <label
+                  htmlFor="mobile-filter-issuer"
+                  className="block font-medium text-slate-600 dark:text-zinc-400 mb-1"
+                >
+                  Issuer
+                </label>
+                <select
+                  id="mobile-filter-issuer"
+                  value={selectedIssuerTicker}
+                  onChange={(e) => setSelectedIssuerTicker(e.target.value)}
+                  className="w-full h-11 px-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-sm text-slate-900 dark:text-zinc-100"
+                >
+                  <option value="ALL">All Issuers ({issuerOptions.length})</option>
+                  {issuerOptions.map((opt) => (
+                    <option key={opt.ticker} value={opt.ticker}>
+                      {opt.name} ({opt.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="mobile-filter-layer"
+                  className="block font-medium text-slate-600 dark:text-zinc-400 mb-1"
+                >
+                  Capital Stack Layer
+                </label>
+                <select
+                  id="mobile-filter-layer"
+                  value={selectedLayer === null ? 'ALL' : String(selectedLayer)}
+                  onChange={(e) =>
+                    setSelectedLayer(
+                      e.target.value === 'ALL' ? null : (Number(e.target.value) as CakeLayer)
+                    )
+                  }
+                  className="w-full h-11 px-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-sm text-slate-900 dark:text-zinc-100"
+                >
+                  <option value="ALL">All Layers (L1–L5)</option>
+                  {LAYER_LIST.map((l) => (
+                    <option key={l.layer} value={String(l.layer)}>
+                      {l.code} · {l.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="mobile-filter-tier"
+                  className="block font-medium text-slate-600 dark:text-zinc-400 mb-1"
+                >
+                  Credit Tier
+                </label>
+                <select
+                  id="mobile-filter-tier"
+                  value={selectedCreditTier}
+                  onChange={(e) =>
+                    setSelectedCreditTier(e.target.value as 'All' | CreditTierBucket)
+                  }
+                  className="w-full h-11 px-3 rounded-lg bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-sm text-slate-900 dark:text-zinc-100"
+                >
+                  <option value="All">All Credit Tiers</option>
+                  {CREDIT_TIER_LIST.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <span className="block font-medium text-slate-600 dark:text-zinc-400 mb-1.5">
+                  Deal Status
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['All', 'Closed', 'Pending'] as StatusFilter[]).map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setStatusFilter(st)}
+                      aria-pressed={statusFilter === st}
+                      className={`h-11 rounded-lg text-xs font-medium border transition-colors ${
+                        statusFilter === st
+                          ? 'bg-sky-50 dark:bg-sky-400/15 text-sky-700 dark:text-sky-300 border-sky-400'
+                          : 'bg-slate-50 dark:bg-zinc-900 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-800'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="flex-1 h-11 rounded-lg border border-slate-200 dark:border-zinc-800 text-xs font-medium text-slate-700 dark:text-zinc-200"
+              >
+                Reset all
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMobileFilterOpen(false)}
+                className="flex-1 h-11 rounded-lg bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 text-xs font-semibold"
+              >
+                Show {filteredBonds.length} bonds
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bond Detail Side Panel (Desktop) / Bottom Sheet (Mobile) */}
       <BondDetailDrawer
         bond={selectedBond}
         sofr={sofr}
+        theme={theme}
         activeBenchmark={activeBenchmark}
         activeScenario={activeScenario}
         shockScope={shockScope}
         stressImpact={selectedBondStressImpact}
+        isCompared={selectedBond ? compareIds.includes(selectedBond.id) : false}
+        compareCount={compareIds.length}
+        onToggleCompare={handleToggleCompare}
         onApplyStressScenario={applyStressScenario}
         onChangeShockScope={changeShockScope}
         onSimulateGpuShock={(bondId) =>
           applyStressScenario('gpu_obsolescence', { scope: 'selected', targetBondId: bondId })
         }
         onResetStressScenario={resetToBaseline}
-        isPinned={selectedBond ? watchlistIds.has(selectedBond.id) : false}
-        isAuthenticated={Boolean(user)}
-        bondNotes={
-          selectedBond ? insightNotes.filter((n) => n.bondId === selectedBond.id) : []
-        }
         onClose={() => setSelectedBondId(null)}
-        onToggleWatchlist={(id) => void toggleWatchlist(id)}
-        onCreateAlertForBond={handleCreateAlertFromDrawer}
-        onOpenInsightsForBond={handleOpenInsightsFromDrawer}
-        onRequestSignIn={() => void signIn()}
       />
 
-      {/* Slide-Over Alerts Drawer */}
-      {activeDrawer === 'alerts' && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[1px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="alerts-drawer-title"
-          onClick={() => setActiveDrawer(null)}
-        >
-          <div
-            className="w-full max-w-2xl bg-[#0B111E] h-full overflow-y-auto border-l border-[#1F2937] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 bg-[#0B111E] border-b border-[#1F2937] px-5 py-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <Bell className="w-4 h-4 text-amber-400" aria-hidden="true" />
-                <h2 id="alerts-drawer-title" className="text-base font-semibold text-slate-100">
-                  Market Shift Alerts &amp; Spread Rules
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveDrawer(null)}
-                aria-label="Close alerts drawer"
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-5">
-              <AlertsView
-                bonds={bonds}
-                pendingDeals={pendingDeals}
-                preselectedBondId={alertPreselectBondId}
-                isAuthenticated={Boolean(user)}
-                userRules={alertRules}
-                persistedEvents={alertEvents}
-                sessionAlerts={sessionAlerts}
-                onRequestSignIn={() => void signIn()}
-                onCreateRule={createAlertRule}
-                onToggleRule={toggleAlertRule}
-                onDeleteRule={deleteAlertRule}
-                onUpdatePersistedEvent={updateAlertEventStatus}
-                onDeletePersistedEvent={deleteAlertEvent}
-                onUpdateSessionAlert={updateSessionAlertStatus}
-                onMarkFilingReviewed={markFilingReviewed}
-                onSimulateShock={simulateMarketShock}
-                onSelectBondById={handleSelectBondFromSideDrawer}
-              />
-            </div>
-          </div>
-        </div>
+      {/* Side-by-Side Comparison Modal (Radar + Terms Table) */}
+      {isCompareModalOpen && comparedBonds.length >= 2 && (
+        <BondCompareModal
+          bonds={comparedBonds}
+          parViewMode={parViewMode}
+          theme={theme}
+          onClose={() => setIsCompareModalOpen(false)}
+          onRemoveBond={handleToggleCompare}
+          onOpenBondDetail={(bond) => setSelectedBondId(bond.id)}
+        />
       )}
 
-      {/* Slide-Over Proprietary Desk Notes Drawer */}
-      {activeDrawer === 'insights' && (
+      {/* Preserved Methodology & Data Limits Drawer */}
+      {isMethodologyOpen && (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[1px]"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="insights-drawer-title"
-          onClick={() => setActiveDrawer(null)}
-        >
-          <div
-            className="w-full max-w-2xl bg-[#0B111E] h-full overflow-y-auto border-l border-[#1F2937] flex flex-col"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 z-10 bg-[#0B111E] border-b border-[#1F2937] px-5 py-3.5 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
-                <FileLock2 className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-                <h2 id="insights-drawer-title" className="text-base font-semibold text-slate-100">
-                  Proprietary Desk Notes &amp; Research Vault
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveDrawer(null)}
-                aria-label="Close desk notes drawer"
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-5">
-              <ProprietaryInsightsView
-                bonds={bonds}
-                preselectedBondId={insightPreselectBondId}
-                isAuthenticated={Boolean(user)}
-                authBusy={authBusy}
-                profile={profile}
-                insightNotes={insightNotes}
-                onSignIn={signIn}
-                onUpdateDeskFocus={updateDeskFocus}
-                onCreateNote={createInsightNote}
-                onUpdateNote={updateInsightNote}
-                onDeleteNote={deleteInsightNote}
-                onSelectBond={(bond) => handleSelectBondFromSideDrawer(bond.id)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Slide-Over Methodology & Limits Panel */}
-      {activeDrawer === 'methodology' && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-[1px]"
+          className="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end bg-black/55 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="methodology-drawer-title"
-          onClick={() => setActiveDrawer(null)}
+          onClick={() => setIsMethodologyOpen(false)}
         >
           <div
-            className="w-full max-w-xl bg-[#0B111E] h-full overflow-y-auto border-l border-[#1F2937] flex flex-col"
+            className="w-full md:max-w-xl bg-white dark:bg-[#09090b] max-h-[88vh] md:max-h-full md:h-full rounded-t-2xl md:rounded-none overflow-y-auto border-t md:border-t-0 md:border-l border-slate-200 dark:border-zinc-800 flex flex-col text-slate-900 dark:text-zinc-100 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="sticky top-0 z-10 bg-[#0B111E] border-b border-[#1F2937] px-5 py-3.5 flex items-center justify-between gap-4">
+            <div className="sticky top-0 z-10 bg-white/95 dark:bg-[#09090b]/95 backdrop-blur-sm border-b border-slate-200 dark:border-zinc-800 px-5 py-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-cyan-400" aria-hidden="true" />
-                <h2
-                  id="methodology-drawer-title"
-                  className="text-base font-semibold text-slate-100"
-                >
+                <BookOpen className="w-4 h-4 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                <h2 id="methodology-drawer-title" className="text-base font-semibold">
                   Methodology &amp; Data Limits
                 </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setActiveDrawer(null)}
-                aria-label="Close methodology and limits panel"
-                className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+                onClick={() => setIsMethodologyOpen(false)}
+                aria-label="Close methodology and data limits drawer"
+                className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4 text-xs text-slate-300 leading-relaxed">
-              {/* Block 1: Sample Scope vs. Market Total */}
-              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-1.5">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+            <div className="p-5 space-y-4 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
+              {/* 1. Sample Scope vs. Market Total */}
+              <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-1.5">
+                <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
                   1. Sample Scope vs. Market Total
                 </h3>
                 <p>
-                  The <strong className="text-slate-100 font-mono tabular-nums">$352.1B</strong>{' '}
+                  The{' '}
+                  <strong className="text-slate-900 dark:text-zinc-100 font-mono tabular-nums">
+                    $352.1B
+                  </strong>{' '}
                   closed reported debt plus{' '}
-                  <strong className="text-amber-300 font-mono tabular-nums">$4.3B</strong> pending
-                  syndication (
-                  <strong className="text-slate-100 font-mono tabular-nums">{bonds.length}</strong>{' '}
-                  itemized issues) represents a mostly filing-linked curated credit sample (
-                  <span className="font-mono text-emerald-300 tabular-nums">
+                  <strong className="text-amber-700 dark:text-amber-300 font-mono tabular-nums">
+                    $4.3B
+                  </strong>{' '}
+                  pending syndication (
+                  <strong className="text-slate-900 dark:text-zinc-100 font-mono tabular-nums">
+                    {bonds.length}
+                  </strong>{' '}
+                  itemized issues) represents a curated static desk sample (
+                  <span className="font-mono text-emerald-700 dark:text-emerald-300 tabular-nums">
                     {sourceTypeCounts.secCount}
                   </span>{' '}
                   SEC filing-linked,{' '}
-                  <span className="font-mono text-slate-200 tabular-nums">
+                  <span className="font-mono text-slate-800 dark:text-zinc-200 tabular-nums">
                     {sourceTypeCounts.irCount}
                   </span>{' '}
                   issuer/IR disclosures,{' '}
-                  <span className="font-mono text-amber-300 tabular-nums">
+                  <span className="font-mono text-amber-700 dark:text-amber-300 tabular-nums">
                     {sourceTypeCounts.pressCount}
                   </span>{' '}
                   press-reported syndication)—not the full global AI debt market. It is benchmarked
                   against the{' '}
-                  <strong className="text-slate-100">
+                  <strong className="text-slate-900 dark:text-zinc-100">
                     Federal Reserve Nov 13, 2026 Financial Stability Report
                   </strong>{' '}
-                  (<span className="font-mono text-emerald-300">$680B+</span> 2026 issuance,{' '}
-                  <span className="font-mono text-emerald-300">$1.1T+</span> public debt
-                  outstanding, <span className="font-mono text-amber-300">&gt;$1T</span>{' '}
-                  off-balance-sheet leases, and{' '}
-                  <span className="font-mono text-amber-300">&gt;$2T</span> take-or-pay and residual
-                  value guarantees).
+                  (<span className="font-mono">$680B+</span> 2026 issuance,{' '}
+                  <span className="font-mono">$1.1T+</span> public debt outstanding,{' '}
+                  <span className="font-mono">&gt;$1T</span> off-balance-sheet leases, and{' '}
+                  <span className="font-mono">&gt;$2T</span> take-or-pay and residual value
+                  guarantees).
                 </p>
               </section>
 
-              {/* Block 2: Source Hierarchy */}
-              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-2">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+              {/* 2. Source Hierarchy */}
+              <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-2">
+                <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
                   2. Source Hierarchy
                 </h3>
                 <ul className="space-y-1.5">
-                  <li className="flex items-start gap-2">
-                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-950/85 text-emerald-300 border border-emerald-600/70 whitespace-nowrap mt-0.5">
-                      SEC Filing ({sourceTypeCounts.secCount})
-                    </span>
-                    <span>
-                      Direct EDGAR prospectus supplements, pricing term sheets, and quarterly
-                      schedules (<span className="font-mono text-slate-200">424B2</span>,{' '}
-                      <span className="font-mono text-slate-200">424B5</span>,{' '}
-                      <span className="font-mono text-slate-200">8-K</span>,{' '}
-                      <span className="font-mono text-slate-200">10-Q</span>).
-                    </span>
+                  <li>
+                    <strong className="font-mono text-emerald-700 dark:text-emerald-300">
+                      SEC Filing ({sourceTypeCounts.secCount}):
+                    </strong>{' '}
+                    Direct EDGAR prospectus supplements, pricing term sheets, and quarterly
+                    schedules (424B2, 424B5, 8-K, 10-Q).
                   </li>
-                  <li className="flex items-start gap-2">
-                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-800/90 text-slate-200 border border-slate-600/80 whitespace-nowrap mt-0.5">
-                      Issuer / IR Disclosure ({sourceTypeCounts.irCount})
-                    </span>
-                    <span>
-                      Private SPV, joint-venture, and non-SEC issuer press releases or investor
-                      relations disclosures.
-                    </span>
+                  <li>
+                    <strong className="font-mono text-slate-800 dark:text-zinc-200">
+                      Issuer / IR Disclosure ({sourceTypeCounts.irCount}):
+                    </strong>{' '}
+                    Private SPV, joint-venture, and non-SEC issuer press releases or investor
+                    relations disclosures.
                   </li>
-                  <li className="flex items-start gap-2">
-                    <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap mt-0.5">
-                      Press-Reported (Syndication — No 8-K Yet) ({sourceTypeCounts.pressCount})
-                    </span>
-                    <span>
-                      In-market syndicated facilities (such as CoreWeave&apos;s $4.3B loan) kept
-                      strictly separate from closed reported debt until settlement.
-                    </span>
+                  <li>
+                    <strong className="font-mono text-amber-700 dark:text-amber-300">
+                      Press-Reported (Syndication — No 8-K Yet) ({sourceTypeCounts.pressCount}):
+                    </strong>{' '}
+                    In-market syndicated facilities (such as CoreWeave&apos;s $4.3B loan) kept
+                    strictly separate from closed reported debt until settlement.
                   </li>
                 </ul>
-                <p className="text-[11px] text-slate-400 pt-1 border-t border-[#1F2937]">
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400 pt-1.5 border-t border-slate-200 dark:border-zinc-800">
                   Note: Legacy CoreWeave delayed-draw term loan coupons (DDTL 1.0–3.0) reflect Q3
                   2026 Form 10-Q reported effective interest rates rather than unverified nominal
                   spread estimates.
                 </p>
               </section>
 
-              {/* Block 3: AI-Capex Share Methodology */}
-              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-1.5">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                  3. AI-Capex Share Methodology
+              {/* 3. AI-Capex Share Methodology */}
+              <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-1.5">
+                <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
+                  3. AI-Capex Share Methodology (Desk Estimates)
                 </h3>
                 <p>
-                  All <span className="font-mono text-slate-100">aiSharePct</span> weightings are
-                  analyst desk estimates informed by each issuer&apos;s business mix, capex
-                  disclosures, and financing structure (specific filing ratios cited where directly
-                  disclosed, such as NVIDIA Data Center revenue)—not audited accounting allocations.
-                  Use the top-bar toggle to switch cleanly between{' '}
-                  <strong className="text-slate-100">Full Issuance Par</strong> and{' '}
-                  <strong className="text-cyan-300">Direct AI-Capex Share</strong>.
+                  All <span className="font-mono text-slate-800 dark:text-zinc-100">aiSharePct</span>{' '}
+                  weightings are analyst Desk Estimates informed by each issuer&apos;s business mix,
+                  capex disclosures, and financing structure (specific filing ratios cited where
+                  directly disclosed, such as NVIDIA Data Center revenue)—not audited accounting
+                  allocations. Use the summary-strip toggle to switch between{' '}
+                  <strong className="text-slate-900 dark:text-zinc-100">Full Par</strong> and{' '}
+                  <strong className="text-sky-700 dark:text-sky-400">AI-Capex Share</strong>.
                 </p>
               </section>
 
-              {/* Block 4: Rates & Pricing Limits */}
-              <section className="bg-[#111827] border border-[#1F2937] rounded-lg p-4 space-y-1.5">
-                <h3 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+              {/* 4. Rates & Pricing Limits */}
+              <section className="bg-slate-50 dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl p-4 space-y-1.5">
+                <h3 className="text-xs font-semibold text-sky-700 dark:text-sky-400">
                   4. Rates &amp; Pricing Limits
                 </h3>
                 <p>
-                  Macro reference rates—<strong className="text-slate-100 font-mono">SOFR</strong>{' '}
-                  ({sofr.toFixed(2)}%) and{' '}
-                  <strong className="text-slate-100 font-mono">UST 10Y</strong> ({ust10y.toFixed(2)}
-                  %)—are point-in-time desk snapshots (<span className="font-mono text-slate-200">as of Nov 27, 2026</span>). The
-                  four <strong className="text-slate-100">ICE BofA / Bloomberg</strong> OAS cards (
-                  <span className="font-mono text-slate-200">H0A0</span>,{' '}
-                  <span className="font-mono text-slate-200">C0A0</span>,{' '}
-                  <span className="font-mono text-slate-200">LF98-T</span>,{' '}
-                  <span className="font-mono text-slate-200">H0A4</span>) are{' '}
-                  <strong className="text-slate-100">Manual Desk Benchmarks</strong> rather than
-                  live licensed vendor index feeds.
+                  Macro reference rates—<strong className="font-mono">SOFR</strong> ({sofr.toFixed(2)}
+                  %) and <strong className="font-mono">UST 10Y</strong> ({ust10y.toFixed(2)}%)—are
+                  point-in-time dated desk snapshots (
+                  <span className="font-mono">as of {sofrAsOfLabel}</span>), not live feeds.
+                  Reference ICE BofA / Bloomberg OAS index comparisons inside bond tearsheets are
+                  Manual Desk Benchmarks rather than live licensed vendor index feeds.
                 </p>
               </section>
             </div>
@@ -1270,9 +1075,7 @@ function DashboardTerminal() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <AuthProvider>
-        <DashboardTerminal />
-      </AuthProvider>
+      <DashboardApp />
     </ErrorBoundary>
   );
 }

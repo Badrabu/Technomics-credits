@@ -1,0 +1,54 @@
+name: rates-daily
+
+on:
+  schedule:
+    # Weekdays 16:00 UTC. That is 8:00 AM Pacific in winter and 9:00 AM Pacific in summer.
+    # The New York Fed publishes SOFR around 8:30 AM Eastern (5:30 AM Pacific).
+    # 14:00 UTC is only 9:00 AM Eastern in winter, half an hour after that release.
+    - cron: "0 16 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: technomics-data
+  cancel-in-progress: false
+
+jobs:
+  rates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Bun
+        run: |
+          curl -fsSL https://bun.sh/install | bash
+          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Test the update logic
+        run: bun run test
+
+      - name: Refresh SOFR and the 10-year Treasury
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          RATES_MESSAGE_PATH: ${{ runner.temp }}/rates-message.txt
+        run: bun run rates:daily
+
+      - name: Commit the rate files to main
+        if: success()
+        env:
+          RATES_MESSAGE_PATH: ${{ runner.temp }}/rates-message.txt
+        run: bash scripts/data-update/commit-rates.sh

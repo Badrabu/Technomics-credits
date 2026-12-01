@@ -43,6 +43,7 @@ export interface UpdateStatus {
   sofrAsOf: string | null;
   ust10yAsOf: string | null;
   ratesAsOf: string | null;
+  ratesUpdatedAt: string | null;
   filingsLastChecked: string | null;
   issuersWatched: number;
   itemsFound: number;

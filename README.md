@@ -2,7 +2,7 @@
 
 A curated desk sample of AI-infrastructure debt. The dashboard is a static React app. It reads `public/data/bonds.json`, `public/data/macro_benchmarks.json`, and `public/data/pending_deals.json` when the page loads, and falls back to a copy baked into the bundle if a file is missing or fails the app's checks.
 
-Rates and filing leads can be refreshed by a weekly GitHub Action. Bond rows change only when you edit them yourself.
+Two GitHub Actions keep the public rates current. A weekday job commits SOFR and the 10-year Treasury straight to `main`. A Monday job lists new SEC filings in a pull request. Bond rows change only when you edit them yourself.
 
 ## Weekly data check
 
@@ -25,12 +25,43 @@ In the GitHub repository settings:
 
 | Name | Kind | Required | Purpose |
 | --- | --- | --- | --- |
-| `FRED_API_KEY` | Secret | For the 10-year yield | Free key from [fredaccount.stlouisfed.org/apikeys](https://fredaccount.stlouisfed.org/apikeys). A request with no key returns HTTP 400. |
-| `SEC_USER_AGENT` | Variable or secret | Yes, for filings | A name and an email you read, for example `Technomics AI Capital Stack Monitor (you@example.com)`. SEC returns 403 "Undeclared Automated Tool" without a contact email. |
+| `FRED_API_KEY` | Secret | Required for the daily rates commit. The Monday filing check still runs without it and says the 10-year was skipped. | Free key from [fredaccount.stlouisfed.org/apikeys](https://fredaccount.stlouisfed.org/apikeys). A request with no key returns HTTP 400. |
+| `SEC_USER_AGENT` | Variable or secret | Yes, for the Monday filing check | A name and an email you read, for example `Technomics AI Capital Stack Monitor (you@example.com)`. SEC returns 403 "Undeclared Automated Tool" without a contact email. |
 
 Enable Actions on the repository. This workflow asks for permission to write contents and open pull requests. If a run cannot push, set Actions → General → Workflow permissions to read and write.
 
-The workflow file has to be on the default branch before the schedule or **Run workflow** will appear. Merge this change first, then use Actions → Weekly data update → Run workflow.
+The workflow files have to be on the default branch before a schedule or **Run workflow** will run from `main`. Merge this change first.
+
+If `main` is protected, allow GitHub Actions to push. Otherwise the weekday job fails and leaves the previous rates in place.
+
+## Daily rates
+
+[`.github/workflows/rates-daily.yml`](.github/workflows/rates-daily.yml) runs at 16:00 UTC Monday through Friday, and from **Run workflow**.
+
+16:00 UTC is 8:00 AM Pacific in winter and 9:00 AM Pacific in summer. The New York Fed publishes SOFR around 8:30 AM Eastern, which is 5:30 AM Pacific. 14:00 UTC is only 9:00 AM Eastern in winter, half an hour after that release, so a late print would be missed. 16:00 UTC leaves about two and a half hours. FRED often does not post the same calendar day's 10-year yield until the Treasury's afternoon release, so this run stores the latest print already available. The as-of date on the file is that print's date.
+
+The job uses the same two sources as the Monday check. When a value or an as-of date changed, it commits straight to `main` so the existing Cloudflare build can redeploy. The commit message looks like `rates: SOFR 4.03 / UST10Y 4.14 as of 2026-11-30`. No change means no commit.
+
+That commit only touches:
+
+- `public/data/macro_benchmarks.json` (SOFR, the 10-year, their as-of dates, and `lastDataSync`)
+- `public/data/update_status.json` (the rate dates and `ratesUpdatedAt`)
+- `public/data/rates_history.json` (one row per recorded date, kept for about 90 business days, deduped by date)
+
+It does not edit `bonds.json`, `pending_deals.json`, or the filing queue. Both workflows share the concurrency group `technomics-data`, and the rates job rebases onto `main` before it pushes.
+
+It commits nothing, and leaves the previous values in place, when either source errors (including a missing `FRED_API_KEY`), a print is outside 0 to 15, a print moves by more than 0.50 percentage points from the value already on `main`, or an as-of date is older than the one already published.
+
+On 1 Dec 2026 a live FRED `DGS10` call returned 4.93 as of 2026-11-30, and 4.94 as of 2026-11-27. The file on `main` says 4.14 as of 2026-11-27. That gap is about 80 basis points, so the first weekday run will refuse to publish and will leave 4.14 in place. After you set the 10-year to a FRED print you accept, later moves of 50 basis points or less can commit on their own. SOFR that morning was 4.03 as of 2026-11-30, five basis points from the file's 3.98.
+
+`rates_history.json` is the series a later small daily-change display can read. This change does not add that display.
+
+```bash
+export FRED_API_KEY="your-key"
+bun run rates:daily
+```
+
+That writes the three rate files in the working tree when the prints pass. It does not commit. Without the key it exits non-zero and writes nothing.
 
 ### How to review
 
@@ -40,9 +71,9 @@ Open the pull request. The description is the report.
 - Check the rates against the source lines in the report.
 - Confirm the diff does not touch `bonds.json` or `pending_deals.json`.
 - Optional: set a queue item's `status` to `accepted`, `rejected`, or `deferred`. The next run keeps that status. It still does not edit a bond.
-- Merge when you want the new rates and the footer chip to go live.
+- Merge when you want that filing list on the site. Weekday rate commits land on `main` on their own.
 
-The footer chip reads `public/data/update_status.json`. It stays hidden until a check has both a rate date and a filing-check date. The placeholder file in the repo does not claim that a check has run.
+The footer chip reads `public/data/update_status.json`. With a rate date it says `Rates as of <date>`. After a filing check it also says `Filings last checked <date>`. It does not describe the rates as live. The placeholder file in the repo has neither date, so the chip stays hidden.
 
 ### If a run fails, or several weeks are empty
 
@@ -54,7 +85,8 @@ A red run with no pull request means the job broke before it could write files (
 
 ### Roll back
 
-- Rates and the status chip: revert the data pull request, or revert the commit on `main`. The next weekly run opens a fresh pull request; it does not force the reverted rates back unless the official prints still differ.
+- A daily rates commit: revert that commit on `main`. The next weekday run commits again if the official prints still differ from the reverted file.
+- A filing pull request: revert it, or revert the commit on `main`. The next Monday run opens a fresh pull request.
 - This whole feature: revert the pull request that added the workflow. Nothing in the job runs unless the workflow file is on the default branch.
 - A bad bond edit (those are manual): revert that commit. The weekly job will not have made it.
 

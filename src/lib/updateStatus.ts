@@ -16,15 +16,13 @@ function displayDate(iso: string): string {
 }
 
 /**
- * Footer text for a completed check. Returns null when the file is missing,
- * still the empty placeholder, or does not have both a rate date and a filing check.
- * It does not claim a live feed.
+ * Footer text. A rates date shows "Rates as of <date>". A filing check adds
+ * "Filings last checked <date>". Nothing here says the rates are live.
  */
 export function formatUpdateStatusChip(raw: unknown): string | null {
   if (!raw || typeof raw !== "object") return null;
   const record = raw as Record<string, unknown>;
   const filings = isoDate(record.filingsLastChecked);
-  if (!filings) return null;
   const sofr = isoDate(record.sofrAsOf);
   const ust = isoDate(record.ust10yAsOf);
   const rates = isoDate(record.ratesAsOf);
@@ -41,5 +39,6 @@ export function formatUpdateStatusChip(raw: unknown): string | null {
     ratesLabel = `Rates as of ${displayDate(rates)}`;
   }
   if (!ratesLabel) return null;
+  if (!filings) return ratesLabel;
   return `${ratesLabel} · Filings last checked ${displayDate(filings)}`;
 }

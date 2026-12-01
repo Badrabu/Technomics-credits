@@ -68,4 +68,19 @@ test("the status chip stays quiet until a check has actually run", () => {
     }) ?? "",
     /SOFR/,
   );
+  assert.equal(
+    formatUpdateStatusChip({
+      sofrAsOf: "2026-11-30",
+      ust10yAsOf: "2026-11-30",
+    }),
+    "Rates as of Nov 30, 2026",
+  );
+  assert.equal(
+    (formatUpdateStatusChip({
+      sofrAsOf: "2026-11-30",
+      ust10yAsOf: "2026-11-30",
+      filingsLastChecked: "2026-12-01",
+    }) ?? "").includes("live"),
+    false,
+  );
 });

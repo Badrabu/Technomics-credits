@@ -314,7 +314,7 @@ export function isBondStale(
 }
 
 export function formatShortAsOfDate(isoDate?: string): string {
-  if (!isoDate || !isoDate.trim()) return 'Nov 27';
+  if (!isoDate || !isoDate.trim()) return 'Nov 30';
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
   if (!match) return isoDate.trim();
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -434,8 +434,8 @@ export const BENCHMARKS: BenchmarkSpec[] = [
   },
 ];
 
-export const UST_10Y_BASE = 4.14;
-export const SOFR_BASE = 3.98;
+export const UST_10Y_BASE = 4.93;
+export const SOFR_BASE = 4.03;
 
 export interface FedMacroFigures {
   reportDate: string;
@@ -461,9 +461,9 @@ export interface MacroBenchmarksPayload {
 export const DEFAULT_MACRO_BENCHMARKS: MacroBenchmarksPayload = {
   lastDataSync: 'Nov 30, 2026',
   ust10y: UST_10Y_BASE,
-  ust10y_as_of: '2026-11-27',
+  ust10y_as_of: '2026-11-30',
   sofr: SOFR_BASE,
-  sofr_as_of: '2026-11-27',
+  sofr_as_of: '2026-11-30',
   benchmarks: BENCHMARKS,
   fedMacro: {
     reportDate: 'Nov 13, 2026',

@@ -8,7 +8,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
+    "test": "tsx --test scripts/data-update/src/*.test.ts",
+    "data:update": "tsx scripts/data-update/src/cli.ts",
+    "rates:daily": "tsx scripts/data-update/src/ratesDailyCli.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

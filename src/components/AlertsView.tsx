@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import {
   CAKE_LAYER_MAP,
+  UST_10Y_BASE,
   formatBondCoupon,
   type BondStatic,
   type CakeLayer,
@@ -177,7 +178,7 @@ function buildBondJsonTemplate(filing: PendingDealFiling): BondStatic {
   };
 
   const preset = layerDefaults[filing.suggestedLayer];
-  const baseYtw = Number((4.14 + preset.baseOas / 100).toFixed(2));
+  const baseYtw = Number((UST_10Y_BASE + preset.baseOas / 100).toFixed(2));
 
   return {
     id: `${slugBase}-${couponSlug}-${String(maturityYear).slice(-2)}`,

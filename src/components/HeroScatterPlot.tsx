@@ -310,7 +310,7 @@ export function HeroScatterPlot({
         : isSelected
         ? radius + 2
         : radius;
-    const hitRadius = Math.max(16, activeRadius + 6);
+    const hitRadius = Math.max(14, activeRadius + 6);
     const fillOpacity = dimmed
       ? 0.25
       : isHovered || isSelected || isKeyboardFocused
@@ -335,11 +335,21 @@ export function HeroScatterPlot({
             onSelectBond(bond);
           }
         }}
-        onMouseEnter={() => onHoverBond(bond.id)}
-        onMouseLeave={() => onHoverBond(null)}
-        onFocus={() => {
-          setFocusedBondId(bond.id);
-          onHoverBond(bond.id);
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch') {
+            onHoverBond(bond.id);
+          }
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType !== 'touch') {
+            onHoverBond(null);
+          }
+        }}
+        onFocus={(e) => {
+          if (e.currentTarget.matches?.(':focus-visible')) {
+            setFocusedBondId(bond.id);
+            onHoverBond(bond.id);
+          }
         }}
         onBlur={() => {
           setFocusedBondId((prev) => (prev === bond.id ? null : prev));
@@ -355,11 +365,8 @@ export function HeroScatterPlot({
         data-bond-id={bond.id}
         aria-label={`${bond.issuer}, ${formatBondCoupon(bond)}, due ${bond.maturityLabel ?? bond.maturityYear}, ${bond.ytw.toFixed(2)}% YTW, ${bond.oas} bps OAS. Press Enter to inspect details.`}
       >
-        {/* Guaranteed >= 16px radius (32px diameter) hit target for mouse and touch */}
-        <circle r={hitRadius} fill="transparent" stroke="none" pointerEvents="all" />
-
         {(isHovered || isSelected || isKeyboardFocused) && (
-          <>
+          <g key="active-rings" style={{ pointerEvents: 'none' }}>
             <circle
               r={activeRadius + 5}
               fill="none"
@@ -374,31 +381,36 @@ export function HeroScatterPlot({
               strokeWidth={1.5}
               strokeOpacity={0.95}
             />
-          </>
+          </g>
         )}
 
         {isCompared && !isHovered && !isSelected && !isKeyboardFocused && (
           <circle
+            key="compare-ring"
             r={activeRadius + 3.5}
             fill="none"
             stroke={chartColors.accent}
             strokeWidth={1.75}
             strokeOpacity={dimmed ? 0.3 : 0.95}
+            style={{ pointerEvents: 'none' }}
           />
         )}
 
         {isPending && (
           <circle
+            key="pending-ring"
             r={activeRadius + 4}
             fill="none"
             stroke="#f59e0b"
             strokeWidth={1.8}
             strokeDasharray="4 3"
             strokeOpacity={strokeOpacity}
+            style={{ pointerEvents: 'none' }}
           />
         )}
 
         <circle
+          key="visual-dot"
           r={activeRadius}
           fill={color}
           fillOpacity={fillOpacity}
@@ -412,6 +424,16 @@ export function HeroScatterPlot({
           strokeWidth={isHovered || isSelected || isKeyboardFocused ? 2 : isPending ? 1.75 : 1}
           strokeDasharray={isPending ? '3 2' : undefined}
           strokeOpacity={strokeOpacity}
+          style={{ pointerEvents: 'none' }}
+        />
+
+        {/* Topmost stable transparent hit target (radius >= 14px / 28px+ diameter) so mousedown & mouseup always land on the same node on first click */}
+        <circle
+          key="hit-target"
+          r={hitRadius}
+          fill="transparent"
+          stroke="none"
+          style={{ pointerEvents: 'all', cursor: 'pointer' }}
         />
       </g>
     );
@@ -521,7 +543,7 @@ export function HeroScatterPlot({
   return (
     <section
       aria-label="AI Capital Stack Yield and Spread Distribution"
-      className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col h-full"
+      className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col lg:h-full"
     >
       {/* Compact Chart Header Controls */}
       <div className="px-3.5 sm:px-4 py-2 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
@@ -700,11 +722,11 @@ export function HeroScatterPlot({
         </div>
       </div>
 
-      {/* Main Plot Area (45–50vh on desktop, min 380px, max 520px; compact on phone) */}
-      <div className="px-2 sm:px-3 pt-2 pb-1.5 flex-1 flex flex-col">
+      {/* Main Plot Area (fixed height on phones so flex column never collapses it; 46vh on desktop) */}
+      <div className="px-2 sm:px-3 pt-2 pb-1.5 flex-none lg:flex-1 lg:flex lg:flex-col">
         <div
           ref={chartWrapperRef}
-          className="h-[310px] sm:h-[360px] lg:h-[46vh] lg:min-h-[380px] lg:max-h-[500px] w-full flex-1"
+          className="h-[300px] min-h-[260px] flex-none sm:h-[340px] lg:h-[46vh] lg:min-h-[380px] lg:max-h-[500px] lg:flex-1 w-full"
         >
           {isHydrating && bonds.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 px-4 animate-pulse">
@@ -730,7 +752,7 @@ export function HeroScatterPlot({
               </button>
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height="100%" minHeight={260}>
               <ScatterChart margin={{ top: 12, right: 16, bottom: 26, left: 6 }}>
                 <CartesianGrid
                   stroke={chartColors.grid}
@@ -793,6 +815,7 @@ export function HeroScatterPlot({
                     strokeDasharray: '3 3',
                     strokeOpacity: 0.45,
                   }}
+                  wrapperStyle={{ pointerEvents: 'none', zIndex: 20 }}
                   content={renderTooltip}
                   isAnimationActive={false}
                 />
@@ -835,12 +858,6 @@ export function HeroScatterPlot({
                   data={data}
                   shape={renderDot}
                   isAnimationActive={false}
-                  onClick={(point: unknown) => {
-                    const datum = (point as { payload?: ScatterDatum } | null)?.payload;
-                    if (datum?.bond) {
-                      onSelectBond(datum.bond);
-                    }
-                  }}
                 />
               </ScatterChart>
             </ResponsiveContainer>

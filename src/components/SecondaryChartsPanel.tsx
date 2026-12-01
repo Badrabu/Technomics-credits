@@ -42,6 +42,10 @@ interface TreemapItem {
   ticker: string;
   size: number;
   parB: number;
+  closedParM: number;
+  pendingParM: number;
+  pendingParB: number;
+  hasPending: number;
   count: number;
   layer: CakeLayer;
   aiSharePct: number;
@@ -105,7 +109,7 @@ export function SecondaryChartsPanel({
     });
   }, [bonds]);
 
-  // (b) Treemap of par by issuer family
+  // (b) Treemap of par by issuer family (tracking closed vs pending separately)
   const treemapData = useMemo<TreemapItem[]>(() => {
     const map = new Map<
       string,
@@ -113,6 +117,8 @@ export function SecondaryChartsPanel({
         ticker: string;
         name: string;
         parM: number;
+        closedParM: number;
+        pendingParM: number;
         aiWeightedM: number;
         count: number;
         layer: CakeLayer;
@@ -120,9 +126,12 @@ export function SecondaryChartsPanel({
     >();
 
     for (const b of bonds) {
+      const isPending = b.dealStatus === 'Pending Syndication';
       const existing = map.get(b.ticker);
       if (existing) {
         existing.parM += b.effectiveParM;
+        if (isPending) existing.pendingParM += b.effectiveParM;
+        else existing.closedParM += b.effectiveParM;
         existing.aiWeightedM += b.aiSharePct * b.effectiveParM;
         existing.count += 1;
       } else {
@@ -130,6 +139,8 @@ export function SecondaryChartsPanel({
           ticker: b.ticker,
           name: getIssuerFamilyName(b),
           parM: b.effectiveParM,
+          closedParM: isPending ? 0 : b.effectiveParM,
+          pendingParM: isPending ? b.effectiveParM : 0,
           aiWeightedM: b.aiSharePct * b.effectiveParM,
           count: 1,
           layer: b.cakeLayer,
@@ -151,6 +162,10 @@ export function SecondaryChartsPanel({
           ticker: x.ticker,
           size: x.parM,
           parB: Number((x.parM / 1000).toFixed(2)),
+          closedParM: Math.round(x.closedParM),
+          pendingParM: Math.round(x.pendingParM),
+          pendingParB: Number((x.pendingParM / 1000).toFixed(1)),
+          hasPending: x.pendingParM > 0 ? 1 : 0,
           count: x.count,
           layer: x.layer,
           aiSharePct,
@@ -158,6 +173,11 @@ export function SecondaryChartsPanel({
         };
       });
   }, [bonds, treemapColorMode, theme]);
+
+  const anyPendingInTreemap = useMemo(
+    () => treemapData.some((item) => item.hasPending === 1),
+    [treemapData]
+  );
 
   // (c) Maturity wall (par by maturity year, stacked by Layer L1-L5)
   const maturityWallData = useMemo(() => {
@@ -211,6 +231,9 @@ export function SecondaryChartsPanel({
       name?: string;
       ticker?: string;
       parB?: number;
+      closedParM?: number;
+      pendingParB?: number;
+      hasPending?: number;
       aiSharePct?: number;
       fill?: string;
       depth?: number;
@@ -225,9 +248,11 @@ export function SecondaryChartsPanel({
       return <g />;
     }
     const isSelected = Boolean(p.ticker && selectedIssuerTicker === p.ticker);
+    const includesPending = p.hasPending === 1 && typeof p.pendingParB === 'number' && p.pendingParB > 0;
     const showTicker = p.width >= 38 && p.height >= 22;
     const showPar = p.width >= 56 && p.height >= 38;
     const showName = p.width >= 96 && p.height >= 54;
+    const showPendingCaption = includesPending && p.width >= 135 && p.height >= 70;
     const stroke = isSelected
       ? theme === 'dark'
         ? '#ffffff'
@@ -246,11 +271,27 @@ export function SecondaryChartsPanel({
     const displayName =
       p.name && p.name.length > maxNameChars ? `${p.name.slice(0, maxNameChars - 1)}…` : p.name ?? '';
 
+    const parLine = includesPending
+      ? p.width >= 165
+        ? `$${p.parB?.toFixed(1)}B (incl. $${p.pendingParB?.toFixed(1)}B pending)`
+        : p.width >= 115
+        ? `$${p.parB?.toFixed(1)}B (incl. pend.)`
+        : `$${p.parB?.toFixed(1)}B*`
+      : `$${p.parB?.toFixed(1)}B${
+          treemapColorMode === 'ai_share' && typeof p.aiSharePct === 'number'
+            ? ` · ${p.aiSharePct}%`
+            : ''
+        }`;
+
+    const ariaParText = includesPending
+      ? `$${p.parB?.toFixed(1) ?? '0'}B tracked par incl. $${p.pendingParB?.toFixed(1)}B pending ($${(p.closedParM ?? 0).toLocaleString()}M closed)`
+      : `$${p.parB?.toFixed(1) ?? '0'}B closed par`;
+
     return (
       <g
         role="button"
         tabIndex={0}
-        aria-label={`Filter by ${p.name ?? p.ticker ?? 'issuer'}: $${p.parB?.toFixed(1) ?? '0'}B par`}
+        aria-label={`Filter by ${p.name ?? p.ticker ?? 'issuer'}: ${ariaParText}`}
         onClick={handleSelect}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -294,22 +335,32 @@ export function SecondaryChartsPanel({
             fontFamily="IBM Plex Mono, monospace"
             style={{ pointerEvents: 'none' }}
           >
-            ${p.parB?.toFixed(1)}B
-            {treemapColorMode === 'ai_share' && typeof p.aiSharePct === 'number'
-              ? ` · ${p.aiSharePct}%`
-              : ''}
+            {parLine}
           </text>
         )}
         {showName && (
           <text
             x={p.x + 7}
             y={p.y + 46}
-            fill="rgba(248,250,252,0.88)"
+            fill="rgba(248,250,252,0.9)"
             fontSize={10}
             fontFamily="Public Sans, sans-serif"
             style={{ pointerEvents: 'none' }}
           >
             {displayName}
+          </text>
+        )}
+        {showPendingCaption && (
+          <text
+            x={p.x + 7}
+            y={p.y + 60}
+            fill="#fde68a"
+            fontSize={9.5}
+            fontWeight={500}
+            fontFamily="IBM Plex Mono, monospace"
+            style={{ pointerEvents: 'none' }}
+          >
+            Tracked par incl. pending
           </text>
         )}
       </g>
@@ -321,33 +372,35 @@ export function SecondaryChartsPanel({
       aria-label="Secondary Capital Stack Analytics"
       className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-xl flex flex-col overflow-hidden"
     >
-      {/* Header with Clean Tab Switcher & Active Filter Clear Chips */}
-      <div className="px-4 sm:px-5 py-2.5 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Secondary chart views"
-            className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg overflow-x-auto max-w-full"
-          >
-            {TABS.map((tab) => {
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                    active
-                      ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+      {/* Header with Horizontally Scrollable Tab Switcher & Active Filter Clear Chips */}
+      <div className="px-3 sm:px-5 py-2.5 border-b border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 w-full sm:w-auto">
+          <div className="w-full sm:w-auto overflow-x-auto pb-0.5">
+            <div
+              role="tablist"
+              aria-label="Secondary chart views"
+              className="inline-flex items-center gap-0.5 p-0.5 pr-2 bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-lg min-w-max"
+            >
+              {TABS.map((tab) => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                      active
+                        ? 'bg-white dark:bg-zinc-800 text-sky-700 dark:text-sky-400 shadow-xs'
+                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {selectedIssuerTicker !== 'ALL' && (
@@ -551,12 +604,13 @@ export function SecondaryChartsPanel({
                 {treemapColorMode === 'ai_share'
                   ? 'Shaded by Desk-Estimated AI-Capex Share % (darker blue = higher AI attribution)'
                   : 'Colored by Capital Stack Layer (L1–L5)'}
+                {anyPendingInTreemap ? ' · Includes pending syndication where labeled' : ''}
               </span>
               <span>Click any tile to filter the chart and blotter</span>
             </div>
 
-            <div ref={chartWrapperRef} className="h-[280px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
+            <div ref={chartWrapperRef} className="h-[280px] min-h-[260px] w-full">
+              <ResponsiveContainer width="100%" height="100%" minHeight={260}>
                 <Treemap
                   data={treemapData}
                   dataKey="size"
@@ -565,18 +619,33 @@ export function SecondaryChartsPanel({
                   isAnimationActive={false}
                 >
                   <Tooltip
+                    wrapperStyle={{ pointerEvents: 'none', zIndex: 20 }}
                     content={({ active, payload }) => {
                       const item = payload?.[0]?.payload as TreemapItem | undefined;
                       if (!active || !item) return null;
+                      const includesPending = item.hasPending === 1 && item.pendingParB > 0;
                       return (
-                        <div className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-lg px-3 py-2 shadow-md text-xs font-mono tabular-nums">
+                        <div className="bg-white dark:bg-[#111216] border border-slate-200 dark:border-zinc-800 rounded-lg px-3 py-2 shadow-md text-xs font-mono tabular-nums pointer-events-none">
                           <div className="font-semibold text-slate-900 dark:text-zinc-100 font-sans">
                             {item.name} ({item.ticker})
                           </div>
-                          <div className="mt-1 text-slate-600 dark:text-zinc-300">
-                            Par: ${item.parB.toFixed(2)}B · {item.count}{' '}
-                            {item.count === 1 ? 'issue' : 'issues'}
-                          </div>
+                          {includesPending ? (
+                            <>
+                              <div className="mt-1 text-amber-700 dark:text-amber-300 font-semibold">
+                                Tracked par incl. pending: ${item.parB.toFixed(1)}B (incl. $
+                                {item.pendingParB.toFixed(1)}B pending)
+                              </div>
+                              <div className="text-slate-600 dark:text-zinc-300">
+                                Closed par: ${item.closedParM.toLocaleString()}M · {item.count}{' '}
+                                {item.count === 1 ? 'issue' : 'issues'}
+                              </div>
+                            </>
+                          ) : (
+                            <div className="mt-1 text-slate-600 dark:text-zinc-300">
+                              Closed par: ${item.closedParM.toLocaleString()}M (${item.parB.toFixed(2)}
+                              B) · {item.count} {item.count === 1 ? 'issue' : 'issues'}
+                            </div>
+                          )}
                           <div className="text-sky-700 dark:text-sky-400">
                             {LAYER_PALETTE[item.layer].code} · {item.aiSharePct}% AI Share (Desk
                             Estimate)

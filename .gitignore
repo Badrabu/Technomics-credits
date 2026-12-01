@@ -6,4 +6,5 @@ coverage/
 *.log
 .env*
 !.env.example
+data-review/run-meta.json
 firebase-applet-config.json

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useLiveMarketFeed } from './hooks/useLiveMarketFeed';
+import { useUpdateStatus } from './hooks/useUpdateStatus';
 import { HeroScatterPlot } from './components/HeroScatterPlot';
 import { SecondaryChartsPanel } from './components/SecondaryChartsPanel';
 import { StressTestPanel } from './components/StressTestPanel';
@@ -150,6 +151,7 @@ function DashboardApp() {
     onPersistAlert: noopPersistAlert,
   });
 
+  const updateChip = useUpdateStatus();
   const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
   const ust10yAsOfLabel = formatShortAsOfDate(macroBenchmarks.ust10y_as_of);
 
@@ -910,6 +912,13 @@ function DashboardApp() {
             {ust10yAsOfLabel})
           </span>
         </div>
+        {updateChip && (
+          <div className="max-w-[1440px] mx-auto flex justify-center pt-1.5">
+            <p className="inline-flex items-center rounded-full border border-slate-200 dark:border-zinc-800 px-2.5 py-0.5 text-[11px] font-mono text-slate-500 dark:text-zinc-400">
+              {updateChip}
+            </p>
+          </div>
+        )}
       </footer>
 
       {/* Mobile Filter Bottom Sheet (< 768px) */}

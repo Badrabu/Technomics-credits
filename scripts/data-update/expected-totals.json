@@ -1,0 +1,19 @@
+{
+  "totalParM": 356385,
+  "checks": [
+    {
+      "id": "CRWV_CLOSED",
+      "ticker": "CRWV",
+      "dealStatus": "Closed",
+      "issueSizeM": 47505,
+      "note": "CoreWeave closed principal. The pending loan is the next check and is not included here."
+    },
+    {
+      "id": "CRWV_PENDING",
+      "ticker": "CRWV",
+      "dealStatus": "Pending Syndication",
+      "issueSizeM": 4300,
+      "note": "The $4.3B facility stays outside the closed total until you move it by hand."
+    }
+  ]
+}

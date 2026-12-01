@@ -89,7 +89,7 @@ function getSourceTypePillClasses(sourceType: SourceTypeLabel): string {
   if (sourceType === 'SEC Filing') {
     return 'bg-emerald-950/85 text-emerald-300 border-emerald-600/70';
   }
-  if (sourceType === 'Press-Reported (Syndication)') {
+  if (sourceType === 'Press-Reported (Syndication — No 8-K Yet)') {
     return 'bg-amber-950/90 text-amber-300 border-amber-500/80';
   }
   return 'bg-slate-800/90 text-slate-200 border-slate-600/80';
@@ -144,6 +144,7 @@ export function BondDetailDrawer({
   const hasSafeSourceUrl = isSafeHttpUrl(bond.sourceUrl);
   const bondStale = isBondStale(bond);
   const sourceType = getBondSourceType(bond);
+  const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
   const maturitySummary = bond.maturityLabel
     ? `${bond.maturityLabel} (${bond.duration.toFixed(1)}y dur)`
     : `due ${bond.maturityDate}`;
@@ -430,9 +431,9 @@ export function BondDetailDrawer({
                   >
                     {sourceType}
                   </span>
-                  {bond.lastVerified && (
+                  {filingSourceDate && (
                     <span className="font-mono text-[10.5px] tabular-nums text-slate-400 px-2 py-1 rounded bg-[#090D16] border border-[#1F2937] whitespace-nowrap">
-                      Data as of {bond.lastVerified}
+                      Filing / Source Date: {filingSourceDate}
                     </span>
                   )}
                   {bondStale && (
@@ -779,9 +780,9 @@ export function BondDetailDrawer({
                     >
                       {sourceType}
                     </span>
-                    {bond.lastVerified && (
+                    {filingSourceDate && (
                       <span className="font-mono text-[10.5px] tabular-nums text-slate-400">
-                        Data as of {bond.lastVerified}
+                        Filing / Source Date: {filingSourceDate}
                       </span>
                     )}
                     {bondStale && (

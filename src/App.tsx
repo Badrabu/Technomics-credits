@@ -29,6 +29,7 @@ import { AlertsView } from './components/AlertsView';
 import { ProprietaryInsightsView } from './components/ProprietaryInsightsView';
 import {
   formatShortAsOfDate,
+  getBondSourceType,
   type BenchmarkId,
   type CakeLayer,
   type LiveBond,
@@ -117,6 +118,22 @@ function DashboardTerminal() {
     () => [benchmarks.ICE_HY, benchmarks.ICE_IG, benchmarks.BBG_HY_TECH, benchmarks.ICE_BB_B],
     [benchmarks]
   );
+  const sourceTypeCounts = useMemo(() => {
+    let secCount = 0;
+    let irCount = 0;
+    let pressCount = 0;
+    for (const b of bonds) {
+      const st = getBondSourceType(b);
+      if (st === 'SEC Filing') {
+        secCount += 1;
+      } else if (st === 'Issuer / IR Disclosure') {
+        irCount += 1;
+      } else {
+        pressCount += 1;
+      }
+    }
+    return { secCount, irCount, pressCount };
+  }, [bonds]);
 
   const getScenarioButtonClasses = (id: StressScenarioId) => {
     const isActive = activeScenario === id;
@@ -666,9 +683,10 @@ function DashboardTerminal() {
               |
             </span>
             <span className="text-slate-400">
-              SOFR <strong className="text-slate-200">{sofr.toFixed(2)}%</strong> (as of{' '}
-              {sofrAsOfLabel}) · UST 10Y{' '}
-              <strong className="text-slate-200">{ust10y.toFixed(2)}%</strong> (as of{' '}
+              Desk Snapshot:{' '}
+              <strong className="text-slate-200">{macroBenchmarks.lastDataSync}</strong> · SOFR{' '}
+              <strong className="text-slate-200">{sofr.toFixed(2)}%</strong> (as of {sofrAsOfLabel}
+              ) · UST 10Y <strong className="text-slate-200">{ust10y.toFixed(2)}%</strong> (as of{' '}
               {ust10yAsOfLabel})
             </span>
           </div>
@@ -955,7 +973,7 @@ function DashboardTerminal() {
           </span>
           <span className="text-slate-400 tabular-nums text-center md:text-right">
             SOFR {sofr.toFixed(2)}% (as of {sofrAsOfLabel}) · UST 10Y {ust10y.toFixed(2)}% (as of{' '}
-            {ust10yAsOfLabel}) · Desk Tape Updated:{' '}
+            {ust10yAsOfLabel}) · Desk Snapshot:{' '}
             <strong className="text-slate-200 font-semibold">
               {macroBenchmarks.lastDataSync}
             </strong>
@@ -1134,9 +1152,22 @@ function DashboardTerminal() {
                   The <strong className="text-slate-100 font-mono tabular-nums">$352.1B</strong>{' '}
                   closed reported debt plus{' '}
                   <strong className="text-amber-300 font-mono tabular-nums">$4.3B</strong> pending
-                  syndication (<strong className="text-slate-100 font-mono tabular-nums">{bonds.length}</strong>{' '}
-                  itemized issues) represents a curated, filing-linked credit sample—not the full
-                  global AI debt market. It is benchmarked against the{' '}
+                  syndication (
+                  <strong className="text-slate-100 font-mono tabular-nums">{bonds.length}</strong>{' '}
+                  itemized issues) represents a mostly filing-linked curated credit sample (
+                  <span className="font-mono text-emerald-300 tabular-nums">
+                    {sourceTypeCounts.secCount}
+                  </span>{' '}
+                  SEC filing-linked,{' '}
+                  <span className="font-mono text-slate-200 tabular-nums">
+                    {sourceTypeCounts.irCount}
+                  </span>{' '}
+                  issuer/IR disclosures,{' '}
+                  <span className="font-mono text-amber-300 tabular-nums">
+                    {sourceTypeCounts.pressCount}
+                  </span>{' '}
+                  press-reported syndication)—not the full global AI debt market. It is benchmarked
+                  against the{' '}
                   <strong className="text-slate-100">
                     Federal Reserve Nov 13, 2026 Financial Stability Report
                   </strong>{' '}
@@ -1157,7 +1188,7 @@ function DashboardTerminal() {
                 <ul className="space-y-1.5">
                   <li className="flex items-start gap-2">
                     <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-950/85 text-emerald-300 border border-emerald-600/70 whitespace-nowrap mt-0.5">
-                      SEC Filing
+                      SEC Filing ({sourceTypeCounts.secCount})
                     </span>
                     <span>
                       Direct EDGAR prospectus supplements, pricing term sheets, and quarterly
@@ -1169,7 +1200,7 @@ function DashboardTerminal() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-slate-800/90 text-slate-200 border border-slate-600/80 whitespace-nowrap mt-0.5">
-                      Issuer / IR Disclosure
+                      Issuer / IR Disclosure ({sourceTypeCounts.irCount})
                     </span>
                     <span>
                       Private SPV, joint-venture, and non-SEC issuer press releases or investor
@@ -1178,7 +1209,7 @@ function DashboardTerminal() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap mt-0.5">
-                      Press-Reported (Syndication)
+                      Press-Reported (Syndication — No 8-K Yet) ({sourceTypeCounts.pressCount})
                     </span>
                     <span>
                       In-market syndicated facilities (such as CoreWeave&apos;s $4.3B loan) kept
@@ -1200,11 +1231,10 @@ function DashboardTerminal() {
                 </h3>
                 <p>
                   All <span className="font-mono text-slate-100">aiSharePct</span> weightings are
-                  transparent analyst desk estimates—not audited accounting allocations—anchored to
-                  each issuer&apos;s disclosed segment revenue or capital expenditure mix (e.g.,
-                  100% for pure-play AI SPVs and neoclouds, 90% for NVIDIA Data Center share, 80%
-                  for Vertiv data-center power/thermal mix, and 50%–65% for multi-line
-                  hyperscalers). Use the top-bar toggle to switch cleanly between{' '}
+                  analyst desk estimates informed by each issuer&apos;s business mix, capex
+                  disclosures, and financing structure (specific filing ratios cited where directly
+                  disclosed, such as NVIDIA Data Center revenue)—not audited accounting allocations.
+                  Use the top-bar toggle to switch cleanly between{' '}
                   <strong className="text-slate-100">Full Issuance Par</strong> and{' '}
                   <strong className="text-cyan-300">Direct AI-Capex Share</strong>.
                 </p>

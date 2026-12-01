@@ -38,8 +38,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-06-15",
     "sourceUrl": "https://www.spacex.com/updates",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "spcx-gpu-mezz-9625-31",
@@ -80,8 +81,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-06-15",
     "sourceUrl": "https://www.spacex.com/updates",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "xai-colossus2-950-30",
@@ -122,8 +124,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-06-30",
     "sourceUrl": "https://x.ai/news",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "xai-memphis-10875-31",
@@ -164,8 +167,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-06-30",
     "sourceUrl": "https://x.ai/news",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "flds-gpu-10125-29",
@@ -206,8 +210,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-07-15",
     "sourceUrl": "https://www.fluidstack.io/news",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting."
   },
   {
     "id": "crwv-ms-mufg-gpu-32",
@@ -247,14 +252,15 @@
     "projectSummary": "$4,300M 6-year standalone GPU-backed syndicated loan (CoreWeave Financing DDTL IV-V, LLC) currently Pending Syndication (launched Nov 30, 2026 at floating SOFR + 3.25%, 98.50–99.00 OID, ~7.92% YTW, Expected IG), backstopped by Nvidia GPUs deployed under Meta’s Dalton, GA data-center contract and shown pro-forma atop CoreWeave’s $47,505M Q3 2026 Form 10-Q reported debt ($51,805M pro-forma).",
     "volatility": 0.85,
     "sourceUrl": "https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL IV-V GPU Loan · Meta Dalton GA (OID 98.50–99.00)",
     "debtToAssetPct": 76,
     "aiSharePct": 100,
     "creditTier": "IG",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-11-30"
   },
   {
     "id": "crwv-ddtl-40-flt-32",
@@ -292,7 +298,7 @@
     "projectSummary": "$2,200M floating-rate tranche (SOFR + 2.25%, 225 bps spread, maturing March 2032, BB+ / Ba2) of CoreWeave’s $4,583M drawn non-recourse DDTL 4.0 GPU-collateralized facility ($8,500M total capacity) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 0.94,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "Non-Recourse DDTL 4.0 Float · $2.20B · SOFR + 2.25% (Mar 2032)",
@@ -300,7 +306,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-40-fix-32",
@@ -338,7 +345,7 @@
     "projectSummary": "$2,383M fixed-rate tranche (UST + 2.00% / ~6.15%, 200 bps spread, maturing March 2032, BB+ / Ba2) of CoreWeave’s $4,583M drawn non-recourse DDTL 4.0 GPU-collateralized facility ($8,500M total capacity) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 0.92,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "Non-Recourse DDTL 4.0 Fixed · $2.38B · UST + 2.00% (Mar 2032)",
@@ -346,7 +353,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-50-31",
@@ -383,7 +391,7 @@
     "projectSummary": "$2,749M drawn (out of $3,100M committed capacity) under CoreWeave’s DDTL 5.0 floating-rate GPU-collateralized facility priced at SOFR + 4.50% (450 bps spread, ~9% effective rate, maturing November 2031, BB+ / Ba2) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.08,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL 5.0 · $2.75B / $3.1B Cap · SOFR + 4.50% (Nov 2031)",
@@ -391,7 +399,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-55-31",
@@ -428,7 +437,7 @@
     "projectSummary": "$1,555M drawn (out of $2,600M total capacity) under CoreWeave’s DDTL 5.5 floating-rate GPU-collateralized facility priced at Term SOFR + 5.50% (550 bps spread, ~11% effective rate, maturing September 2031, BB+ / Ba2) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.15,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL 5.5 · $1.56B / $2.6B Cap · SOFR + 5.50% (Sep 2031)",
@@ -436,7 +445,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-10-28",
@@ -472,7 +482,7 @@
     "projectSummary": "$1,139M remaining principal under CoreWeave’s legacy DDTL 1.0 GPU-collateralized facility (15% effective interest rate, maturing March 2028) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.28,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL 1.0 Facility · 15% Eff. · Due Mar 2028 (10-Q)",
@@ -480,7 +490,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-20-30",
@@ -516,7 +527,7 @@
     "projectSummary": "$2,796M outstanding principal under CoreWeave’s DDTL 2.0 GPU-collateralized facility (11% effective interest rate, maturing August 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.2,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL 2.0 Facility · 11% Eff. · Due Aug 2030 (10-Q)",
@@ -524,7 +535,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-21-31",
@@ -560,7 +572,7 @@
     "projectSummary": "$2,494M outstanding principal under CoreWeave’s DDTL 2.1 GPU-collateralized facility (9% effective interest rate, maturing March 2031) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.12,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL 2.1 Facility · 9% Eff. · Due Mar 2031 (10-Q)",
@@ -568,7 +580,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-ddtl-30-30",
@@ -604,7 +617,7 @@
     "projectSummary": "$2,323M outstanding principal under CoreWeave’s DDTL 3.0 GPU-collateralized facility (9% effective interest rate, maturing August 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.12,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "DDTL 3.0 Facility · 9% Eff. · Due Aug 2030 (10-Q)",
@@ -612,7 +625,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-sn-925-30",
@@ -647,7 +661,7 @@
     "projectSummary": "$2,000M CoreWeave 9.250% Senior Unsecured Notes due June 2030 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.48,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Parent B/S · 9.250% Senior Notes due Jun 2030 (10-Q)",
@@ -655,7 +669,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-sn-900-31",
@@ -690,7 +705,7 @@
     "projectSummary": "$1,750M CoreWeave 9.000% Senior Unsecured Notes due February 2031 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.5,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Parent B/S · 9.000% Senior Notes due Feb 2031 (10-Q)",
@@ -698,7 +713,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-sn-975-31",
@@ -733,7 +749,7 @@
     "projectSummary": "$2,750M CoreWeave 9.750% Senior Unsecured Notes issued April 2026 and maturing October 2031 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.52,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Parent B/S · 9.750% Senior Notes due Oct 2031 (10-Q)",
@@ -741,7 +757,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-sn-9625-32",
@@ -776,7 +793,7 @@
     "projectSummary": "$1,250M CoreWeave 9.625% Senior Unsecured Notes issued June 2026 and maturing July 2032 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.54,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Parent B/S · 9.625% Senior Notes due Jul 2032 (10-Q)",
@@ -784,7 +801,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-sn-eur-32",
@@ -820,7 +838,7 @@
     "projectSummary": "$2,272M USD-equivalent (€2,000M face, cross-currency swapped) CoreWeave 8.500% EUR Senior Unsecured Notes issued June 2026 and maturing July 2032 (9% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.5,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Parent B/S · 2032 EUR Senior Notes (€2.0B Swapped)",
@@ -828,7 +846,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-conv-175-31",
@@ -864,7 +883,7 @@
     "projectSummary": "$2,588M CoreWeave Convertible Senior Notes due December 2031 (2% effective interest rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.52,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Convertible Notes · Dec 2031 Series (10-Q)",
@@ -872,7 +891,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-conv-175-32",
@@ -908,7 +928,7 @@
     "projectSummary": "$4,000M CoreWeave 1.750% fixed-rate Convertible Senior Notes issued April 2026 and maturing October 2032 (2% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.55,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Convertible Notes · 1.750% due Oct 2032 (10-Q)",
@@ -916,7 +936,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-conv-2875-33",
@@ -952,7 +973,7 @@
     "projectSummary": "$4,200M CoreWeave 2.875% fixed-rate Convertible Senior Notes issued September 2026 and maturing April 2033 (3% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 1.6,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Convertible Notes · 2.875% due Apr 2033 (10-Q)",
@@ -960,7 +981,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-rcf-29",
@@ -998,7 +1020,7 @@
     "projectSummary": "$1,200M drawn balance under CoreWeave’s $2,500M Revolving Credit Facility maturing November 2029 (7% effective interest rate; $546M letters of credit and $754M remaining availability as of Sept 30, 2026) per Note 10 of CoreWeave’s Q3 2026 Form 10-Q.",
     "volatility": 0.88,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Revolving Credit Facility · $1.2B Drawn / $2.5B Cap (Nov 2029)",
@@ -1006,7 +1028,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-oem-equip-rec-30",
@@ -1044,7 +1067,7 @@
     "projectSummary": "$6,891M recourse OEM & software license financing arrangements (10% effective rate, maturing Dec 2026–Jul 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 0.96,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "OEM & Software Financing (Recourse · Dec 2026–Jul 2030)",
@@ -1052,7 +1075,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-oem-equip-nr-28",
@@ -1090,7 +1114,7 @@
     "projectSummary": "$770M non-recourse OEM & software license financing arrangements (9% effective rate, maturing Oct 2026–Aug 2028) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.",
     "volatility": 0.92,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "GPU-Collateralized",
     "recourseLabel": "OEM & Software Financing (Non-Recourse · Oct 2026–Aug 2028)",
@@ -1098,7 +1122,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "crwv-magnetar-29",
@@ -1134,7 +1159,7 @@
     "projectSummary": "$195M remaining Magnetar Loan obligation (12% effective interest rate, maturing January 2029, following June 2026 $100M partial settlement to MagAI Ventures) completing the exact $47,505M Q3 2026 Form 10-Q debt schedule.",
     "volatility": 1.35,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.",
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.",
     "cakeLayer": 4,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Magnetar Loan · MagAI Ventures · Due Jan 2029 (10-Q)",
@@ -1142,7 +1167,8 @@
     "aiSharePct": 100,
     "creditTier": "HY",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30"
   },
   {
     "id": "hut-cloud-10375-30",
@@ -1183,8 +1209,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/hut-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects."
   },
   {
     "id": "lmbd-9875-29",
@@ -1225,8 +1252,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-15",
     "sourceUrl": "https://lambdalabs.com/blog",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting."
   },
   {
     "id": "crso-1025-30",
@@ -1267,8 +1295,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-08-20",
     "sourceUrl": "https://www.crusoe.ai/resources/newsroom",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting."
   },
   {
     "id": "nbis-875-28",
@@ -1309,8 +1338,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-12",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126238/nbis-20261112x6k.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting."
   },
   {
     "id": "sopp-meta-8125-34",
@@ -1352,8 +1382,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-07-27",
     "sourceUrl": "https://ir.blackrock.com/news-and-events/press-releases",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "stgt-abilene-9375-32",
@@ -1394,8 +1425,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2025-01-21",
     "sourceUrl": "https://openai.com/index/announcing-the-stargate-project/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "jptr-nm-10625-31",
@@ -1436,8 +1468,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-18",
     "sourceUrl": "https://www.oracle.com/news/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "marc-indiana-8875-32",
@@ -1478,8 +1511,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-06-12",
     "sourceUrl": "https://www.vantage-dc.com/news/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "vntg-7875-31",
@@ -1520,8 +1554,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-08-14",
     "sourceUrl": "https://www.vantage-dc.com/news/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "corz-9125-29",
@@ -1562,8 +1597,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000030/core-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects."
   },
   {
     "id": "apld-1125-29",
@@ -1604,8 +1640,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-08-31",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/apld-20260831.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects."
   },
   {
     "id": "cifr-10125-30",
@@ -1646,8 +1683,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects."
   },
   {
     "id": "wulf-975-29",
@@ -1688,8 +1726,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/wulf-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects."
   },
   {
     "id": "iren-950-30",
@@ -1730,8 +1769,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects."
   },
   {
     "id": "tln-7625-31",
@@ -1772,8 +1812,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1622536/000162253626000086/tln-20260930.htm",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "vrt-7125-30",
@@ -1814,6 +1855,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1674101/000162828026067893/vrt-20260930.htm",
     "aiShareRationale": "Desk Estimate (80%): Anchored to Vertiv's data-center critical power and thermal management revenue mix."
   },
@@ -1856,6 +1898,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1692819/000169281926000025/vistra-20260930.htm",
     "aiShareRationale": "Desk Estimate (70%): Anchored to Vistra's dedicated data-center nuclear baseload and ERCOT/PJM peaker power capacity expansion vs. retail generation."
   },
@@ -1898,8 +1941,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-22",
     "sourceUrl": "https://www.helionenergy.com/news/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "lumn-fiber-1000-32",
@@ -1940,6 +1984,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/18926/000001892626000073/lumn-20260930.htm",
     "aiShareRationale": "Desk Estimate (85%): Anchored to Lumen's hyperscaler Private Connectivity Fabric (PCF) AI dark-fiber buildout share vs. legacy enterprise telecom."
   },
@@ -1982,6 +2027,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.zayo.com/newsroom/",
     "aiShareRationale": "Desk Estimate (80%): Anchored to Zayo's high-count metro AI cluster dark-fiber interconnect routes vs. carrier wholesale transport."
   },
@@ -2024,6 +2070,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000027/smci-20260930.htm",
     "aiShareRationale": "Desk Estimate (90%): Anchored to Supermicro's liquid-cooled GPU AI server rack assembly share of total data-center server revenue."
   },
@@ -2066,6 +2113,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-30",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/iivi-20260930.htm",
     "aiShareRationale": "Desk Estimate (75%): Anchored to Coherent's 800G/1.6T AI datacenter optical transceiver and laser fab revenue mix vs. industrial lasers."
   },
@@ -2108,6 +2156,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-26",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026069615/lite-20260926.htm",
     "aiShareRationale": "Desk Estimate (75%): Anchored to Lumentum's hyperscale AI optical networking backhaul and EML laser capacity mix vs. legacy telecom optics."
   },
@@ -2150,6 +2199,7 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-27",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/895419/000089541926000081/wolf-20260927.htm",
     "aiShareRationale": "Desk Estimate (65%): Anchored to Wolfspeed's silicon-carbide high-voltage AI data-center power conversion pipeline vs. EV powertrains."
   },
@@ -2192,8 +2242,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-10-02",
     "sourceUrl": "https://openai.com/news/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "anth-rainier-850-31",
@@ -2234,8 +2285,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-24",
     "sourceUrl": "https://www.anthropic.com/news",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "mstr-sovereign-925-30",
@@ -2276,8 +2328,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-10",
     "sourceUrl": "https://mistral.ai/news",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "ssi-compute-1025-30",
@@ -2318,8 +2371,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-04-14",
     "sourceUrl": "https://ssi.inc/",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Dedicated AI research and foundation-model compute financing."
   },
   {
     "id": "nscl-gpu-9625-30",
@@ -2360,8 +2414,9 @@
     "creditTier": "HY",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-25",
     "sourceUrl": "https://www.nscale.com/news",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting."
   },
   {
     "id": "hypr-blueowl-765-35",
@@ -2403,8 +2458,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2025-10-16",
     "sourceUrl": "https://ir.blueowl.com/news-events/press-releases",
-    "aiShareRationale": "Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity."
+    "aiShareRationale": "Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction."
   },
   {
     "id": "eqix-575-34",
@@ -2445,6 +2501,7 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-10",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1101239/000110465926122752/tm2628000-4_424b2.htm",
     "aiShareRationale": "Desk Estimate (65%): Anchored to Equinix's xScale hyperscale AI data-center and high-density liquid-cooled colocation buildout share."
   },
@@ -2487,8 +2544,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-17",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm",
-    "aiShareRationale": "Desk Estimate (90%): Anchored to NVIDIA's Data Center segment share (~88%–90% of total revenue per FY26/27 SEC filings)."
+    "aiShareRationale": "Desk Estimate (90%): Conservative floor against NVIDIA's SEC-reported Data Center share of 89.7% in FY26 and 92.9% ($107.6B of $115.8B) in Q3 FY27 (Form 8-K, Nov 17, 2026)."
   },
   {
     "id": "avgo-565-35",
@@ -2529,6 +2587,7 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-08-02",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm",
     "aiShareRationale": "Desk Estimate (65%): Anchored to Broadcom's custom AI accelerator (XPU) and Tomahawk Ethernet switching semiconductor mix vs. enterprise infrastructure software."
   },
@@ -2571,6 +2630,7 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-09-26",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000191/intc-20260926.htm",
     "aiShareRationale": "Desk Estimate (55%): Anchored to Intel's advanced-node AI foundry, data-center silicon, and packaging capex share vs. legacy client PC operations."
   },
@@ -2613,6 +2673,7 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-07-31",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000025/snps-20260731.htm",
     "aiShareRationale": "Desk Estimate (60%): Anchored to Synopsys's AI-driven EDA toolchains and hyperscaler custom-silicon IP design revenue mix."
   },
@@ -2659,7 +2720,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-485-28",
@@ -2702,7 +2764,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-frn-29",
@@ -2747,7 +2810,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-500-29",
@@ -2790,7 +2854,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-520-31",
@@ -2833,7 +2898,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-535-33",
@@ -2876,7 +2942,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-555-36",
@@ -2919,7 +2986,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-615-46",
@@ -2962,7 +3030,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-625-56",
@@ -3005,7 +3074,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "msft-635-66",
@@ -3048,7 +3118,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-11-04",
+    "aiShareRationale": "Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming."
   },
   {
     "id": "googl-feb26-370-29",
@@ -3091,7 +3162,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-feb26-410-31",
@@ -3134,7 +3206,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-feb26-440-33",
@@ -3177,7 +3250,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-feb26-480-36",
@@ -3220,7 +3294,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-feb26-550-46",
@@ -3263,7 +3338,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-feb26-565-56",
@@ -3306,7 +3382,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-feb26-575-66",
@@ -3349,7 +3426,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-02-13",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-frn-28",
@@ -3394,7 +3472,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-450-28",
@@ -3437,7 +3516,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-frn-29",
@@ -3482,7 +3562,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-4625-29",
@@ -3525,7 +3606,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-4875-31",
@@ -3568,7 +3650,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-520-33",
@@ -3611,7 +3694,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-545-36",
@@ -3654,7 +3738,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-625-46",
@@ -3697,7 +3782,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-6375-56",
@@ -3740,7 +3826,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "googl-aug26-650-66",
@@ -3783,7 +3870,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)"
+    "asOf": "2026-08-10",
+    "aiShareRationale": "Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android."
   },
   {
     "id": "amzn-ddtl-sofr-29",
@@ -3822,7 +3910,7 @@
     "projectSummary": "$17,500M senior unsecured delayed-draw term loan arranged with Citibank maturing September 2029 at floating SOFR + 62.5–87.5 bps (AA tier: +62.5 bps) per Amazon’s Q3 2026 Form 10-Q. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.18,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · Citibank DDTL",
@@ -3830,7 +3918,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-06-08"
   },
   {
     "id": "amzn-frn-29",
@@ -3867,7 +3956,7 @@
     "projectSummary": "$750M 3-year floating-rate tranche (Compounded SOFR + 58 bps due July 9, 2029; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.16,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 3Y FRN",
@@ -3875,7 +3964,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-460-29",
@@ -3910,7 +4000,7 @@
     "projectSummary": "$3,500M 3-year fixed-rate tranche (4.600% due July 9, 2029; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.2,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 3Y Fixed",
@@ -3918,7 +4008,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-480-31",
@@ -3953,7 +4044,7 @@
     "projectSummary": "$4,250M 5-year fixed-rate tranche (4.800% due July 9, 2031; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.24,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 5Y Fixed",
@@ -3961,7 +4052,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-510-33",
@@ -3996,7 +4088,7 @@
     "projectSummary": "$3,000M 7-year fixed-rate tranche (5.100% due July 9, 2033; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.26,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 7Y Fixed",
@@ -4004,7 +4096,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-530-36",
@@ -4039,7 +4132,7 @@
     "projectSummary": "$4,500M 10-year benchmark tranche (5.300% due July 9, 2036; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.28,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 10Y Fixed",
@@ -4047,7 +4140,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-600-46",
@@ -4082,7 +4176,7 @@
     "projectSummary": "$2,750M 20-year tranche (6.000% due July 9, 2046; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.34,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 20Y Fixed",
@@ -4090,7 +4184,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-610-56",
@@ -4125,7 +4220,7 @@
     "projectSummary": "$4,000M 30-year long-bond tranche (6.100% due July 9, 2056; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.36,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 30Y Fixed",
@@ -4133,7 +4228,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "amzn-625-66",
@@ -4168,7 +4264,7 @@
     "projectSummary": "$2,250M 40-year ultra-long tranche (6.250% due July 9, 2066; A1 / AA / AA-) from Amazon’s exact $25.0B July 9, 2026 SEC offering. Coverage scope: Amazon (July 2026 $25B Offering + $17.5B DDTL) = $42.5B tracked total.",
     "volatility": 0.39,
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm",
-    "aiShareRationale": "Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)",
+    "aiShareRationale": "Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.",
     "cakeLayer": 1,
     "structureBucket": "Senior Unsecured",
     "recourseLabel": "Amazon (July 2026 $25B Offering + $17.5B DDTL) · 40Y Fixed",
@@ -4176,7 +4272,8 @@
     "aiSharePct": 50,
     "creditTier": "IG",
     "dealStatus": "Closed",
-    "lastVerified": "2026-11-30"
+    "lastVerified": "2026-11-30",
+    "asOf": "2026-07-09"
   },
   {
     "id": "meta-555-36",
@@ -4219,7 +4316,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2025-10-30",
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "meta-455-31",
@@ -4261,8 +4359,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "meta-4875-33",
@@ -4304,8 +4403,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "meta-525-36",
@@ -4347,8 +4447,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "meta-620-46",
@@ -4390,8 +4491,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "meta-630-56",
@@ -4433,8 +4535,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "meta-645-66",
@@ -4476,8 +4579,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-05-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business."
   },
   {
     "id": "orcl-700-29",
@@ -4519,8 +4623,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-745-31",
@@ -4562,8 +4667,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-785-33",
@@ -4605,8 +4711,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-800-37",
@@ -4648,8 +4755,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-865-46",
@@ -4691,8 +4799,9 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
+    "asOf": "2026-11-04",
     "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-frn-29",
@@ -4737,7 +4846,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-455-29",
@@ -4780,7 +4890,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-495-31",
@@ -4823,7 +4934,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-535-33",
@@ -4866,7 +4978,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-570-36",
@@ -4909,7 +5022,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-655-46",
@@ -4952,7 +5066,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-670-56",
@@ -4995,7 +5110,8 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   },
   {
     "id": "orcl-feb26-685-66",
@@ -5038,6 +5154,7 @@
     "creditTier": "IG",
     "dealStatus": "Closed",
     "lastVerified": "2026-11-30",
-    "aiShareRationale": "Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations."
+    "asOf": "2026-02-04",
+    "aiShareRationale": "Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines."
   }
 ]

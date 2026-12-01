@@ -679,6 +679,14 @@ export function useLiveMarketFeed({
   shockScopeRef.current = shockScope;
   const shockedTargetBondIdRef = useRef<string | null>(shockedTargetBondId);
   shockedTargetBondIdRef.current = shockedTargetBondId;
+  const bondsRef = useRef<LiveBond[]>(bonds);
+  bondsRef.current = bonds;
+  const benchmarksRef = useRef<Record<BenchmarkId, LiveBenchmark>>(benchmarks);
+  benchmarksRef.current = benchmarks;
+  const ust10yRef = useRef<number>(ust10y);
+  ust10yRef.current = ust10y;
+  const sofrRef = useRef<number>(sofr);
+  sofrRef.current = sofr;
 
   // Dynamically load bond tape, macro benchmarks, and pending SEC/neocloud filings from /data/*.json
   // with instant fallback to hardcoded arrays if fetch fails.
@@ -967,74 +975,75 @@ export function useLiveMarketFeed({
 
     const timer = window.setInterval(() => {
       const rateTick = (Math.random() - 0.5) * 0.015;
-      const nextUst = Number(clamp(ust10y + rateTick, 3.6, 5.85).toFixed(2));
-      const nextSofr = Number(clamp(sofr + rateTick * 0.5, 3.25, 5.75).toFixed(2));
-      setUst10y(nextUst);
-      setSofr(nextSofr);
+      const nextUst = Number(clamp(ust10yRef.current + rateTick, 3.6, 5.85).toFixed(2));
+      const nextSofr = Number(clamp(sofrRef.current + rateTick * 0.5, 3.25, 5.75).toFixed(2));
 
-      let activeBenchOas = benchmarks[selectedBenchmark].oas;
-      setBenchmarks((prev) => {
-        const next = { ...prev };
-        (Object.keys(prev) as BenchmarkId[]).forEach((key) => {
-          const b = prev[key];
-          const pull = (b.baseOas - b.oas) * 0.04;
-          const step = Math.round((Math.random() - 0.49) * 3 + pull);
-          const bMinOas = key === 'ICE_IG' ? 60 : 160;
-          const oas = Math.max(bMinOas, Math.min(620, b.oas + step));
-          const oasChange1D = Math.max(-40, Math.min(120, b.oasChange1D + step));
-          const ytw = Number((nextUst + oas / 100).toFixed(2));
-          next[key] = { ...b, oas, ytw, oasChange1D };
-          if (key === selectedBenchmark) activeBenchOas = oas;
-        });
-        return next;
+      const prevBenchmarks = benchmarksRef.current;
+      const nextBenchmarks = { ...prevBenchmarks };
+      (Object.keys(prevBenchmarks) as BenchmarkId[]).forEach((key) => {
+        const b = prevBenchmarks[key];
+        const pull = (b.baseOas - b.oas) * 0.04;
+        const step = Math.round((Math.random() - 0.49) * 3 + pull);
+        const bMinOas = key === 'ICE_IG' ? 60 : 160;
+        const oas = Math.max(bMinOas, Math.min(620, b.oas + step));
+        const oasChange1D = Math.max(-40, Math.min(120, b.oasChange1D + step));
+        const ytw = Number((nextUst + oas / 100).toFixed(2));
+        nextBenchmarks[key] = { ...b, oas, ytw, oasChange1D };
       });
+      const activeBenchOas = nextBenchmarks[selectedBenchmarkRef.current].oas;
 
-      setBonds((prev) => {
-        const updated = prev.map((bond) => {
-          const pull = (bond.baseOas - bond.oas) * 0.03;
-          const rawDelta = (Math.random() - 0.49) * 4.2 * bond.volatility + pull;
-          const deltaBps = Math.round(rawDelta);
-          if (deltaBps === 0) {
-            return {
-              ...bond,
-              spreadVsBenchmark: bond.oas - activeBenchOas,
-              lastTickDirection: 'flat' as const,
-            };
-          }
-          const nextOas = Math.max(40, Math.min(1850, bond.oas + deltaBps));
-          const nextOasChg1D = bond.oasChange1D + (nextOas - bond.oas);
-          const nextYtw = computeBondYtw(bond, nextUst, nextSofr, nextOas);
-          const nextPriceChg1D = Number((-(nextOasChg1D / 100) * bond.duration).toFixed(2));
-          const nextPrice = Number(clamp(bond.basePrice + nextPriceChg1D, 42, 115).toFixed(2));
-          const halfSpread = getHalfBidAskSpread(bond.ratingBucket);
+      const updatedBonds = bondsRef.current.map((bond) => {
+        const pull = (bond.baseOas - bond.oas) * 0.03;
+        const rawDelta = (Math.random() - 0.49) * 4.2 * bond.volatility + pull;
+        const deltaBps = Math.round(rawDelta);
+        if (deltaBps === 0) {
           return {
             ...bond,
-            oas: nextOas,
-            ytw: nextYtw,
-            price: nextPrice,
-            bidPrice: Number((nextPrice - halfSpread).toFixed(2)),
-            askPrice: Number((nextPrice + halfSpread).toFixed(2)),
-            oasChange1D: nextOasChg1D,
-            ytwChange1D: Number((nextOasChg1D / 100).toFixed(2)),
-            priceChange1D: nextPriceChg1D,
-            spreadVsBenchmark: nextOas - activeBenchOas,
-            lastTickDirection:
-              nextOas < bond.oas
-                ? ('up' as const)
-                : nextOas > bond.oas
-                ? ('down' as const)
-                : ('flat' as const),
+            spreadVsBenchmark: bond.oas - activeBenchOas,
+            lastTickDirection: 'flat' as const,
           };
-        });
-        evaluateAlerts(updated);
-        return updated;
+        }
+        const nextOas = Math.max(40, Math.min(1850, bond.oas + deltaBps));
+        const nextOasChg1D = bond.oasChange1D + (nextOas - bond.oas);
+        const nextYtw = computeBondYtw(bond, nextUst, nextSofr, nextOas);
+        const nextPriceChg1D = Number((-(nextOasChg1D / 100) * bond.duration).toFixed(2));
+        const nextPrice = Number(clamp(bond.basePrice + nextPriceChg1D, 42, 115).toFixed(2));
+        const halfSpread = getHalfBidAskSpread(bond.ratingBucket);
+        return {
+          ...bond,
+          oas: nextOas,
+          ytw: nextYtw,
+          price: nextPrice,
+          bidPrice: Number((nextPrice - halfSpread).toFixed(2)),
+          askPrice: Number((nextPrice + halfSpread).toFixed(2)),
+          oasChange1D: nextOasChg1D,
+          ytwChange1D: Number((nextOasChg1D / 100).toFixed(2)),
+          priceChange1D: nextPriceChg1D,
+          spreadVsBenchmark: nextOas - activeBenchOas,
+          lastTickDirection:
+            nextOas < bond.oas
+              ? ('up' as const)
+              : nextOas > bond.oas
+              ? ('down' as const)
+              : ('flat' as const),
+        };
       });
 
+      ust10yRef.current = nextUst;
+      sofrRef.current = nextSofr;
+      benchmarksRef.current = nextBenchmarks;
+      bondsRef.current = updatedBonds;
+
+      setUst10y(nextUst);
+      setSofr(nextSofr);
+      setBenchmarks(nextBenchmarks);
+      setBonds(updatedBonds);
       setLastUpdated(new Date());
+      evaluateAlerts(updatedBonds);
     }, 2500);
 
     return () => window.clearInterval(timer);
-  }, [isLive, selectedBenchmark, ust10y, sofr, benchmarks, evaluateAlerts]);
+  }, [isLive, evaluateAlerts]);
 
   // Keep spreadVsBenchmark and effectiveParM instantly aligned with benchmark & parViewMode
   const bondsAligned = useMemo(() => {

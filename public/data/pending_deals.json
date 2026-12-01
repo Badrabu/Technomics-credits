@@ -2,10 +2,10 @@
   {
     "id": "radar-crwv-ddtl-iv-v-4300m-2026",
     "issuer": "CoreWeave Financing DDTL IV-V, LLC",
-    "filingType": "Syndicated Loan",
+    "filingType": "Press-Reported (Syndication — No 8-K Yet)",
     "filedDate": "2026-11-30",
     "headline": "$4.3B 6-yr standalone GPU-backed loan led by Morgan Stanley & MUFG (floating SOFR + 325 bps, 98.50–99.00 OID, Expected IG rating, due 2032) secured by Nvidia GPUs under Meta's Dalton, GA contract",
-    "sourceUrl": "https://investors.coreweave.com/news",
+    "sourceUrl": "https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus",
     "suggestedLayer": 4,
     "status": "new"
   },

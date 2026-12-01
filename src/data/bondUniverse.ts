@@ -322,7 +322,7 @@ export function formatShortAsOfDate(isoDate?: string): string {
 
 export type SourceTypeLabel =
   | 'SEC Filing'
-  | 'Press-Reported (Syndication)'
+  | 'Press-Reported (Syndication — No 8-K Yet)'
   | 'Issuer / IR Disclosure';
 
 export function getBondSourceType(
@@ -332,7 +332,7 @@ export function getBondSourceType(
     return 'SEC Filing';
   }
   if (bond.dealStatus === 'Pending Syndication') {
-    return 'Press-Reported (Syndication)';
+    return 'Press-Reported (Syndication — No 8-K Yet)';
   }
   return 'Issuer / IR Disclosure';
 }
@@ -497,44 +497,52 @@ function isSafeExternalSourceUrl(url: unknown): url is string {
   }
 }
 
+const RATIONALE_RING_FENCED_SPV =
+  'Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction.';
+const RATIONALE_NEOCLOUD_OPERATOR =
+  'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.';
+const RATIONALE_FRONTIER_MODEL_LAB =
+  'Desk Estimate (100%): Dedicated AI research and foundation-model compute financing.';
+const RATIONALE_AI_HPC_HOSTING =
+  'Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects.';
+
 const TICKER_SOURCE_METADATA: Record<
   string,
   { sourceUrl: string; aiShareRationale: string }
 > = {
   CRWV: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
   },
   AMZN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   META: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1326801/000119312526201738/d109954d424b2.htm',
     aiShareRationale:
-      'Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations.',
+      "Desk Estimate (65%): Reflects Meta's heavy AI training and inference cluster capex relative to its core Family of Apps social advertising business.",
   },
   ORCL: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1341439/000119312526445846/d181336d424b2.htm',
     aiShareRationale:
-      'Desk Estimate (65%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations.',
+      'Desk Estimate (65%): Reflects OCI AI GPU cluster expansion relative to legacy enterprise database, ERP, and healthcare software lines.',
   },
   GOOGL: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1652044/000119312526340264/d32286d424b2.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Alphabet Feb & Aug 2026 USD Offerings — $45.0B; excludes Nov 2026 EUR/CAD tranches)',
+      'Desk Estimate (50%): Balances Google Cloud AI compute and TPU infrastructure capex against core Search, YouTube advertising, and Android.',
   },
   MSFT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/789019/000119312526442618/d150456d424b2.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations.',
+      'Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming.',
   },
   NVDA: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm',
     aiShareRationale:
-      "Desk Estimate (90%): Anchored to NVIDIA's Data Center segment share (~88%–90% of total revenue per FY26/27 SEC filings).",
+      "Desk Estimate (90%): Conservative floor against NVIDIA's SEC-reported Data Center share of 89.7% in FY26 and 92.9% ($107.6B of $115.8B) in Q3 FY27 (Form 8-K, Nov 17, 2026).",
   },
   AVGO: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm',
@@ -558,103 +566,83 @@ const TICKER_SOURCE_METADATA: Record<
   },
   HYPR: {
     sourceUrl: 'https://ir.blueowl.com/news-events/press-releases',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   SOPP: {
     sourceUrl: 'https://ir.blackrock.com/news-and-events/press-releases',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   SPCX: {
     sourceUrl: 'https://www.spacex.com/updates',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   XAI: {
     sourceUrl: 'https://x.ai/news',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
   },
   FLDS: {
     sourceUrl: 'https://www.fluidstack.io/news',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
   },
   HUT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/hut-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
   },
   LMBD: {
     sourceUrl: 'https://lambdalabs.com/blog',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
   },
   CRSO: {
     sourceUrl: 'https://www.crusoe.ai/resources/newsroom',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
   },
   NBIS: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1513845/000110465926126238/nbis-20261112x6k.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
   },
   NSCL: {
     sourceUrl: 'https://www.nscale.com/news',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
   },
   STGT: {
     sourceUrl: 'https://openai.com/index/announcing-the-stargate-project/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
   },
   JPTR: {
     sourceUrl: 'https://www.oracle.com/news/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   MARC: {
     sourceUrl: 'https://www.vantage-dc.com/news/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   VNTG: {
     sourceUrl: 'https://www.vantage-dc.com/news/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   CORZ: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1839341/000183934126000030/core-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
   },
   APLD: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/apld-20260831.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
   },
   CIFR: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
   },
   WULF: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/wulf-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
   },
   IREN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
   },
   TLN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1622536/000162253626000086/tln-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   VRT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1674101/000162828026067893/vrt-20260930.htm',
@@ -668,8 +656,7 @@ const TICKER_SOURCE_METADATA: Record<
   },
   HGRD: {
     sourceUrl: 'https://www.helionenergy.com/news/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_RING_FENCED_SPV,
   },
   LUMN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/18926/000001892626000073/lumn-20260930.htm',
@@ -703,25 +690,125 @@ const TICKER_SOURCE_METADATA: Record<
   },
   OAI: {
     sourceUrl: 'https://openai.com/news/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
   },
   ANTH: {
     sourceUrl: 'https://www.anthropic.com/news',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
   },
   MSTR: {
     sourceUrl: 'https://mistral.ai/news',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
   },
   SSI: {
     sourceUrl: 'https://ssi.inc/',
-    aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
   },
 };
+
+const TICKER_FALLBACK_DISCLOSURE_DATES: Record<string, string> = {
+  SPCX: '2026-06-15',
+  XAI: '2026-06-30',
+  FLDS: '2026-07-15',
+  HUT: '2026-09-30',
+  LMBD: '2026-05-15',
+  CRSO: '2026-08-20',
+  NBIS: '2026-11-12',
+  STGT: '2025-01-21',
+  JPTR: '2026-09-18',
+  MARC: '2026-06-12',
+  VNTG: '2026-08-14',
+  CORZ: '2026-09-30',
+  APLD: '2026-08-31',
+  CIFR: '2026-09-30',
+  WULF: '2026-09-30',
+  IREN: '2026-09-30',
+  TLN: '2026-09-30',
+  VRT: '2026-09-30',
+  VST: '2026-09-30',
+  HGRD: '2026-05-22',
+  LUMN: '2026-09-30',
+  ZAYO: '2026-09-30',
+  SMCI: '2026-09-30',
+  COHR: '2026-09-30',
+  LITE: '2026-09-26',
+  WOLF: '2026-09-27',
+  OAI: '2026-10-02',
+  ANTH: '2026-09-24',
+  MSTR: '2026-09-10',
+  SSI: '2026-04-14',
+  NSCL: '2026-09-25',
+  EQIX: '2026-11-10',
+  NVDA: '2026-11-17',
+  AVGO: '2026-08-02',
+  INTC: '2026-09-26',
+  SNPS: '2026-07-31',
+};
+
+function resolveBondAsOfDate(bond: {
+  id: string;
+  ticker: string;
+  dealStatus?: DealStatus;
+  pricingDate?: string;
+  asOf?: string;
+  sourceUrl?: string;
+}): string {
+  if (typeof bond.asOf === 'string' && bond.asOf.trim().length > 0) {
+    return bond.asOf.trim();
+  }
+  const id = bond.id;
+  const ticker = bond.ticker.toUpperCase();
+
+  // Explicit filing / source document dates by issue family
+  if (id === 'crwv-ms-mufg-gpu-32' || bond.dealStatus === 'Pending Syndication') {
+    return '2026-11-30';
+  }
+  if (ticker === 'CRWV') {
+    return '2026-09-30';
+  }
+  if (ticker === 'MSFT') {
+    return '2026-11-04';
+  }
+  if (ticker === 'ORCL') {
+    return id.startsWith('orcl-feb26-') ? '2026-02-04' : '2026-11-04';
+  }
+  if (id === 'amzn-ddtl-sofr-29') {
+    return '2026-06-08';
+  }
+  if (ticker === 'AMZN') {
+    return '2026-07-09';
+  }
+  if (id.startsWith('googl-feb26-')) {
+    return '2026-02-13';
+  }
+  if (id.startsWith('googl-aug26-')) {
+    return '2026-08-10';
+  }
+  if (id === 'hypr-blueowl-765-35') {
+    return '2025-10-16';
+  }
+  if (id === 'sopp-meta-8125-34') {
+    return '2026-07-27';
+  }
+  if (ticker === 'META') {
+    return id === 'meta-555-36' ? '2025-10-30' : '2026-05-04';
+  }
+
+  // Remaining issues: prefer pricingDate if present, otherwise extract date from SEC URL or known disclosure date
+  if (typeof bond.pricingDate === 'string' && bond.pricingDate.trim().length > 0) {
+    return bond.pricingDate.trim();
+  }
+  if (TICKER_FALLBACK_DISCLOSURE_DATES[ticker]) {
+    return TICKER_FALLBACK_DISCLOSURE_DATES[ticker];
+  }
+  if (typeof bond.sourceUrl === 'string') {
+    const m = /-(20\d{2})(\d{2})(\d{2})/.exec(bond.sourceUrl);
+    if (m) {
+      return `${m[1]}-${m[2]}-${m[3]}`;
+    }
+  }
+  return '2026-09-30';
+}
 
 function resolveSourceAndRationale(
   ticker: string,
@@ -739,7 +826,7 @@ function resolveSourceAndRationale(
       ? existingRationale.trim()
       : tickerMeta?.aiShareRationale ??
         (aiSharePct === 100
-          ? 'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.'
+          ? RATIONALE_RING_FENCED_SPV
           : `Desk Estimate (${aiSharePct}%): Weighted to AI infrastructure & data-center operating mix vs. core business lines.`);
   return { sourceUrl, aiShareRationale };
 }
@@ -798,14 +885,6 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         typeof b.lastVerified === 'string' && b.lastVerified.trim().length > 0
           ? b.lastVerified.trim()
           : undefined;
-      const asOf =
-        typeof b.asOf === 'string' && b.asOf.trim().length > 0 ? b.asOf.trim() : undefined;
-      const cik =
-        b.cik === null
-          ? null
-          : typeof b.cik === 'string' && b.cik.trim().length > 0
-          ? b.cik.trim()
-          : undefined;
       const { sourceUrl, aiShareRationale } = resolveSourceAndRationale(
         b.ticker,
         aiSharePct,
@@ -813,6 +892,20 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         b.sourceUrl,
         b.aiShareRationale
       );
+      const asOf = resolveBondAsOfDate({
+        id: b.id,
+        ticker: b.ticker,
+        dealStatus,
+        pricingDate: b.pricingDate,
+        asOf: b.asOf,
+        sourceUrl,
+      });
+      const cik =
+        b.cik === null
+          ? null
+          : typeof b.cik === 'string' && b.cik.trim().length > 0
+          ? b.cik.trim()
+          : undefined;
       valid.push({
         ...(item as Record<string, unknown>),
         ...(b as BondStatic),
@@ -828,7 +921,7 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         ...(maturityLabel !== undefined ? { maturityLabel } : {}),
         ...(oidAmortizationPct !== undefined ? { oidAmortizationPct } : {}),
         ...(lastVerified !== undefined ? { lastVerified } : {}),
-        ...(asOf !== undefined ? { asOf } : {}),
+        asOf,
         ...(cik !== undefined ? { cik } : {}),
       });
     }
@@ -1159,7 +1252,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.85,
     sourceUrl: 'https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-40-flt-32',
@@ -1201,7 +1294,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.94,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-40-fix-32',
@@ -1243,7 +1336,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.92,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-50-31',
@@ -1284,7 +1377,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.08,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-55-31',
@@ -1325,7 +1418,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.15,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-10-28',
@@ -1365,7 +1458,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.28,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-20-30',
@@ -1405,7 +1498,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.2,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-21-31',
@@ -1445,7 +1538,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.12,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-ddtl-30-30',
@@ -1485,7 +1578,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.12,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-sn-925-30',
@@ -1524,7 +1617,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.48,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-sn-900-31',
@@ -1563,7 +1656,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.5,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-sn-975-31',
@@ -1602,7 +1695,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.52,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-sn-9625-32',
@@ -1641,7 +1734,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.54,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-sn-eur-32',
@@ -1681,7 +1774,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.5,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-conv-175-31',
@@ -1720,7 +1813,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.52,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-conv-175-32',
@@ -1758,7 +1851,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.55,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-conv-2875-33',
@@ -1796,7 +1889,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.6,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-rcf-29',
@@ -1838,7 +1931,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.88,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-oem-equip-rec-30',
@@ -1880,7 +1973,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.96,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-oem-equip-nr-28',
@@ -1922,7 +2015,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.92,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'crwv-magnetar-29',
@@ -1962,7 +2055,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 1.35,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (100%): Dedicated AI compute or ring-fenced GPU/data-center financing entity.',
+      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
   },
   {
     id: 'hut-cloud-10375-30',
@@ -4163,7 +4256,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.18,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-frn-29',
@@ -4203,7 +4296,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.16,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-460-29',
@@ -4241,7 +4334,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.2,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-480-31',
@@ -4279,7 +4372,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.24,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-510-33',
@@ -4317,7 +4410,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.26,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-530-36',
@@ -4355,7 +4448,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.28,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-600-46',
@@ -4393,7 +4486,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.34,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-610-56',
@@ -4431,7 +4524,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.36,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'amzn-625-66',
@@ -4469,7 +4562,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
     volatility: 0.39,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000110465926081334/tm2619352d3_fwp.htm',
     aiShareRationale:
-      'Desk Estimate (50%): Weighted to AI compute/data-center share of 2026 capital expenditure vs. core cloud, retail, advertising, and enterprise software operations. (Scope: Amazon July 2026 $25B Offering + $17.5B DDTL)',
+      'Desk Estimate (50%): Balances AWS AI data-center and custom-silicon capex against global e-commerce retail, logistics, and media operations.',
   },
   {
     id: 'meta-555-36',
@@ -6030,12 +6123,21 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
       bond.sourceUrl,
       bond.aiShareRationale
     );
+    const asOf = resolveBondAsOfDate({
+      id: bond.id,
+      ticker: bond.ticker,
+      dealStatus,
+      pricingDate: bond.pricingDate,
+      asOf: bond.asOf,
+      sourceUrl,
+    });
     return {
       ...bond,
       ...enrichment,
       creditTier,
       dealStatus,
       lastVerified,
+      asOf,
       sourceUrl,
       aiShareRationale,
     };
@@ -6049,11 +6151,20 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
     bond.sourceUrl,
     bond.aiShareRationale
   );
+  const asOf = resolveBondAsOfDate({
+    id: bond.id,
+    ticker: bond.ticker,
+    dealStatus,
+    pricingDate: bond.pricingDate,
+    asOf: bond.asOf,
+    sourceUrl,
+  });
   return {
     ...bond,
     creditTier,
     dealStatus,
     lastVerified,
+    asOf,
     cakeLayer: 3,
     structureBucket: fallbackBucket,
     recourseLabel:

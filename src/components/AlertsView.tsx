@@ -482,9 +482,15 @@ export function AlertsView({
                       <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#090D16] text-amber-300 border border-[#1F2937] whitespace-nowrap">
                         L{filing.suggestedLayer} · {layerMeta.shortName}
                       </span>
-                      <span className="font-mono text-[11px] text-slate-400">
-                        {filing.filingType}
-                      </span>
+                      {filing.filingType.startsWith('Press-Reported') ? (
+                        <span className="font-mono text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
+                          {filing.filingType}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-[11px] text-slate-400">
+                          {filing.filingType}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 font-mono tabular-nums text-[11px]">
                       <span className="text-slate-400">{filing.filedDate}</span>

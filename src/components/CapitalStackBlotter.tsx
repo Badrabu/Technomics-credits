@@ -4,6 +4,7 @@ import {
   CAKE_LAYER_MAP,
   formatAiShareBadgeLabel,
   formatBondCoupon,
+  getBondSourceType,
   isBondStale,
   type CakeLayer,
   type LiveBond,
@@ -401,6 +402,8 @@ export function CapitalStackBlotter({
                 const layerMeta = CAKE_LAYER_MAP[bond.cakeLayer];
                 const yearsToMat = Math.max(1, bond.maturityYear - 2026);
                 const bondStale = isBondStale(bond);
+                const sourceType = getBondSourceType(bond);
+                const filingSourceDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
                 const oasColor =
                   bond.oasChange1D > 0
                     ? 'text-red-400'
@@ -418,9 +421,14 @@ export function CapitalStackBlotter({
                       <div className="font-medium text-slate-100 group-hover:text-cyan-300 transition-colors flex flex-wrap items-center gap-1.5">
                         <span>{bond.issuer}</span>
                         {bond.dealStatus === 'Pending Syndication' && (
-                          <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
-                            PENDING SYNDICATION
-                          </span>
+                          <>
+                            <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
+                              PENDING SYNDICATION
+                            </span>
+                            <span className="font-mono text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-950/80 text-amber-200 border border-amber-500/70 whitespace-nowrap">
+                              {sourceType}
+                            </span>
+                          </>
                         )}
                         {bondStale && (
                           <span className="font-mono text-[9.5px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded-full bg-amber-950/90 text-amber-300 border border-amber-500/80 whitespace-nowrap">
@@ -455,10 +463,12 @@ export function CapitalStackBlotter({
                         <span>
                           {bond.oid ? `OID ${bond.oid}` : `Px ${bond.price.toFixed(2)}`}
                         </span>
-                        {bond.lastVerified && (
+                        {filingSourceDate && (
                           <>
                             <span className="text-slate-600">·</span>
-                            <span className="text-slate-500">Data as of {bond.lastVerified}</span>
+                            <span className="text-slate-500">
+                              Filing / Source Date: {filingSourceDate}
+                            </span>
                           </>
                         )}
                         {bond.instrumentType && (

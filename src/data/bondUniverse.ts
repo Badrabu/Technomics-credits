@@ -258,6 +258,7 @@ export interface BondStatic {
   aiSharePct: number;
   aiShareRationale: string;
   sourceUrl: string;
+  sourceCitations?: SourceCitation[];
   basePrice: number;
   baseYtw: number;
   baseOas: number;
@@ -324,6 +325,12 @@ export function formatShortAsOfDate(isoDate?: string): string {
   return `${months[monthIdx]} ${day}`;
 }
 
+export interface SourceCitation {
+  label: string;
+  url: string;
+  filed?: string;
+}
+
 export type SourceTypeLabel =
   | 'SEC Filing'
   | 'Press-Reported (Syndication — No 8-K Yet)'
@@ -339,6 +346,10 @@ export function getBondSourceType(
     return 'Press-Reported (Syndication — No 8-K Yet)';
   }
   return 'Issuer / IR Disclosure';
+}
+
+export function listFilingCitations(bond: Pick<BondStatic, 'sourceCitations'>): SourceCitation[] {
+  return citationList(bond.sourceCitations) ?? [];
 }
 
 export interface LiveBond extends BondStatic {
@@ -501,22 +512,52 @@ function isSafeExternalSourceUrl(url: unknown): url is string {
   }
 }
 
-const RATIONALE_RING_FENCED_SPV =
-  'Desk Estimate (100%): Ring-fenced project financing vehicle dedicated exclusively to AI data-center campus construction.';
-const RATIONALE_NEOCLOUD_OPERATOR =
-  'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.';
-const RATIONALE_FRONTIER_MODEL_LAB =
-  'Desk Estimate (100%): Dedicated AI research and foundation-model compute financing.';
-const RATIONALE_AI_HPC_HOSTING =
-  'Desk Estimate (100%): Financing dedicated to high-density AI/HPC data-center hosting conversions and grid interconnects.';
+const RATIONALE_UNVERIFIED_100 =
+  'Desk Estimate (100%): No issuer filing or release reviewed for this row states what the proceeds finance. The 100% weight is a desk estimate.';
+const RATIONALE_CRWV =
+  "Desk Estimate (100%): CoreWeave's Form 10-Q for the quarter ended September 30, 2026 describes the CoreWeave Cloud Platform as software and cloud services that manage AI infrastructure, including GPU clusters. The filing reports total debt principal of $47,505 million and does not state an AI-share percentage. The 100% weight is a desk estimate.";
+const RATIONALE_CRWV_PENDING =
+  "Desk Estimate (100%): This Nov 30, 2026 facility is still press-reported. CoreWeave's Form 10-Q for the quarter ended September 30, 2026 describes the company as a cloud platform for AI infrastructure, including GPU clusters, and does not include this unsyndicated loan. The 100% weight is a desk estimate.";
+const RATIONALE_HUT =
+  "Desk Estimate (100%): Hut 8's Form 10-Q for the quarter ended September 30, 2026 says the company develops energy and data-center infrastructure and is expanding it for AI and other high-performance computing, including the River Bend campus in Louisiana. The 100% weight is a desk estimate.";
+const RATIONALE_CORZ =
+  "Desk Estimate (100%): Core Scientific's Form 10-Q for the quarter ended September 30, 2026 says its colocation revenue is currently derived entirely from CoreWeave, a provider of HPC services, and that it is developing data-center sites. The 100% weight is a desk estimate.";
+const RATIONALE_APLD =
+  "Desk Estimate (100%): Applied Digital's Form 10-Q for the quarter ended August 31, 2026 describes the company as an operator of high-performance data centers and colocation for artificial intelligence, cloud, networking, and blockchain workloads. The 100% weight is a desk estimate.";
+const RATIONALE_CIFR =
+  "Desk Estimate (100%): Cipher Mining's Form 10-Q for the quarter ended September 30, 2026 describes bitcoin mining and high-performance compute data-center development. The 100% weight is a desk estimate.";
+const RATIONALE_WULF =
+  "Desk Estimate (100%): TeraWulf's Form 10-Q for the quarter ended September 30, 2026 describes the company as an owner and operator of digital infrastructure for high-performance computing and AI workloads, and for bitcoin mining. The 100% weight is a desk estimate.";
+const RATIONALE_IREN =
+  "Desk Estimate (100%): IREN's Form 10-Q for the quarter ended September 30, 2026 describes IREN as a vertically integrated AI Cloud platform that delivers data centers, compute, and software for AI training and inference, including GPUs. The 100% weight is a desk estimate.";
+const RATIONALE_TLN =
+  "Desk Estimate (100%): Talen Energy's Form 10-Q for the quarter ended September 30, 2026 discusses the Susquehanna nuclear plant and large data-center loads in PJM. It does not describe this row as a separate project bond. The 100% weight is a desk estimate.";
+const RATIONALE_NBIS =
+  "Desk Estimate (100%): Nebius Group's Nov 12, 2026 Form 6-K exhibit describes Nebius as an AI cloud platform spanning compute, software, and services. That exhibit does not describe this Capacity Funding BV note. The 100% weight is a desk estimate.";
+const RATIONALE_HYPR =
+  "Desk Estimate (100%): Blue Owl Real Estate Net Lease Trust's Sept 30, 2025 Form 10-Q says Beignet Investor LLC issued 6.581% senior secured notes due May 30, 2049 to fund a Meta-leased data-center campus. That note's amount and October 21, 2025 date are not identical to this row, so the IR link was kept. The 100% weight is a desk estimate.";
+const RATIONALE_SOPP =
+  "Desk Estimate (100%): Meta's June 30, 2026 Form 10-Q mentions co-developing data centers in El Paso, Texas. It does not describe this Sopaipilla note. The 100% weight is a desk estimate.";
+const RATIONALE_ANTH =
+  "Desk Estimate (100%): Anthropic's Nov 19, 2026 Form 424B4 is an initial public offering of Class A common stock. It does not describe this lease-SPV note. The 100% weight is a desk estimate.";
+const NVDA_FY26_10K_URL =
+  'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm';
+const NVDA_Q3_FY27_8K_URL =
+  'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm';
+const NVDA_SOURCE_CITATIONS: SourceCitation[] = [
+  { label: 'FY26 10-K', url: NVDA_FY26_10K_URL, filed: '2026-02-25' },
+  { label: 'Q3 FY27 8-K', url: NVDA_Q3_FY27_8K_URL, filed: '2026-11-17' },
+];
+const RATIONALE_NVDA =
+  "Desk Estimate (90%): Conservative floor against NVIDIA's Data Center revenue share of total revenue — FY26 89.7% (10-K); Q3 FY27 92.9% (8-K). The FY26 10-K (filed Feb 25, 2026) reports Data Center revenue of $193,737 million and total revenue of $215,938 million. The Nov 17, 2026 8-K exhibit reports Q3 FY27 Data Center revenue of $107.6 billion and total revenue of $115.8 billion. Those percentages are the printed dollar shares, rounded. Neither filing states an AI-capex percentage. The 90% weight is a desk estimate.";
 
 const TICKER_SOURCE_METADATA: Record<
   string,
-  { sourceUrl: string; aiShareRationale: string }
+  { sourceUrl: string; aiShareRationale: string; sourceCitations?: SourceCitation[] }
 > = {
   CRWV: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
+    aiShareRationale: RATIONALE_CRWV,
   },
   AMZN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm',
@@ -544,9 +585,9 @@ const TICKER_SOURCE_METADATA: Record<
       'Desk Estimate (50%): Balances Azure AI data-center capacity buildout against enterprise productivity software (Microsoft 365), Windows, and gaming.',
   },
   NVDA: {
-    sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/nvda-20261117.htm',
-    aiShareRationale:
-      "Desk Estimate (90%): Conservative floor against NVIDIA's SEC-reported Data Center share of 89.7% in FY26 and 92.9% ($107.6B of $115.8B) in Q3 FY27 (Form 8-K, Nov 17, 2026).",
+    sourceUrl: NVDA_FY26_10K_URL,
+    sourceCitations: NVDA_SOURCE_CITATIONS,
+    aiShareRationale: RATIONALE_NVDA,
   },
   AVGO: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1730168/000173016826000080/avgo-20260802.htm',
@@ -570,83 +611,83 @@ const TICKER_SOURCE_METADATA: Record<
   },
   HYPR: {
     sourceUrl: 'https://ir.blueowl.com/news-events/press-releases',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_HYPR,
   },
   SOPP: {
     sourceUrl: 'https://ir.blackrock.com/news-and-events/press-releases',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_SOPP,
   },
   SPCX: {
     sourceUrl: 'https://www.spacex.com/updates',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   XAI: {
     sourceUrl: 'https://x.ai/news',
-    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   FLDS: {
     sourceUrl: 'https://www.fluidstack.io/news',
-    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   HUT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/hut-20260930.htm',
-    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
+    aiShareRationale: RATIONALE_HUT,
   },
   LMBD: {
     sourceUrl: 'https://lambdalabs.com/blog',
-    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   CRSO: {
     sourceUrl: 'https://www.crusoe.ai/resources/newsroom',
-    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   NBIS: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1513845/000110465926126238/nbis-20261112x6k.htm',
-    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
+    aiShareRationale: RATIONALE_NBIS,
   },
   NSCL: {
     sourceUrl: 'https://www.nscale.com/news',
-    aiShareRationale: RATIONALE_NEOCLOUD_OPERATOR,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   STGT: {
     sourceUrl: 'https://openai.com/index/announcing-the-stargate-project/',
-    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   JPTR: {
     sourceUrl: 'https://www.oracle.com/news/',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   MARC: {
     sourceUrl: 'https://www.vantage-dc.com/news/',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   VNTG: {
     sourceUrl: 'https://www.vantage-dc.com/news/',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   CORZ: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1839341/000183934126000030/core-20260930.htm',
-    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
+    aiShareRationale: RATIONALE_CORZ,
   },
   APLD: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1144879/000114487926000059/apld-20260831.htm',
-    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
+    aiShareRationale: RATIONALE_APLD,
   },
   CIFR: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1819989/000181998926000050/cifr-20260930.htm',
-    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
+    aiShareRationale: RATIONALE_CIFR,
   },
   WULF: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1083301/000162828026071671/wulf-20260930.htm',
-    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
+    aiShareRationale: RATIONALE_WULF,
   },
   IREN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm',
-    aiShareRationale: RATIONALE_AI_HPC_HOSTING,
+    aiShareRationale: RATIONALE_IREN,
   },
   TLN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1622536/000162253626000086/tln-20260930.htm',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_TLN,
   },
   VRT: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1674101/000162828026067893/vrt-20260930.htm',
@@ -660,7 +701,7 @@ const TICKER_SOURCE_METADATA: Record<
   },
   HGRD: {
     sourceUrl: 'https://www.helionenergy.com/news/',
-    aiShareRationale: RATIONALE_RING_FENCED_SPV,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   LUMN: {
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/18926/000001892626000073/lumn-20260930.htm',
@@ -694,19 +735,19 @@ const TICKER_SOURCE_METADATA: Record<
   },
   OAI: {
     sourceUrl: 'https://openai.com/news/',
-    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   ANTH: {
     sourceUrl: 'https://www.anthropic.com/news',
-    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
+    aiShareRationale: RATIONALE_ANTH,
   },
   MSTR: {
     sourceUrl: 'https://mistral.ai/news',
-    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
   SSI: {
     sourceUrl: 'https://ssi.inc/',
-    aiShareRationale: RATIONALE_FRONTIER_MODEL_LAB,
+    aiShareRationale: RATIONALE_UNVERIFIED_100,
   },
 };
 
@@ -814,13 +855,31 @@ function resolveBondAsOfDate(bond: {
   return '2026-09-30';
 }
 
+function citationList(raw: unknown): SourceCitation[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const citations: SourceCitation[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as { label?: unknown; url?: unknown; filed?: unknown };
+    if (typeof record.label !== 'string' || !record.label.trim()) continue;
+    if (!isSafeExternalSourceUrl(record.url) || !record.url.includes('/Archives/edgar/')) continue;
+    const citation: SourceCitation = { label: record.label.trim(), url: record.url.trim() };
+    if (typeof record.filed === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(record.filed)) {
+      citation.filed = record.filed;
+    }
+    citations.push(citation);
+  }
+  return citations.length > 0 ? citations : undefined;
+}
+
 function resolveSourceAndRationale(
   ticker: string,
   aiSharePct: number,
   _structureBucket: BondStructure,
   existingUrl?: unknown,
-  existingRationale?: unknown
-): { sourceUrl: string; aiShareRationale: string } {
+  existingRationale?: unknown,
+  existingCitations?: unknown
+): { sourceUrl: string; aiShareRationale: string; sourceCitations?: SourceCitation[] } {
   const tickerMeta = TICKER_SOURCE_METADATA[ticker.toUpperCase()];
   const sourceUrl = isSafeExternalSourceUrl(existingUrl)
     ? existingUrl.trim()
@@ -830,9 +889,14 @@ function resolveSourceAndRationale(
       ? existingRationale.trim()
       : tickerMeta?.aiShareRationale ??
         (aiSharePct === 100
-          ? RATIONALE_RING_FENCED_SPV
+          ? RATIONALE_UNVERIFIED_100
           : `Desk Estimate (${aiSharePct}%): Weighted to AI infrastructure & data-center operating mix vs. core business lines.`);
-  return { sourceUrl, aiShareRationale };
+  const sourceCitations = citationList(existingCitations) ?? tickerMeta?.sourceCitations;
+  return {
+    sourceUrl,
+    aiShareRationale,
+    ...(sourceCitations && sourceCitations.length > 0 ? { sourceCitations } : {}),
+  };
 }
 
 export function parseBondsJson(raw: unknown): BondStatic[] | null {
@@ -889,12 +953,13 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         typeof b.lastVerified === 'string' && b.lastVerified.trim().length > 0
           ? b.lastVerified.trim()
           : undefined;
-      const { sourceUrl, aiShareRationale } = resolveSourceAndRationale(
+      const { sourceUrl, aiShareRationale, sourceCitations } = resolveSourceAndRationale(
         b.ticker,
         aiSharePct,
         normalizedBucket,
         b.sourceUrl,
-        b.aiShareRationale
+        b.aiShareRationale,
+        (item as { sourceCitations?: unknown }).sourceCitations
       );
       const asOf = resolveBondAsOfDate({
         id: b.id,
@@ -920,6 +985,7 @@ export function parseBondsJson(raw: unknown): BondStatic[] | null {
         aiSharePct,
         aiShareRationale,
         sourceUrl,
+        ...(sourceCitations ? { sourceCitations } : {}),
         isFloatingRate,
         ...(instrumentType !== undefined ? { instrumentType } : {}),
         ...(maturityLabel !== undefined ? { maturityLabel } : {}),
@@ -1255,8 +1321,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$4,300M 6-year standalone GPU-backed syndicated loan (CoreWeave Financing DDTL IV-V, LLC) currently Pending Syndication (launched Nov 30, 2026 at floating SOFR + 3.25%, 98.50–99.00 OID, ~7.92% YTW, Expected IG), backstopped by Nvidia GPUs deployed under Meta’s Dalton, GA data-center contract and shown pro-forma atop CoreWeave’s $47,505M Q3 2026 Form 10-Q reported debt ($51,805M pro-forma).',
     volatility: 0.85,
     sourceUrl: 'https://pitchbook.com/news/articles/coreweave-launches-4-3b-leveraged-loan-to-finance-gpus',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV_PENDING,
   },
   {
     id: 'crwv-ddtl-40-flt-32',
@@ -1297,8 +1362,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,200M floating-rate tranche (SOFR + 2.25%, 225 bps spread, maturing March 2032, BB+ / Ba2) of CoreWeave’s $4,583M drawn non-recourse DDTL 4.0 GPU-collateralized facility ($8,500M total capacity) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.94,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-40-fix-32',
@@ -1339,8 +1403,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,383M fixed-rate tranche (UST + 2.00% / ~6.15%, 200 bps spread, maturing March 2032, BB+ / Ba2) of CoreWeave’s $4,583M drawn non-recourse DDTL 4.0 GPU-collateralized facility ($8,500M total capacity) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.92,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-50-31',
@@ -1380,8 +1443,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,749M drawn (out of $3,100M committed capacity) under CoreWeave’s DDTL 5.0 floating-rate GPU-collateralized facility priced at SOFR + 4.50% (450 bps spread, ~9% effective rate, maturing November 2031, BB+ / Ba2) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.08,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-55-31',
@@ -1421,8 +1483,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,555M drawn (out of $2,600M total capacity) under CoreWeave’s DDTL 5.5 floating-rate GPU-collateralized facility priced at Term SOFR + 5.50% (550 bps spread, ~11% effective rate, maturing September 2031, BB+ / Ba2) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.15,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-10-28',
@@ -1461,8 +1522,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,139M remaining principal under CoreWeave’s legacy DDTL 1.0 GPU-collateralized facility (15% effective interest rate, maturing March 2028) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.28,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-20-30',
@@ -1501,8 +1561,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,796M outstanding principal under CoreWeave’s DDTL 2.0 GPU-collateralized facility (11% effective interest rate, maturing August 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.2,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-21-31',
@@ -1541,8 +1600,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,494M outstanding principal under CoreWeave’s DDTL 2.1 GPU-collateralized facility (9% effective interest rate, maturing March 2031) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.12,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-ddtl-30-30',
@@ -1581,8 +1639,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,323M outstanding principal under CoreWeave’s DDTL 3.0 GPU-collateralized facility (9% effective interest rate, maturing August 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.12,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-sn-925-30',
@@ -1620,8 +1677,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,000M CoreWeave 9.250% Senior Unsecured Notes due June 2030 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.48,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-sn-900-31',
@@ -1659,8 +1715,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,750M CoreWeave 9.000% Senior Unsecured Notes due February 2031 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.5,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-sn-975-31',
@@ -1698,8 +1753,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,750M CoreWeave 9.750% Senior Unsecured Notes issued April 2026 and maturing October 2031 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.52,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-sn-9625-32',
@@ -1737,8 +1791,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,250M CoreWeave 9.625% Senior Unsecured Notes issued June 2026 and maturing July 2032 (10% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.54,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-sn-eur-32',
@@ -1777,8 +1830,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,272M USD-equivalent (€2,000M face, cross-currency swapped) CoreWeave 8.500% EUR Senior Unsecured Notes issued June 2026 and maturing July 2032 (9% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.5,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-conv-175-31',
@@ -1816,8 +1868,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$2,588M CoreWeave Convertible Senior Notes due December 2031 (2% effective interest rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.52,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-conv-175-32',
@@ -1854,8 +1905,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$4,000M CoreWeave 1.750% fixed-rate Convertible Senior Notes issued April 2026 and maturing October 2032 (2% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.55,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-conv-2875-33',
@@ -1892,8 +1942,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$4,200M CoreWeave 2.875% fixed-rate Convertible Senior Notes issued September 2026 and maturing April 2033 (3% effective rate) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 1.6,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-rcf-29',
@@ -1934,8 +1983,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$1,200M drawn balance under CoreWeave’s $2,500M Revolving Credit Facility maturing November 2029 (7% effective interest rate; $546M letters of credit and $754M remaining availability as of Sept 30, 2026) per Note 10 of CoreWeave’s Q3 2026 Form 10-Q.',
     volatility: 0.88,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-oem-equip-rec-30',
@@ -1976,8 +2024,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$6,891M recourse OEM & software license financing arrangements (10% effective rate, maturing Dec 2026–Jul 2030) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.96,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-oem-equip-nr-28',
@@ -2018,8 +2065,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$770M non-recourse OEM & software license financing arrangements (9% effective rate, maturing Oct 2026–Aug 2028) per Note 10 of CoreWeave’s Sept 30, 2026 Form 10-Q.',
     volatility: 0.92,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'crwv-magnetar-29',
@@ -2058,8 +2104,7 @@ const RAW_AI_BOND_UNIVERSE: RawBondStatic[] = [
       '$195M remaining Magnetar Loan obligation (12% effective interest rate, maturing January 2029, following June 2026 $100M partial settlement to MagAI Ventures) completing the exact $47,505M Q3 2026 Form 10-Q debt schedule.',
     volatility: 1.35,
     sourceUrl: 'https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/crwv-20260930.htm',
-    aiShareRationale:
-      'Desk Estimate (100%): Pure-play GPU cloud operator whose facilities directly fund AI compute clusters and hosting.',
+    aiShareRationale: RATIONALE_CRWV,
   },
   {
     id: 'hut-cloud-10375-30',
@@ -6120,7 +6165,7 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
   const lastVerified = bond.lastVerified ?? '2026-11-30';
   const enrichment = CAKE_ENRICHMENT_MAP[bond.id];
   if (enrichment) {
-    const { sourceUrl, aiShareRationale } = resolveSourceAndRationale(
+    const { sourceUrl, aiShareRationale, sourceCitations } = resolveSourceAndRationale(
       bond.ticker,
       enrichment.aiSharePct,
       enrichment.structureBucket,
@@ -6144,11 +6189,12 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
       asOf,
       sourceUrl,
       aiShareRationale,
+      ...(sourceCitations ? { sourceCitations } : {}),
     };
   }
   const fallbackBucket: TerminalStructureBucket = bond.structureType;
   const fallbackAiSharePct = fallbackBucket === 'Senior Unsecured' ? 60 : 100;
-  const { sourceUrl, aiShareRationale } = resolveSourceAndRationale(
+  const { sourceUrl, aiShareRationale, sourceCitations } = resolveSourceAndRationale(
     bond.ticker,
     fallbackAiSharePct,
     fallbackBucket,
@@ -6177,6 +6223,7 @@ export const AI_BOND_UNIVERSE: BondStatic[] = RAW_AI_BOND_UNIVERSE.map((bond) =>
     aiSharePct: fallbackAiSharePct,
     sourceUrl,
     aiShareRationale,
+    ...(sourceCitations ? { sourceCitations } : {}),
   };
 });
 

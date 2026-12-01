@@ -26,6 +26,7 @@ import {
   formatBondCoupon,
   getBondSourceType,
   isBondStale,
+  listFilingCitations,
   type LiveBenchmark,
   type LiveBond,
   type TimeframeKey,
@@ -125,11 +126,20 @@ export function BondDetailDrawer({
   const layerColor = getLayerColor(bond.cakeLayer, theme);
   const tierBucket = getBondCreditTierBucket(bond);
   const tierSpec = CREDIT_TIER_PALETTE[tierBucket];
+  const filingCitations = listFilingCitations(bond);
   const hasSafeSourceUrl = isSafeHttpUrl(bond.sourceUrl);
   const bondStale = isBondStale(bond);
   const sourceType = getBondSourceType(bond);
   const isNonSecSource = sourceType !== 'SEC Filing';
   const filingSourceDate = bond.asOf ?? bond.pricingDate;
+  const sourceLabel =
+    filingCitations.length > 0
+      ? filingCitations
+          .map((citation) =>
+            citation.filed ? `${citation.label} (filed ${citation.filed})` : citation.label
+          )
+          .join('; ')
+      : sourceType;
   const maturitySummary = bond.maturityLabel
     ? `${bond.maturityLabel} (${bond.duration.toFixed(1)}y dur)`
     : `Due ${bond.maturityDate}`;
@@ -243,28 +253,41 @@ export function BondDetailDrawer({
               <span>Run GPU Shock</span>
             </button>
 
-            {hasSafeSourceUrl && (
-              <a
-                href={bond.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-400/10 border border-sky-200 dark:border-sky-400/40 hover:bg-sky-100 dark:hover:bg-sky-400/20 rounded-lg transition-colors whitespace-nowrap"
-              >
-                <span>Primary Filing / Source</span>
-                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
-            )}
+            {filingCitations.length > 0
+              ? filingCitations.map((citation) => (
+                  <a
+                    key={citation.url}
+                    href={citation.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-400/10 border border-sky-200 dark:border-sky-400/40 hover:bg-sky-100 dark:hover:bg-sky-400/20 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <span>{citation.label}</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                ))
+              : hasSafeSourceUrl && (
+                  <a
+                    href={bond.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-400/10 border border-sky-200 dark:border-sky-400/40 hover:bg-sky-100 dark:hover:bg-sky-400/20 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    <span>Primary Filing / Source</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                )}
           </div>
 
           {/* Provenance metadata line */}
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono text-slate-500 dark:text-zinc-400">
-            <span className="text-slate-700 dark:text-zinc-300">{sourceType}</span>
+            <span className="text-slate-700 dark:text-zinc-300">{sourceLabel}</span>
             {isNonSecSource && (
               <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-[10px] text-slate-600 dark:text-zinc-300">
                 IR / press source
               </span>
             )}
-            {filingSourceDate && (
+            {filingSourceDate && filingCitations.length === 0 && (
               <>
                 <span aria-hidden="true">·</span>
                 <span

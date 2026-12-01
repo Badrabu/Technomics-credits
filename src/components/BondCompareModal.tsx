@@ -12,6 +12,7 @@ import {
   formatAiShareBadgeLabel,
   formatBondCoupon,
   getBondSourceType,
+  listFilingCitations,
   type LiveBond,
   type ParViewMode,
 } from '../data/bondUniverse';
@@ -389,23 +390,49 @@ export function BondCompareModal({
                 {bonds.map((bond) => {
                   const sourceType = getBondSourceType(bond);
                   const filingDate = bond.asOf ?? bond.pricingDate ?? bond.lastVerified;
+                  const citations = listFilingCitations(bond);
+                  const sourceLabel =
+                    citations.length > 0
+                      ? citations
+                          .map((citation) =>
+                            citation.filed ? `${citation.label} (filed ${citation.filed})` : citation.label
+                          )
+                          .join('; ')
+                      : sourceType;
                   return (
                     <td
                       key={bond.id}
                       className="py-2.5 px-4 border-r border-slate-200/70 dark:border-zinc-800/70 last:border-r-0"
                     >
-                      <a
-                        href={bond.sourceUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs text-sky-700 dark:text-sky-400 hover:underline underline-offset-2"
-                      >
-                        <span>Primary Filing / Source</span>
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                      </a>
+                      {citations.length > 0 ? (
+                        <div className="flex flex-col gap-1">
+                          {citations.map((citation) => (
+                            <a
+                              key={citation.url}
+                              href={citation.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-mono text-xs text-sky-700 dark:text-sky-400 hover:underline underline-offset-2"
+                            >
+                              <span>{citation.label}</span>
+                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <a
+                          href={bond.sourceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-xs text-sky-700 dark:text-sky-400 hover:underline underline-offset-2"
+                        >
+                          <span>Primary Filing / Source</span>
+                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                        </a>
+                      )}
                       <div className="mt-1 text-[10.5px] font-mono text-slate-500 dark:text-zinc-400">
-                        {sourceType}
-                        {filingDate ? ` · Filing / Source Date: ${filingDate}` : ''}
+                        {sourceLabel}
+                        {citations.length === 0 && filingDate ? ` · Filing / Source Date: ${filingDate}` : ''}
                       </div>
                     </td>
                   );

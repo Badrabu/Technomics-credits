@@ -10,7 +10,15 @@ import {
   parseSubmissions,
   submissionsUrl,
 } from "./edgar.ts";
-import { createSecGet, fetchJson, redactSecrets, userAgentLooksDeclared, type FetchLike } from "./http.ts";
+import {
+  createSecGet,
+  fetchJson,
+  redactSecrets,
+  sanitizeSecUserAgent,
+  secUserAgentMissingEmailMessage,
+  userAgentLooksDeclared,
+  type FetchLike,
+} from "./http.ts";
 import { mergeQueue, parseQueue } from "./queue.ts";
 import { applyMacroRates, FRED_DGS10_PUBLIC_URL, SOFR_URL, fredDgs10Url, parseFredDgs10Body, parseSofrBody, syncedOnLabel } from "./rates.ts";
 import { rateAfter, rateBefore, renderReport, staleGroups, type ReportModel } from "./report.ts";
@@ -126,14 +134,18 @@ export async function runUpdate(input: RunInput): Promise<RunResult> {
     ? applyMacroRates(macroRecord, { sofr: sofrPrint, ust10y: ustPrint, syncedOnLabel: syncedOnLabel(laDate) })
     : { next: null, changed: false };
 
-  const userAgent = input.env.secUserAgent?.trim() ?? "";
+  const userAgent = sanitizeSecUserAgent(input.env.secUserAgent);
   const discovered: QueueItem[] = [];
   const watchedLines: ReportModel["watched"] = [];
   let filingsChecked = false;
   let submissionFailures = 0;
   let submissionAttempts = 0;
 
-  if (!userAgentLooksDeclared(userAgent)) {
+  if (!userAgent.includes("@")) {
+    const detail = secUserAgentMissingEmailMessage();
+    warnings.push(detail);
+    sources.push({ source: "SEC EDGAR", ok: false, detail });
+  } else if (!userAgentLooksDeclared(userAgent)) {
     const detail =
       "SEC_USER_AGENT is missing or has no contact email. EDGAR was not called. Set a repo variable or secret such as: Technomics AI Capital Stack Monitor (you@example.com).";
     warnings.push(detail);

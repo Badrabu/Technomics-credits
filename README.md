@@ -40,7 +40,7 @@ If `main` is protected, allow GitHub Actions to push. Otherwise the weekday job 
 
 16:00 UTC is 8:00 AM Pacific in winter and 9:00 AM Pacific in summer. The New York Fed publishes SOFR around 8:30 AM Eastern, which is 5:30 AM Pacific. 14:00 UTC is only 9:00 AM Eastern in winter, half an hour after that release, so a late print would be missed. 16:00 UTC leaves about two and a half hours. FRED often does not post the same calendar day's 10-year yield until the Treasury's afternoon release, so this run stores the latest print already available. The as-of date on the file is that print's date.
 
-The job uses the same two sources as the Monday check. When a value or an as-of date changed, it commits straight to `main` so the existing Cloudflare build can redeploy. The commit message looks like `rates: SOFR 4.03 / UST10Y 4.14 as of 2026-11-30`. No change means no commit.
+The job uses the same two sources as the Monday check. When a value or an as-of date changed, it commits straight to `main` so the existing Cloudflare build can redeploy. The commit message looks like `rates: SOFR 4.03 / UST10Y 4.93 as of 2026-11-30`. No change means no commit.
 
 That commit only touches:
 
@@ -52,7 +52,7 @@ It does not edit `bonds.json`, `pending_deals.json`, or the filing queue. Both w
 
 It commits nothing, and leaves the previous values in place, when either source errors (including a missing `FRED_API_KEY`), a print is outside 0 to 15, a print moves by more than 0.50 percentage points from the value already on `main`, or an as-of date is older than the one already published.
 
-On 1 Dec 2026 a live FRED `DGS10` call returned 4.93 as of 2026-11-30, and 4.94 as of 2026-11-27. The file on `main` says 4.14 as of 2026-11-27. That gap is about 80 basis points, so the first weekday run will refuse to publish and will leave 4.14 in place. After you set the 10-year to a FRED print you accept, later moves of 50 basis points or less can commit on their own. SOFR that morning was 4.03 as of 2026-11-30, five basis points from the file's 3.98.
+The baseline in this branch is the verified 30 Nov 2026 print: SOFR 4.03 and the 10-year 4.93. The previous 4.14 figure was not the FRED print (FRED was 4.94 on 27 Nov and 4.93 on 30 Nov). History also keeps 27 Nov, when SOFR was 3.98 and the 10-year was 4.94. From this baseline, a later move of 50 basis points or less can commit on its own.
 
 `rates_history.json` is the series a later small daily-change display can read. This change does not add that display.
 

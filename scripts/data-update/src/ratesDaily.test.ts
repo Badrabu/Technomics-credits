@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { DAILY_RATE_FILES, appendRatesHistory, decideDailyRates, runDailyRates, validateDailyPrint } from "./ratesDaily.ts";
 import type { FetchLike } from "./http.ts";
 
@@ -137,6 +140,38 @@ test("a missing FRED key and a SOFR error publish nothing", async () => {
   });
   assert.equal(failed.ok, false);
   if (!failed.ok) assert.equal(failed.reason.includes("test-key-not-real"), false);
+});
+
+test("the published 30 Nov baseline passes the daily check unchanged", () => {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+  const macro = JSON.parse(readFileSync(resolve(root, "public/data/macro_benchmarks.json"), "utf8")) as {
+    sofr: number;
+    sofr_as_of: string;
+    ust10y: number;
+    ust10y_as_of: string;
+  };
+  const history = JSON.parse(readFileSync(resolve(root, "public/data/rates_history.json"), "utf8")) as {
+    entries: { date: string; sofr: number; ust10y: number }[];
+  };
+  assert.equal(macro.sofr, 4.03);
+  assert.equal(macro.sofr_as_of, "2026-11-30");
+  assert.equal(macro.ust10y, 4.93);
+  assert.equal(macro.ust10y_as_of, "2026-11-30");
+  const nov27 = history.entries.find((row) => row.date === "2026-11-27");
+  const nov30 = history.entries.find((row) => row.date === "2026-11-30");
+  assert.deepEqual(nov27, { date: "2026-11-27", sofr: 3.98, ust10y: 4.94, sofrAsOf: "2026-11-27", ust10yAsOf: "2026-11-27" });
+  assert.equal(nov30?.sofr, 4.03);
+  assert.equal(nov30?.ust10y, 4.93);
+  const result = decideDailyRates({
+    macro,
+    status: {},
+    history,
+    sofr: { rate: 4.03, asOf: "2026-11-30" },
+    ust10y: { rate: 4.93, asOf: "2026-11-30" },
+    recordedOn: "2026-12-01",
+    ratesUpdatedAt: "2026-12-01T16:00:00.000Z",
+  });
+  assert.deepEqual(result, { ok: true, changed: false });
 });
 
 test("the daily writer is limited to the three rate files", () => {

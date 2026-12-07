@@ -4,9 +4,9 @@
   "lastSuccessfulRun": null,
   "lastRunAt": null,
   "lastRunOutcome": null,
-  "sofrAsOf": "2026-12-03",
+  "sofrAsOf": "2026-12-04",
   "ust10yAsOf": "2026-12-03",
-  "ratesAsOf": "2026-12-03",
+  "ratesAsOf": "2026-12-04",
   "filingsLastChecked": null,
   "issuersWatched": 0,
   "itemsFound": 0,
@@ -16,5 +16,5 @@
   "warnings": [],
   "validationOk": null,
   "note": "No scheduled check has run yet. This file does not mean rates or filings were verified.",
-  "ratesUpdatedAt": "2026-12-05T13:47:53.306Z"
+  "ratesUpdatedAt": "2026-12-07T13:58:52.925Z"
 }

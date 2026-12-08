@@ -643,10 +643,12 @@ export function useLiveMarketFeed({
       baselineBenchmarksRef.current.ICE_HY.oas
     )
   );
+  const universeRef = useRef<readonly BondStatic[]>(AI_BOND_UNIVERSE);
 
   const [macroBenchmarks, setMacroBenchmarks] =
     useState<MacroBenchmarksPayload>(DEFAULT_MACRO_BENCHMARKS);
   const [isHydrating, setIsHydrating] = useState<boolean>(true);
+  const [ratesReady, setRatesReady] = useState<boolean>(false);
   const [baselineVersion, setBaselineVersion] = useState<number>(0);
   const [benchmarks, setBenchmarks] = useState<Record<BenchmarkId, LiveBenchmark>>(() =>
     cloneBenchmarks(baselineBenchmarksRef.current)
@@ -699,72 +701,14 @@ export function useLiveMarketFeed({
     const macroUrl = `${basePrefix}data/macro_benchmarks.json`;
     const pendingDealsUrl = `${basePrefix}data/pending_deals.json`;
 
-    async function hydrateFromPublicData() {
-      const [bondsRes, macroRes, pendingRes] = await Promise.allSettled([
-        fetch(bondsUrl, { cache: 'no-cache', signal: controller.signal }),
-        fetch(macroUrl, { cache: 'no-cache', signal: controller.signal }),
-        fetch(pendingDealsUrl, { cache: 'no-cache', signal: controller.signal }),
-      ]);
+    let macroSettled = false;
+    let loadedMacro: MacroBenchmarksPayload | null = null;
+    let loadedBonds: BondStatic[] | null = null;
 
-      let loadedBonds: BondStatic[] | null = null;
-      if (bondsRes.status === 'fulfilled' && bondsRes.value.ok) {
-        try {
-          const json: unknown = await bondsRes.value.json();
-          loadedBonds = parseBondsJson(json);
-        } catch {
-          loadedBonds = null;
-        }
-      }
-
-      let loadedMacro: MacroBenchmarksPayload | null = null;
-      if (macroRes.status === 'fulfilled' && macroRes.value.ok) {
-        try {
-          const json: unknown = await macroRes.value.json();
-          loadedMacro = parseMacroBenchmarksJson(json);
-        } catch {
-          loadedMacro = null;
-        }
-      }
-
-      let loadedFilings: PendingDealFiling[] = [];
-      if (pendingRes.status === 'fulfilled' && pendingRes.value.ok) {
-        try {
-          const json: unknown = await pendingRes.value.json();
-          const reviewedIds = readReviewedFilingIds();
-          loadedFilings = parsePendingDealsJson(json).map((f) =>
-            reviewedIds.has(f.id) ? { ...f, status: 'reviewed' as const } : f
-          );
-        } catch {
-          loadedFilings = [];
-        }
-      }
-
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      if (loadedFilings.length > 0) {
-        setPendingDeals(loadedFilings);
-        const newFilingAlerts = loadedFilings
-          .filter((f) => f.status === 'new')
-          .map(filingToSessionAlert);
-
-        if (newFilingAlerts.length > 0) {
-          setSessionAlerts((prev) => {
-            const incomingIds = new Set(newFilingAlerts.map((a) => a.id));
-            const filtered = prev.filter((a) => !incomingIds.has(a.id));
-            return [...newFilingAlerts, ...filtered].slice(0, 40);
-          });
-          setLatestToastAlert((prev) => prev ?? newFilingAlerts[0]);
-        }
-      }
-
-      if (!loadedBonds && !loadedMacro) {
-        return;
-      }
-
+    function publishSnapshot() {
+      if (controller.signal.aborted || !macroSettled) return;
       const resolvedMacro = loadedMacro ?? DEFAULT_MACRO_BENCHMARKS;
-      const resolvedBonds = loadedBonds ?? AI_BOND_UNIVERSE;
+      const resolvedBonds = loadedBonds ?? universeRef.current;
       const nextBaseBenchmarks = createBaselineBenchmarks(resolvedMacro.benchmarks);
       const activeBenchKey = selectedBenchmarkRef.current;
       const nextBaseBonds = createBaselineBonds(
@@ -778,6 +722,7 @@ export function useLiveMarketFeed({
       baselineUst10yRef.current = resolvedMacro.ust10y;
       baselineSofrRef.current = resolvedMacro.sofr;
       baselineBondsRef.current = nextBaseBonds;
+      universeRef.current = resolvedBonds;
 
       const currentScenario = activeScenarioRef.current;
       const currentScope = shockScopeRef.current;
@@ -824,6 +769,70 @@ export function useLiveMarketFeed({
       setSofr(scenarioSofr);
       setBonds(scenarioBonds);
       setBaselineVersion((v) => v + 1);
+      setRatesReady(true);
+    }
+
+    async function hydrateFromPublicData() {
+      const bondsTask = (async () => {
+        try {
+          const response = await fetch(bondsUrl, { cache: 'no-cache', signal: controller.signal });
+          if (!response.ok) return;
+          const json: unknown = await response.json();
+          const parsed = parseBondsJson(json);
+          if (parsed && !controller.signal.aborted) {
+            loadedBonds = parsed;
+            publishSnapshot();
+          }
+        } catch {
+          loadedBonds = null;
+        }
+      })();
+
+      const macroTask = (async () => {
+        try {
+          const response = await fetch(macroUrl, { cache: 'no-cache', signal: controller.signal });
+          if (response.ok) {
+            const json: unknown = await response.json();
+            loadedMacro = parseMacroBenchmarksJson(json);
+          }
+        } catch {
+          loadedMacro = null;
+        }
+        if (!controller.signal.aborted) {
+          macroSettled = true;
+          publishSnapshot();
+        }
+      })();
+
+      const pendingTask = (async () => {
+        let loadedFilings: PendingDealFiling[] = [];
+        try {
+          const response = await fetch(pendingDealsUrl, { cache: 'no-cache', signal: controller.signal });
+          if (response.ok) {
+            const json: unknown = await response.json();
+            const reviewedIds = readReviewedFilingIds();
+            loadedFilings = parsePendingDealsJson(json).map((f) =>
+              reviewedIds.has(f.id) ? { ...f, status: 'reviewed' as const } : f
+            );
+          }
+        } catch {
+          loadedFilings = [];
+        }
+        if (controller.signal.aborted || loadedFilings.length === 0) return;
+        setPendingDeals(loadedFilings);
+        const newFilingAlerts = loadedFilings
+          .filter((f) => f.status === 'new')
+          .map(filingToSessionAlert);
+        if (newFilingAlerts.length === 0) return;
+        setSessionAlerts((prev) => {
+          const incomingIds = new Set(newFilingAlerts.map((a) => a.id));
+          const filtered = prev.filter((a) => !incomingIds.has(a.id));
+          return [...newFilingAlerts, ...filtered].slice(0, 40);
+        });
+        setLatestToastAlert((prev) => prev ?? newFilingAlerts[0]);
+      })();
+
+      await Promise.allSettled([bondsTask, macroTask, pendingTask]);
     }
 
     void hydrateFromPublicData().finally(() => {
@@ -1513,6 +1522,7 @@ export function useLiveMarketFeed({
   return {
     bonds: bondsAligned,
     isHydrating,
+    ratesReady,
     macroBenchmarks,
     pendingDeals,
     markFilingReviewed,

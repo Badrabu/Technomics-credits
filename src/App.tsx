@@ -127,6 +127,7 @@ function DashboardApp() {
   const {
     bonds,
     isHydrating,
+    ratesReady,
     macroBenchmarks,
     pendingDeals,
     markFilingReviewed,
@@ -154,6 +155,10 @@ function DashboardApp() {
   const updateChip = useUpdateStatus();
   const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
   const ust10yAsOfLabel = formatShortAsOfDate(macroBenchmarks.ust10y_as_of);
+  const sofrText = ratesReady ? `${sofr.toFixed(2)}%` : '…';
+  const ust10yText = ratesReady ? `${ust10y.toFixed(2)}%` : '…';
+  const sofrAsOfText = ratesReady ? ` (as of ${sofrAsOfLabel})` : '';
+  const ust10yAsOfText = ratesReady ? ` (as of ${ust10yAsOfLabel})` : '';
 
   // Full-universe totals computed directly from data (never hardcoded in Methodology text)
   const universeTotals = useMemo(() => {
@@ -523,14 +528,14 @@ function DashboardApp() {
           <div className="pt-1.5 border-t border-slate-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>
-                SOFR <strong className="text-slate-800 dark:text-zinc-200">{sofr.toFixed(2)}%</strong>{' '}
-                (as of {sofrAsOfLabel})
+                SOFR <strong className="text-slate-800 dark:text-zinc-200">{sofrText}</strong>
+                {sofrAsOfText}
               </span>
               <span aria-hidden="true">·</span>
               <span>
                 UST 10Y{' '}
-                <strong className="text-slate-800 dark:text-zinc-200">{ust10y.toFixed(2)}%</strong>{' '}
-                (as of {ust10yAsOfLabel})
+                <strong className="text-slate-800 dark:text-zinc-200">{ust10yText}</strong>
+                {ust10yAsOfText}
               </span>
               <span aria-hidden="true" className="hidden sm:inline">
                 ·
@@ -908,8 +913,9 @@ function DashboardApp() {
             {macroBenchmarks.fedMacro.reportLabel}
           </span>
           <span className="tabular-nums text-center sm:text-right">
-            SOFR {sofr.toFixed(2)}% (as of {sofrAsOfLabel}) · UST 10Y {ust10y.toFixed(2)}% (as of{' '}
-            {ust10yAsOfLabel})
+            SOFR {sofrText}
+            {sofrAsOfText} · UST 10Y {ust10yText}
+            {ust10yAsOfText}
           </span>
         </div>
         {updateChip && (
@@ -1237,10 +1243,10 @@ function DashboardApp() {
                   4. Rates, Modeled Stress &amp; Pricing Limits
                 </h3>
                 <p>
-                  Macro reference rates—<strong className="font-mono">SOFR</strong> ({sofr.toFixed(2)}
-                  %) and <strong className="font-mono">UST 10Y</strong> ({ust10y.toFixed(2)}%)—are
+                  Macro reference rates—<strong className="font-mono">SOFR</strong> ({sofrText}
+                  ) and <strong className="font-mono">UST 10Y</strong> ({ust10yText})—are
                   point-in-time dated desk snapshots (
-                  <span className="font-mono">as of {sofrAsOfLabel}</span>), not live feeds.
+                  <span className="font-mono">{ratesReady ? `as of ${sofrAsOfLabel}` : 'loading'}</span>), not live feeds.
                   Stress test outputs are synthetic modeled scenarios, and reference ICE BofA /
                   Bloomberg OAS index comparisons inside bond tearsheets are Manual Desk Benchmarks.
                 </p>

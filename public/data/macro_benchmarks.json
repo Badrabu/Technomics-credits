@@ -1,9 +1,9 @@
 {
-  "lastDataSync": "Dec 7, 2026",
+  "lastDataSync": "Dec 8, 2026",
   "ust10y": 5.01,
   "ust10y_as_of": "2026-12-04",
   "sofr": 3.91,
-  "sofr_as_of": "2026-12-04",
+  "sofr_as_of": "2026-12-07",
   "benchmarks": [
     {
       "id": "ICE_HY",

@@ -2,7 +2,10 @@
 
 Goal: a signed-in user can log in, see every mounted view, and have their watchlist persist across devices. Guests keep the public read-only dashboard.
 
-Read [README.md](README.md) first. All code below is an **uncompiled draft**.
+Read [README.md](README.md) first. All code below is an **uncompiled draft** unless implemented in a dedicated PR (see `worker/` and `src/`).
+
+> [!NOTE]
+> **$0/mo budget policy (until 10 paying clients):** Run on Cloudflare Workers + D1 Free tier, Resend Free tier (`3,000` emails/mo) behind `sendEmail`, and use `DEV_LOG_EMAIL=1` for zero-cost local development when `RESEND_API_KEY` is unset.
 
 ## 0.1 Worker + D1 scaffold
 

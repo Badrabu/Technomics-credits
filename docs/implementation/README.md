@@ -29,12 +29,13 @@ These pure TypeScript modules are in the repo, type-checked by `bun run lint`, a
 
 All code in the tier markdown files (Worker, SQL, React hooks, workflow YAML, extraction script) is a starting point. Nobody has compiled or run it. Treat it as a draft: install dependencies, compile, run, fix, then test. Do not assume it works.
 
-## Assumptions to confirm with the owner before starting Tier 0
+## Confirmed decisions & $0/mo budget policy
 
-1. **Backend: Cloudflare Workers + D1** (the site already deploys on Cloudflare Pages). If the owner prefers Firebase, only the "storage and auth" parts of Tier 0 change; the `src/core` modules do not.
-2. Email through Resend (any transactional provider works; keep it behind `sendEmail`).
-3. Billing through Stripe.
-4. The owner is the only approver of extracted rows at first.
+1. **Backend: Cloudflare Workers + D1 (Free tier).** The `src/core` pure modules remain decoupled from storage/auth.
+2. **Budget cap: \$0/month operating cost until the first 10 paying clients.** Use Cloudflare Pages / Workers Static Assets (Free), Cloudflare Workers + D1 (Free tier: 100k req/day, 5M D1 reads/day, 100k D1 writes/day), Resend Free tier (3,000 emails/mo, 100/day) behind `sendEmail` (with `DEV_LOG_EMAIL=1` local dev fallback), GitHub Actions (free on public repos), and Stripe (`\$0/mo` fixed fee, pay-as-you-go only when clients pay in Tier A5).
+3. **Row approval:** Solo owner approves extracted drafts via GitHub PR review. Use deterministic regex/HTML extraction first; no paid LLM spend is required.
+4. **Bond pricing:** No paid pricing vendor until 10 paying clients (Tier B1 stays deferred). Continue verified public SEC EDGAR filings, NY Fed SOFR, FRED UST10Y, and clearly labeled desk estimates.
+5. **Remaining open decision:** First target customer segment (does not block Tier 0).
 
 ## Rules for every PR
 

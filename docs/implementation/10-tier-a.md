@@ -9,7 +9,7 @@ Read [README.md](README.md) and finish [Tier 0](00-tier0-foundations.md) first. 
 **Depends on:** 0.1, 0.2, 0.5. **Reuses:** `src/core/alertEngine.ts`, `src/core/entitlements.ts`.
 
 > [!NOTE]
-> Bond prices and spreads in `bonds.json` are static desk estimates, so price and spread alerts only change when someone edits the file. The alerts that produce real signal today are **new filing for a watched issuer** and **maturity within N months**. Build those two first; keep the metric rules for when Tier B1 adds price history.
+> Bond prices and spreads in `bonds.json` are static desk estimates, so price and spread alerts only change when someone edits the file. The alerts that produce real signal today are **new filing for a watched issuer** and **maturity within N months**. Build those two first; keep the metric rules for when Tier B1 adds price history. On the \$0/mo budget policy, stay on Resend Free tier (3,000 emails/mo) until paying clients justify an upgrade.
 
 ### Routes (add to `worker/src/index.ts`)
 
@@ -140,8 +140,9 @@ export interface DraftRow {
 
 [`scripts/data-update/src/extract/regex424b.ts`](../../scripts/data-update/src/extract/regex424b.ts) exports `extractCoverFields(filingText)`. It extracts coupon, maturity year, maturity date and issue size from 424B2/424B5 cover language, each with the exact quote it came from. It is covered by tests in [core-b.test.ts](../../scripts/data-update/src/core-b.test.ts) on synthetic text only. **Your job is to harden it against real filings** (the fixture set below), not to rewrite it. Deterministic patterns catch the common language at no cost; use an LLM only for what they miss.
 
-### LLM fallback (optional, same output shape)
+### LLM fallback (optional — deferred until paid revenue under \$0/mo policy)
 
+Skip paid LLM API calls until the first 10 paying clients; rely on hardening the deterministic regex/HTML extractor above first. When an LLM fallback is eventually enabled, keep the exact same output shape:
 Prompt (system): "Extract only fields that are stated in the text. For each field return `name`, `value`, and `quote`, where `quote` is copied character-for-character from the text. If a field is not stated, omit it. Never infer or compute values." The result goes through the same `validateExtraction`; any field whose quote is not verbatim is dropped to `needs_review`. Never let the model write to the repo directly.
 
 ### Runner (`extract/run.ts`, draft)

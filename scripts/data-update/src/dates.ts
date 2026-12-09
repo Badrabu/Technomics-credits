@@ -42,3 +42,18 @@ export function isoDaysBetween(start: string, end: string): number {
   const endMs = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
   return Math.round((endMs - startMs) / 86400000);
 }
+
+export function businessDaysBetween(start: string, end: string): number {
+  const a = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start.trim());
+  const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(end.trim());
+  if (!a || !b) return 0;
+  const startMs = Date.UTC(Number(a[1]), Number(a[2]) - 1, Number(a[3]));
+  const endMs = Date.UTC(Number(b[1]), Number(b[2]) - 1, Number(b[3]));
+  if (endMs <= startMs) return 0;
+  let count = 0;
+  for (let ms = startMs + 86400000; ms <= endMs; ms += 86400000) {
+    const day = new Date(ms).getUTCDay();
+    if (day >= 1 && day <= 5) count += 1;
+  }
+  return count;
+}

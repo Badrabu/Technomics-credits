@@ -1,0 +1,67 @@
+name: Data staleness check
+
+on:
+  schedule:
+    # Weekdays at 22:37 UTC, after the daily rates windows have completed.
+    - cron: "37 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  staleness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Bun
+        run: |
+          curl -fsSL https://bun.sh/install | bash
+          echo "$HOME/.bun/bin" >> "$GITHUB_PATH"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check rates freshness and run status
+        id: check
+        continue-on-error: true
+        env:
+          STALENESS_REPORT_PATH: ${{ runner.temp }}/staleness-issue.md
+        run: bun run data:check-stale
+
+      - name: Open or update staleness alert issue
+        if: steps.check.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STALENESS_REPORT_PATH: ${{ runner.temp }}/staleness-issue.md
+        run: |
+          title="Data staleness alert: rates or update status requires attention"
+          if [[ ! -f "$STALENESS_REPORT_PATH" ]]; then
+            printf 'Data staleness check failed before writing a report. Check workflow run %s.\n' "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" > "$STALENESS_REPORT_PATH"
+          fi
+          number="$(gh issue list --state open --search '"Data staleness alert: rates or update status requires attention" in:title' --json number --jq '.[0].number // empty')"
+          if [[ -n "$number" ]]; then
+            gh issue edit "$number" --body-file "$STALENESS_REPORT_PATH"
+          else
+            gh issue create --title "$title" --body-file "$STALENESS_REPORT_PATH"
+          fi
+          exit 1
+
+      - name: Close open staleness alert issue on recovery
+        if: steps.check.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          number="$(gh issue list --state open --search '"Data staleness alert: rates or update status requires attention" in:title' --json number --jq '.[0].number // empty')"
+          if [[ -n "$number" ]]; then
+            gh issue close "$number" --comment "Data staleness check passed on ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."
+          fi

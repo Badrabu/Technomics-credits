@@ -2,11 +2,11 @@
 
 A curated desk sample of AI-infrastructure debt. The dashboard is a static React app. It reads `public/data/bonds.json`, `public/data/macro_benchmarks.json`, and `public/data/pending_deals.json` when the page loads, and falls back to a copy baked into the bundle if a file is missing or fails the app's checks.
 
-Two GitHub Actions keep the public rates current. A weekday job commits SOFR and the 10-year Treasury straight to `main`. A Monday job lists new SEC filings in a pull request. Bond rows change only when you edit them yourself.
+Three GitHub Actions keep the public rates current and monitor freshness. A weekday job commits SOFR and the 10-year Treasury straight to `main`. A Monday job lists new SEC filings in a pull request. A weekday staleness check verifies `update_status.json` is not stale or failing. Bond rows change only when you edit them yourself.
 
 ## Weekly data check
 
-The workflow [`.github/workflows/weekly-data-update.yml`](.github/workflows/weekly-data-update.yml) runs at 14:00 UTC on Mondays. That is 06:00 Pacific during standard time and 07:00 Pacific during daylight time. GitHub's scheduler is UTC only. You can also start it by hand.
+The workflow [`.github/workflows/weekly-data-update.yml`](.github/workflows/weekly-data-update.yml) runs at 14:23 UTC on Mondays (the odd minute avoids top-of-hour runner queue delays). That is 06:23 Pacific during standard time and 07:23 Pacific during daylight time. GitHub's scheduler is UTC only. You can also start it by hand.
 
 The job does four things:
 
@@ -36,9 +36,9 @@ If `main` is protected, allow GitHub Actions to push. Otherwise the weekday job 
 
 ## Daily rates
 
-[`.github/workflows/rates-daily.yml`](.github/workflows/rates-daily.yml) runs at 16:00 UTC Monday through Friday, and from **Run workflow**.
+[`.github/workflows/rates-daily.yml`](.github/workflows/rates-daily.yml) runs Monday through Friday at three odd-minute UTC windows (`16:17`, `18:43`, and `21:11` UTC), and from **Run workflow**.
 
-16:00 UTC is 8:00 AM Pacific in winter and 9:00 AM Pacific in summer. The New York Fed publishes SOFR around 8:30 AM Eastern, which is 5:30 AM Pacific. 14:00 UTC is only 9:00 AM Eastern in winter, half an hour after that release, so a late print would be missed. 16:00 UTC leaves about two and a half hours. FRED often does not post the same calendar day's 10-year yield until the Treasury's afternoon release, so this run stores the latest print already available. The as-of date on the file is that print's date.
+Using multiple odd-minute windows avoids top-of-hour GitHub Actions queue delays and catches both the morning NY Fed SOFR print (~8:30 AM Eastern) and afternoon FRED `DGS10` Treasury releases. When nothing changed since an earlier window, the job exits without creating an empty commit. The as-of date on the file is the print's date.
 
 The job uses the same two sources as the Monday check. When a value or an as-of date changed, it commits straight to `main` so the existing Cloudflare build can redeploy. The commit message looks like `rates: SOFR 4.03 / UST10Y 4.93 as of 2026-11-30`. No change means no commit.
 
@@ -73,7 +73,11 @@ Open the pull request. The description is the report.
 - Optional: set a queue item's `status` to `accepted`, `rejected`, or `deferred`. The next run keeps that status. It still does not edit a bond.
 - Merge when you want that filing list on the site. Weekday rate commits land on `main` on their own.
 
-The footer chip reads `public/data/update_status.json`. With a rate date it says `Rates as of <date>`. After a filing check it also says `Filings last checked <date>`. It does not describe the rates as live. The placeholder file in the repo has neither date, so the chip stays hidden.
+The summary strip footnote and footer chip read `public/data/update_status.json`. With a rate date they display `Rates as of <date>`. After a filing check the footer chip also says `Filings last checked <date>`. Neither describes the rates as live. If `ratesAsOf` falls more than 2 business days behind or `consecutiveFailedRuns` is above 0, an amber warning badge appears on the dashboard. The placeholder file in the repo has neither date, so the chip stays hidden.
+
+### Daily staleness check
+
+[`.github/workflows/data-staleness-check.yml`](.github/workflows/data-staleness-check.yml) runs weekdays at `22:37` UTC (`bun run data:check-stale`) to verify `public/data/update_status.json` is fresh (`ratesAsOf` within 2 business days), `consecutiveFailedRuns` is `0`, and `validationOk` is not `false`. When the check fails, it opens or updates an alert issue in GitHub and closes it automatically once data recovers.
 
 ### If a run fails, or several weeks are empty
 

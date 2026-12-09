@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookOpen,
   ChevronUp,
   Columns2,
@@ -152,7 +153,7 @@ function DashboardApp() {
     onPersistAlert: noopPersistAlert,
   });
 
-  const updateChip = useUpdateStatus();
+  const updateStatus = useUpdateStatus();
   const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
   const ust10yAsOfLabel = formatShortAsOfDate(macroBenchmarks.ust10y_as_of);
   const sofrText = ratesReady ? `${sofr.toFixed(2)}%` : '…';
@@ -544,7 +545,20 @@ function DashboardApp() {
                 Pending Syndication kept separate from closed totals
               </span>
             </div>
-            <span>Data as of {macroBenchmarks.lastDataSync}</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span>
+                {updateStatus ? updateStatus.ratesLabel : `Data as of ${macroBenchmarks.lastDataSync}`}
+              </span>
+              {updateStatus?.staleWarning && (
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 px-2 py-0.5 text-[10.5px] font-medium text-amber-800 dark:text-amber-300"
+                >
+                  <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{updateStatus.staleWarning}</span>
+                </span>
+              )}
+            </div>
           </div>
         </section>
 
@@ -918,10 +932,22 @@ function DashboardApp() {
             {ust10yAsOfText}
           </span>
         </div>
-        {updateChip && (
+        {updateStatus && (
           <div className="max-w-[1440px] mx-auto flex justify-center pt-1.5">
-            <p className="inline-flex items-center rounded-full border border-slate-200 dark:border-zinc-800 px-2.5 py-0.5 text-[11px] font-mono text-slate-500 dark:text-zinc-400">
-              {updateChip}
+            <p
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-mono ${
+                updateStatus.staleWarning
+                  ? 'border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300'
+                  : 'border-slate-200 dark:border-zinc-800 text-slate-500 dark:text-zinc-400'
+              }`}
+            >
+              {updateStatus.staleWarning && (
+                <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {updateStatus.chipText}
+                {updateStatus.staleWarning ? ` · ${updateStatus.staleWarning}` : ''}
+              </span>
             </p>
           </div>
         )}

@@ -2,10 +2,11 @@ name: rates-daily
 
 on:
   schedule:
-    # Weekdays 16:00 UTC. That is 8:00 AM Pacific in winter and 9:00 AM Pacific in summer.
-    # The New York Fed publishes SOFR around 8:30 AM Eastern (5:30 AM Pacific).
-    # 14:00 UTC is only 9:00 AM Eastern in winter, half an hour after that release.
-    - cron: "0 16 * * 1-5"
+    # Three weekday runs at odd minutes to avoid top-of-hour GitHub Actions queue delays
+    # and catch both the morning NY Fed SOFR print (~8:30 AM ET) and afternoon FRED DGS10 updates.
+    - cron: "17 16 * * 1-5"
+    - cron: "43 18 * * 1-5"
+    - cron: "11 21 * * 1-5"
   workflow_dispatch:
 
 permissions:

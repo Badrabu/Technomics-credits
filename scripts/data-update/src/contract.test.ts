@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseBondsJson, parseMacroBenchmarksJson } from "../../../src/data/bondUniverse.ts";
-import { formatUpdateStatusChip } from "../../../src/lib/updateStatus.ts";
+import { formatUpdateStatusChip, getUpdateStatusDetails } from "../../../src/lib/updateStatus.ts";
 
 test("the bond parser keeps lastVerified, asOf, cik, and unknown keys", () => {
   const parsed = parseBondsJson([
@@ -83,4 +83,55 @@ test("the status chip stays quiet until a check has actually run", () => {
     }) ?? "").includes("live"),
     false,
   );
+});
+
+test("getUpdateStatusDetails flags rates older than 2 business days and run failures", () => {
+  const fresh = getUpdateStatusDetails(
+    {
+      sofrAsOf: "2026-12-04",
+      ust10yAsOf: "2026-12-04",
+      ratesAsOf: "2026-12-04",
+      consecutiveFailedRuns: 0,
+      validationOk: true,
+    },
+    new Date("2026-12-08T18:00:00Z"),
+  );
+  assert.ok(fresh);
+  assert.equal(fresh.ratesLabel, "Rates as of Dec 4, 2026");
+  assert.equal(fresh.staleBusinessDays, 2);
+  assert.equal(fresh.isStale, false);
+  assert.equal(fresh.staleWarning, null);
+  assert.equal(fresh.hasRunFailure, false);
+
+  const stale = getUpdateStatusDetails(
+    {
+      sofrAsOf: "2026-12-04",
+      ust10yAsOf: "2026-12-04",
+      ratesAsOf: "2026-12-04",
+      consecutiveFailedRuns: 0,
+      validationOk: true,
+    },
+    new Date("2026-12-09T18:00:00Z"),
+  );
+  assert.ok(stale);
+  assert.equal(stale.staleBusinessDays, 3);
+  assert.equal(stale.isStale, true);
+  assert.equal(stale.staleWarning, "Rates stale (3 business days old)");
+  assert.equal(stale.staleWarning.includes("live"), false);
+
+  const failed = getUpdateStatusDetails(
+    {
+      sofrAsOf: "2026-12-08",
+      ust10yAsOf: "2026-12-08",
+      ratesAsOf: "2026-12-08",
+      consecutiveFailedRuns: 2,
+      validationOk: true,
+    },
+    new Date("2026-12-08T18:00:00Z"),
+  );
+  assert.ok(failed);
+  assert.equal(failed.isStale, false);
+  assert.equal(failed.hasRunFailure, true);
+  assert.equal(failed.staleWarning, "Last scheduled data check reported an error");
+  assert.equal(failed.staleWarning.includes("live"), false);
 });

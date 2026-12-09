@@ -224,6 +224,22 @@ export type ParViewMode = 'full' | 'ai_capex';
 
 export type DealStatus = 'Closed' | 'Pending Syndication';
 
+export type SourcedBondField =
+  | 'coupon'
+  | 'maturityDate'
+  | 'issueSizeM'
+  | 'seniority'
+  | 'nextCallDate';
+
+export interface FieldSource {
+  /** Direct sec.gov/Archives link or an issuer press release. */
+  url: string;
+  /** Page, section, or a short verbatim quote. */
+  locator: string;
+  /** YYYY-MM-DD verification date. */
+  verifiedAt: string;
+}
+
 export interface BondStatic {
   id: string;
   ticker: string;
@@ -259,6 +275,7 @@ export interface BondStatic {
   aiShareRationale: string;
   sourceUrl: string;
   sourceCitations?: SourceCitation[];
+  sources?: Partial<Record<SourcedBondField, FieldSource>>;
   basePrice: number;
   baseYtw: number;
   baseOas: number;

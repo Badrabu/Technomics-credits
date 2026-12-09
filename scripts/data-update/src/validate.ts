@@ -1,5 +1,20 @@
 import type { ExpectedTotals } from "./types.ts";
 
+export const REQUIRED_SOURCED_FIELDS = ["coupon", "maturityDate", "issueSizeM"] as const;
+export const ALLOWED_SOURCED_FIELDS = [
+  "coupon",
+  "maturityDate",
+  "issueSizeM",
+  "seniority",
+  "nextCallDate",
+] as const;
+
+export interface FieldSourceEntry {
+  url: string;
+  locator: string;
+  verifiedAt: string;
+}
+
 export interface BondRow {
   id: string;
   ticker: string;
@@ -14,6 +29,11 @@ export interface BondRow {
   pricingDate?: string;
   isFloatingRate?: boolean;
   couponDisplay?: string;
+  sources?: unknown;
+}
+
+export interface ValidateBookOptions {
+  provenanceAllowlist?: ReadonlySet<string>;
 }
 
 export interface StaleRow {
@@ -33,11 +53,13 @@ export interface ValidationResult {
 
 const EDGAR_SPECIFIC = /^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\/\d+\/\S+/i;
 const STALE_DAYS = 90;
+const ALLOWED_SOURCED_SET = new Set<string>(ALLOWED_SOURCED_FIELDS);
 
 export function validateBook(
   bonds: unknown,
   expected: ExpectedTotals,
   referenceDate: string,
+  options?: ValidateBookOptions,
 ): ValidationResult {
   const errors: string[] = [];
   if (!Array.isArray(bonds)) {
@@ -86,12 +108,31 @@ export function validateBook(
     if (row.isFloatingRate && !(row.couponDisplay && row.couponDisplay.trim())) {
       errors.push(`${row.id} is floating-rate and has no couponDisplay.`);
     }
+
+    const validSourceFields = validateRowSources(row.id, row.sources, errors);
+    if (options?.provenanceAllowlist && !options.provenanceAllowlist.has(row.id)) {
+      const missing = REQUIRED_SOURCED_FIELDS.filter((field) => !validSourceFields.has(field));
+      if (missing.length > 0) {
+        errors.push(
+          `${row.id} is not grandfathered in provenance-allowlist.json and requires valid field-level sources for: ${missing.join(", ")}.`,
+        );
+      }
+    }
   }
   for (const [id, count] of ids) {
     if (count > 1) errors.push(`Duplicate id ${id} (${count}).`);
   }
   for (const [cusip, owners] of cusips) {
     if (owners.length > 1) errors.push(`Duplicate CUSIP ${cusip} on ${owners.join(", ")}.`);
+  }
+  if (options?.provenanceAllowlist && rows.length === bonds.length) {
+    for (const allowlistedId of options.provenanceAllowlist) {
+      if (!ids.has(allowlistedId)) {
+        errors.push(
+          `provenance-allowlist.json contains retired id ${allowlistedId}; remove it so the allowlist only shrinks.`,
+        );
+      }
+    }
   }
 
   if (rows.length === bonds.length && total !== expected.totalParM) {
@@ -130,6 +171,54 @@ export function validateBook(
     totalParM: rows.length === bonds.length ? total : null,
     bondCount: rows.length,
   };
+}
+
+export function parseProvenanceAllowlist(raw: unknown): Set<string> {
+  const entries = Array.isArray(raw)
+    ? raw
+    : raw && typeof raw === "object" && Array.isArray((raw as { grandfatheredIds?: unknown }).grandfatheredIds)
+      ? (raw as { grandfatheredIds: unknown[] }).grandfatheredIds
+      : [];
+  return new Set(
+    entries
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .map((value) => value.trim()),
+  );
+}
+
+function validateRowSources(bondId: string, rawSources: unknown, errors: string[]): Set<string> {
+  const validFields = new Set<string>();
+  if (rawSources === undefined) return validFields;
+  if (!rawSources || typeof rawSources !== "object" || Array.isArray(rawSources)) {
+    errors.push(`${bondId} sources must be an object keyed by field name.`);
+    return validFields;
+  }
+  for (const [field, entry] of Object.entries(rawSources as Record<string, unknown>)) {
+    if (!ALLOWED_SOURCED_SET.has(field)) {
+      errors.push(`${bondId} sources.${field} is not a supported field (${ALLOWED_SOURCED_FIELDS.join(", ")}).`);
+      continue;
+    }
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      errors.push(`${bondId} sources.${field} must be an object with url, locator, and verifiedAt.`);
+      continue;
+    }
+    const rec = entry as Record<string, unknown>;
+    let fieldOk = true;
+    if (typeof rec.url !== "string" || !sourceUrlOk(rec.url.trim())) {
+      errors.push(`${bondId} sources.${field}.url is not a specific EDGAR or company https URL.`);
+      fieldOk = false;
+    }
+    if (typeof rec.locator !== "string" || !rec.locator.trim()) {
+      errors.push(`${bondId} sources.${field}.locator must be a non-empty string.`);
+      fieldOk = false;
+    }
+    if (typeof rec.verifiedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(rec.verifiedAt.trim())) {
+      errors.push(`${bondId} sources.${field}.verifiedAt must be YYYY-MM-DD.`);
+      fieldOk = false;
+    }
+    if (fieldOk) validFields.add(field);
+  }
+  return validFields;
 }
 
 export function parseExpectedTotals(raw: unknown): ExpectedTotals {
@@ -221,6 +310,7 @@ function parseBond(row: unknown): { ok: true; row: BondRow } | { ok: false; reas
       ...(typeof record.pricingDate === "string" ? { pricingDate: record.pricingDate } : {}),
       ...(typeof record.isFloatingRate === "boolean" ? { isFloatingRate: record.isFloatingRate } : {}),
       ...(typeof record.couponDisplay === "string" ? { couponDisplay: record.couponDisplay } : {}),
+      ...(record.sources !== undefined ? { sources: record.sources } : {}),
     },
   };
 }

@@ -2,9 +2,9 @@ name: Weekly data update
 
 on:
   schedule:
-    # GitHub schedules are UTC. 14:00 UTC Monday is 06:00 in America/Los_Angeles
-    # during standard time and 07:00 during daylight time.
-    - cron: "0 14 * * 1"
+    # GitHub schedules are UTC. 14:23 UTC Monday is 06:23 in America/Los_Angeles
+    # during standard time and 07:23 during daylight time (odd minute avoids top-of-hour queue delays).
+    - cron: "23 14 * * 1"
   workflow_dispatch:
 
 permissions:

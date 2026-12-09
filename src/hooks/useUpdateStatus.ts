@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { formatUpdateStatusChip } from "../lib/updateStatus";
+import { getUpdateStatusDetails, type UpdateStatusDetails } from "../lib/updateStatus";
 
-/** Reads public/data/update_status.json. A missing file or a not-yet-run placeholder shows nothing. */
-export function useUpdateStatus(): string | null {
-  const [label, setLabel] = useState<string | null>(null);
+/** Reads public/data/update_status.json. A missing file or a not-yet-run placeholder returns null. */
+export function useUpdateStatus(): UpdateStatusDetails | null {
+  const [status, setStatus] = useState<UpdateStatusDetails | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     const rawBase = import.meta.env.BASE_URL || "/";
@@ -11,12 +11,12 @@ export function useUpdateStatus(): string | null {
     fetch(`${basePrefix}data/update_status.json`, { cache: "no-cache", signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((json: unknown) => {
-        if (!controller.signal.aborted) setLabel(formatUpdateStatusChip(json));
+        if (!controller.signal.aborted) setStatus(getUpdateStatusDetails(json));
       })
       .catch(() => {
-        if (!controller.signal.aborted) setLabel(null);
+        if (!controller.signal.aborted) setStatus(null);
       });
     return () => controller.abort();
   }, []);
-  return label;
+  return status;
 }

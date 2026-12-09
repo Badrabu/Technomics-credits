@@ -11,7 +11,8 @@
     "lint": "tsc --noEmit && tsc --noEmit -p scripts/tsconfig.json",
     "test": "tsx --test scripts/data-update/src/*.test.ts",
     "data:update": "tsx scripts/data-update/src/cli.ts",
-    "rates:daily": "tsx scripts/data-update/src/ratesDailyCli.ts"
+    "rates:daily": "tsx scripts/data-update/src/ratesDailyCli.ts",
+    "data:check-stale": "tsx scripts/data-update/src/stalenessCli.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

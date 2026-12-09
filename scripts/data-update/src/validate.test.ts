@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateBook } from "./validate.ts";
+import { parseProvenanceAllowlist, validateBook } from "./validate.ts";
 
 function row(over: Record<string, unknown> = {}) {
   return {
@@ -14,6 +14,16 @@ function row(over: Record<string, unknown> = {}) {
     dealStatus: "Closed",
     sourceUrl: "https://www.sec.gov/Archives/edgar/data/789019/000119312526442618/d150456d424b2.htm",
     asOf: "2026-11-04",
+    ...over,
+  };
+}
+
+function validSources(over: Record<string, unknown> = {}) {
+  const url = "https://www.sec.gov/Archives/edgar/data/789019/000119312526442618/d150456d424b2.htm";
+  return {
+    coupon: { url, locator: "424B2 cover: 4.850% Notes", verifiedAt: "2026-12-01" },
+    maturityDate: { url, locator: "424B2 cover: due November 1, 2028", verifiedAt: "2026-12-01" },
+    issueSizeM: { url, locator: "424B2 cover: $100,000,000", verifiedAt: "2026-12-01" },
     ...over,
   };
 }
@@ -95,4 +105,64 @@ test("fails when the closed sum swallows the pending loan", () => {
   assert.equal(result.ok, false);
   assert.match(result.errors.join(" "), /CRWV_CLOSED/);
   assert.match(result.errors.join(" "), /CRWV_PENDING/);
+});
+
+test("requires field-level sources on new rows not in provenance allowlist", () => {
+  const allowlist = parseProvenanceAllowlist({ grandfatheredIds: ["msft-legacy"] });
+  const fail = validateBook(
+    [
+      row({ id: "msft-legacy", cusip: "594918AH2", issueSizeM: 100 }),
+      row({ id: "msft-new", cusip: "594918AJ8", issueSizeM: 50 }),
+    ],
+    { totalParM: 150, checks: [] },
+    "2026-12-01",
+    { provenanceAllowlist: allowlist },
+  );
+  assert.equal(fail.ok, false);
+  assert.match(fail.errors.join(" "), /msft-new.*coupon.*maturityDate.*issueSizeM/);
+
+  const pass = validateBook(
+    [
+      row({ id: "msft-legacy", cusip: "594918AH2", issueSizeM: 100 }),
+      row({ id: "msft-new", cusip: "594918AJ8", issueSizeM: 50, sources: validSources() }),
+    ],
+    { totalParM: 150, checks: [] },
+    "2026-12-01",
+    { provenanceAllowlist: allowlist },
+  );
+  assert.equal(pass.ok, true, pass.errors.join("\n"));
+});
+
+test("rejects malformed sources entries and retired allowlist IDs", () => {
+  const allowlist = parseProvenanceAllowlist({ grandfatheredIds: ["retired-bond-id"] });
+  const result = validateBook(
+    [
+      row({
+        id: "msft-new",
+        cusip: "594918AJ8",
+        sources: validSources({
+          coupon: {
+            url: "https://www.sec.gov/edgar/searchedgar/companysearch",
+            locator: "",
+            verifiedAt: "12/01/2026",
+          },
+          madeUpField: {
+            url: "https://x.ai/news",
+            locator: "quote",
+            verifiedAt: "2026-12-01",
+          },
+        }),
+      }),
+    ],
+    { totalParM: 100, checks: [] },
+    "2026-12-01",
+    { provenanceAllowlist: allowlist },
+  );
+  assert.equal(result.ok, false);
+  const combined = result.errors.join("\n");
+  assert.match(combined, /sources\.coupon\.url/);
+  assert.match(combined, /sources\.coupon\.locator/);
+  assert.match(combined, /sources\.coupon\.verifiedAt/);
+  assert.match(combined, /sources\.madeUpField/);
+  assert.match(combined, /retired-bond-id/);
 });

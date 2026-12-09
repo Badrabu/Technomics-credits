@@ -20,6 +20,13 @@ test("the bond parser keeps lastVerified, asOf, cik, and unknown keys", () => {
       lastVerified: "2026-11-30",
       asOf: "2026-11-04",
       cik: "0000789019",
+      sources: {
+        coupon: {
+          url: "https://www.sec.gov/Archives/edgar/data/789019/000119312526442618/d150456d424b2.htm",
+          locator: "424B2 cover: 4.85%",
+          verifiedAt: "2026-11-30",
+        },
+      },
       mysteryFlag: true,
     },
   ]);
@@ -27,6 +34,7 @@ test("the bond parser keeps lastVerified, asOf, cik, and unknown keys", () => {
   assert.equal(row?.lastVerified, "2026-11-30");
   assert.equal(row?.asOf, "2026-11-04");
   assert.equal(row?.cik, "0000789019");
+  assert.deepEqual((row?.sources as { coupon?: { locator?: string } })?.coupon?.locator, "424B2 cover: 4.85%");
   assert.equal(row?.mysteryFlag, true);
 });
 

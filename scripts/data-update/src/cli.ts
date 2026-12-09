@@ -16,6 +16,7 @@ const macroPath = resolve(root, "public/data/macro_benchmarks.json");
 const queuePath = resolve(root, "data-review/queue.json");
 const statusPath = resolve(root, "public/data/update_status.json");
 const expectedPath = resolve(root, "scripts/data-update/expected-totals.json");
+const allowlistPath = resolve(root, "scripts/data-update/provenance-allowlist.json");
 
 const bondsBefore = readFileSync(bondsPath);
 const pendingBefore = readFileSync(pendingPath);
@@ -30,6 +31,7 @@ const result = await runUpdate({
   queue: readOptionalJson(queuePath),
   status: readOptionalJson(statusPath),
   expectedTotals: JSON.parse(readFileSync(expectedPath, "utf8")) as unknown,
+  provenanceAllowlist: readOptionalJson(allowlistPath) ?? undefined,
   env: {
     fredApiKey: process.env.FRED_API_KEY,
     secUserAgent: process.env.SEC_USER_AGENT,

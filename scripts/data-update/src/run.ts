@@ -24,7 +24,7 @@ import { applyMacroRates, FRED_DGS10_PUBLIC_URL, SOFR_URL, fredDgs10Url, parseFr
 import { rateAfter, rateBefore, renderReport, staleGroups, type ReportModel } from "./report.ts";
 import { buildStatus, parseStatus } from "./status.ts";
 import type { QueueFile, QueueItem, SourceNote, UpdateStatus } from "./types.ts";
-import { parseExpectedTotals, validateBook } from "./validate.ts";
+import { parseExpectedTotals, parseProvenanceAllowlist, validateBook } from "./validate.ts";
 import { blockedIdentityNote, deriveWatchlist, verifyIdentity, type WatchEntry } from "./watchlist.ts";
 
 export interface RunInput {
@@ -34,6 +34,7 @@ export interface RunInput {
   queue: unknown;
   status: unknown;
   expectedTotals: unknown;
+  provenanceAllowlist?: unknown;
   env: { fredApiKey?: string; secUserAgent?: string; lookbackDays?: number };
   fetchImpl?: FetchLike;
   sleep?: (ms: number) => Promise<void>;
@@ -59,7 +60,16 @@ export async function runUpdate(input: RunInput): Promise<RunResult> {
   const laDate = laDateString(input.now);
   const previousStatus = parseStatus(input.status);
   const expected = parseExpectedTotals(input.expectedTotals);
-  const validation = validateBook(input.bonds, expected, laDate);
+  const provenanceAllowlist =
+    input.provenanceAllowlist !== undefined
+      ? parseProvenanceAllowlist(input.provenanceAllowlist)
+      : undefined;
+  const validation = validateBook(
+    input.bonds,
+    expected,
+    laDate,
+    provenanceAllowlist ? { provenanceAllowlist } : undefined,
+  );
   const watch = deriveWatchlist(input.bonds);
   warnings.push(...watch.warnings);
 

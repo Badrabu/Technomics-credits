@@ -1,0 +1,26 @@
+name = "technomics-api"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+# Cloudflare D1 Free tier: 5M reads/day, 100k writes/day, 5 GB storage ($0/mo).
+# Run `npx wrangler d1 create technomics` and replace database_id before remote deploy.
+[[d1_databases]]
+binding = "DB"
+database_name = "technomics"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+APP_URL = "http://localhost:3000"
+MAIL_FROM = "Technomics <alerts@technomics.example>"
+# Set DEV_LOG_EMAIL = "1" locally in .dev.vars when RESEND_API_KEY is unset.
+DEV_LOG_EMAIL = "0"
+
+# Tier A1 scheduled alerts + weekly digest (uncomment when deploying Tier A1):
+# [triggers]
+# crons = ["17 14 * * 1-5"]
+
+# Secrets (never commit; Resend Free tier = 3,000 emails/mo at $0/mo):
+#   wrangler secret put RESEND_API_KEY
+#   wrangler secret put STRIPE_SECRET_KEY      (Tier A5)
+#   wrangler secret put STRIPE_WEBHOOK_SECRET  (Tier A5)

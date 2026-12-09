@@ -4,6 +4,9 @@ import {
   BookOpen,
   ChevronUp,
   Columns2,
+  FileText,
+  LogIn,
+  LogOut,
   Monitor,
   Moon,
   RotateCcw,
@@ -15,6 +18,9 @@ import {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { useLiveMarketFeed } from './hooks/useLiveMarketFeed';
 import { useUpdateStatus } from './hooks/useUpdateStatus';
+import { useSession } from './hooks/useSession';
+import { usePlan } from './hooks/usePlan';
+import { useWatchlist } from './hooks/useWatchlist';
 import { HeroScatterPlot } from './components/HeroScatterPlot';
 import { SecondaryChartsPanel } from './components/SecondaryChartsPanel';
 import { StressTestPanel } from './components/StressTestPanel';
@@ -22,13 +28,48 @@ import { CapitalStackBlotter } from './components/CapitalStackBlotter';
 import { BondDetailDrawer } from './components/BondDetailDrawer';
 import { BondCompareModal } from './components/BondCompareModal';
 import { FilingRadarCollapsible } from './components/FilingRadarCollapsible';
+import { OverviewView } from './components/OverviewView';
+import { BondScreenerView } from './components/BondScreenerView';
+import { HistoricalTrendsView } from './components/HistoricalTrendsView';
+import { AlertsView } from './components/AlertsView';
+import { ProprietaryInsightsView } from './components/ProprietaryInsightsView';
+import { SignInModal } from './components/SignInModal';
+import { UpgradePrompt } from './components/UpgradePrompt';
+import {
+  APP_TABS,
+  parseAppViewHash,
+  toAppViewHash,
+  type AppView,
+} from './core/routes';
+import type { Feature } from './core/entitlements';
+import {
+  createAlertRuleApi,
+  deleteAlertRuleApi,
+  fetchAlertRules,
+  type WorkerAlertRule,
+} from './lib/api';
+import type {
+  AlertDirection,
+  AlertEventDoc,
+  AlertMetric,
+  AlertRuleDoc,
+  AlertSeverity,
+  ConvictionStance,
+  DeskFocus,
+  InsightNoteDoc,
+  UserProfileDoc,
+} from './contexts/AuthContext';
 import {
   FILING_SOURCE_DATE_DEFINITION,
+  formatBondCoupon,
   formatShortAsOfDate,
   getBondSourceType,
+  type BenchmarkId,
+  type BondStructure,
   type CakeLayer,
   type LiveBond,
   type ParViewMode,
+  type SubSector,
 } from './data/bondUniverse';
 import {
   CREDIT_TIER_LIST,
@@ -42,7 +83,89 @@ import {
 
 type StatusFilter = 'All' | 'Closed' | 'Pending';
 
-const EMPTY_RULES: never[] = [];
+interface StoredLocalNote {
+  id: string;
+  ownerUid: string;
+  bondId: string;
+  bondIssuer: string;
+  title: string;
+  conviction: ConvictionStance;
+  targetSpreadBps: number;
+  thesis: string;
+  createdAtIso: string;
+  updatedAtIso: string;
+}
+
+function makeNoteTimestamp(iso: string) {
+  const date = new Date(iso);
+  return {
+    toDate: () => (Number.isNaN(date.getTime()) ? new Date() : date),
+  };
+}
+
+function readUserDeskFocus(userId: string): DeskFocus {
+  try {
+    const val = window.localStorage.getItem(`technomics_desk_focus_v1_${userId}`);
+    if (
+      val === 'All AI Credit' ||
+      val === 'GPU Financing SPVs' ||
+      val === 'Neocloud Compute' ||
+      val === 'AI Data Centers' ||
+      val === 'Power & Thermal' ||
+      val === 'Servers & Optical'
+    ) {
+      return val;
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+  return 'All AI Credit';
+}
+
+function readUserInsightNotes(userId: string): InsightNoteDoc[] {
+  try {
+    const raw = window.localStorage.getItem(`technomics_insights_v1_${userId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is StoredLocalNote => Boolean(item && typeof item === 'object'))
+      .map((item) => ({
+        id: item.id,
+        ownerUid: item.ownerUid,
+        bondId: item.bondId,
+        bondIssuer: item.bondIssuer,
+        title: item.title,
+        conviction: item.conviction,
+        targetSpreadBps: item.targetSpreadBps,
+        thesis: item.thesis,
+        createdAt: makeNoteTimestamp(item.createdAtIso),
+        updatedAt: makeNoteTimestamp(item.updatedAtIso),
+      }));
+  } catch {
+    return [];
+  }
+}
+
+function writeUserInsightNotes(userId: string, notes: InsightNoteDoc[]): void {
+  try {
+    const serialized: StoredLocalNote[] = notes.map((n) => ({
+      id: n.id,
+      ownerUid: n.ownerUid,
+      bondId: n.bondId,
+      bondIssuer: n.bondIssuer,
+      title: n.title,
+      conviction: n.conviction,
+      targetSpreadBps: n.targetSpreadBps,
+      thesis: n.thesis,
+      createdAtIso: n.createdAt?.toDate().toISOString() ?? new Date().toISOString(),
+      updatedAtIso: n.updatedAt?.toDate().toISOString() ?? new Date().toISOString(),
+    }));
+    window.localStorage.setItem(`technomics_insights_v1_${userId}`, JSON.stringify(serialized));
+  } catch {
+    // Ignore storage restriction
+  }
+}
 
 function readSavedTheme(): ThemeMode | null {
   try {
@@ -64,6 +187,16 @@ function getSystemTheme(): ThemeMode {
 function DashboardApp() {
   const [hasManualTheme, setHasManualTheme] = useState<boolean>(() => readSavedTheme() !== null);
   const [theme, setTheme] = useState<ThemeMode>(() => readSavedTheme() ?? getSystemTheme());
+  const [activeView, setActiveView] = useState<AppView>(() =>
+    typeof window !== 'undefined' ? parseAppViewHash(window.location.hash) : 'dashboard'
+  );
+  const [selectedBenchmark, setSelectedBenchmark] = useState<BenchmarkId>('ICE_HY');
+  const [screenerCategoryFilter, setScreenerCategoryFilter] = useState<'All' | SubSector>('All');
+  const [screenerStructureFilter, setScreenerStructureFilter] = useState<'All' | BondStructure>('All');
+  const [screenerViewMode, setScreenerViewMode] = useState<
+    'by_structure' | 'by_category' | 'flat'
+  >('by_structure');
+
   const [parViewMode, setParViewMode] = useState<ParViewMode>('full');
   const [selectedIssuerTicker, setSelectedIssuerTicker] = useState<string>('ALL');
   const [selectedLayer, setSelectedLayer] = useState<CakeLayer | null>(null);
@@ -78,6 +211,8 @@ function DashboardApp() {
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
   const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState(false);
+  const [isSignInOpen, setIsSignInOpen] = useState(false);
+  const [upgradeModalFeature, setUpgradeModalFeature] = useState<Feature | null>(null);
   const [phoneBannerDismissed, setPhoneBannerDismissed] = useState<boolean>(() => {
     try {
       return window.sessionStorage.getItem('technomics_phone_note_dismissed') === '1';
@@ -85,6 +220,79 @@ function DashboardApp() {
       return false;
     }
   });
+
+  const { me, loading: sessionLoading, signOut } = useSession();
+  const { plan, can: canFeature } = usePlan(me?.plan);
+  const {
+    watchlistIds,
+    toggleWatchlist,
+    watchlistError,
+    clearWatchlistError,
+  } = useWatchlist(me);
+
+  const [rawAlertRules, setRawAlertRules] = useState<WorkerAlertRule[]>([]);
+  const [persistedEvents] = useState<AlertEventDoc[]>([]);
+  const [deskFocus, setDeskFocus] = useState<DeskFocus>('All AI Credit');
+  const [insightNotes, setInsightNotes] = useState<InsightNoteDoc[]>([]);
+
+  const navigateTo = useCallback((nextView: AppView) => {
+    setActiveView(nextView);
+    if (typeof window !== 'undefined') {
+      const nextHash = toAppViewHash(nextView);
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveView(parseAppViewHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (!me) {
+      setRawAlertRules([]);
+      setDeskFocus('All AI Credit');
+      setInsightNotes([]);
+      return;
+    }
+    setDeskFocus(readUserDeskFocus(me.id));
+    setInsightNotes(readUserInsightNotes(me.id));
+
+    if (!canFeature('alerts')) {
+      setRawAlertRules([]);
+      return;
+    }
+    let alive = true;
+    fetchAlertRules()
+      .then((rules) => {
+        if (alive) setRawAlertRules(rules);
+      })
+      .catch(() => {
+        if (alive) setRawAlertRules([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [me?.id, canFeature]);
+
+  const userProfile: UserProfileDoc | null = useMemo(
+    () =>
+      me
+        ? {
+            uid: me.id,
+            email: me.email,
+            displayName: me.email.split('@')[0] || me.email,
+            deskFocus,
+            role: 'analyst',
+          }
+        : null,
+    [me, deskFocus]
+  );
 
   const noopPersistAlert = useCallback(async () => {}, []);
 
@@ -113,17 +321,36 @@ function DashboardApp() {
   }, [hasManualTheme]);
 
   useEffect(() => {
-    if (!isMethodologyOpen && !isMobileFilterOpen && !isCompareTrayOpen) return;
+    if (!isMethodologyOpen && !isMobileFilterOpen && !isCompareTrayOpen && !upgradeModalFeature) {
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsMethodologyOpen(false);
         setIsMobileFilterOpen(false);
         setIsCompareTrayOpen(false);
+        setUpgradeModalFeature(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMethodologyOpen, isMobileFilterOpen, isCompareTrayOpen]);
+  }, [isMethodologyOpen, isMobileFilterOpen, isCompareTrayOpen, upgradeModalFeature]);
+
+  const feedRules: AlertRuleDoc[] = useMemo(
+    () =>
+      rawAlertRules.map((r) => ({
+        id: r.id,
+        ownerUid: me?.id ?? '',
+        bondId: r.bondId,
+        bondLabel: r.bondId,
+        metric: r.metric,
+        direction: r.direction,
+        threshold: r.threshold,
+        severity: r.severity,
+        enabled: r.enabled,
+      })),
+    [rawAlertRules, me?.id]
+  );
 
   const {
     bonds,
@@ -144,14 +371,176 @@ function DashboardApp() {
     activeBenchmark,
     ust10y,
     sofr,
+    compositeMetrics,
+    sessionAlerts,
+    updateSessionAlertStatus,
   } = useLiveMarketFeed({
-    selectedBenchmark: 'ICE_HY',
+    selectedBenchmark,
     parViewMode,
     selectedBondId,
-    userRules: EMPTY_RULES,
-    isAuthenticated: false,
+    userRules: feedRules,
+    isAuthenticated: Boolean(me),
     onPersistAlert: noopPersistAlert,
   });
+
+  const displayAlertRules: AlertRuleDoc[] = useMemo(
+    () =>
+      rawAlertRules.map((r) => {
+        const bond = bonds.find((b) => b.id === r.bondId);
+        const bondLabel = bond
+          ? `${bond.ticker} ${formatBondCoupon(bond)} ${bond.maturityYear} — ${bond.issuer}`
+          : r.bondId === 'ALL_BONDS'
+          ? 'All Monitored Bonds'
+          : r.bondId;
+        return {
+          id: r.id,
+          ownerUid: me?.id ?? '',
+          bondId: r.bondId,
+          bondLabel,
+          metric: r.metric,
+          direction: r.direction,
+          threshold: r.threshold,
+          severity: r.severity,
+          enabled: r.enabled,
+        };
+      }),
+    [rawAlertRules, bonds, me?.id]
+  );
+
+  const openAlertCount = useMemo(
+    () => sessionAlerts.filter((a) => a.status === 'open').length,
+    [sessionAlerts]
+  );
+
+  const handleCreateRule = useCallback(
+    async (input: {
+      bondId: string;
+      bondLabel: string;
+      metric: AlertMetric;
+      direction: AlertDirection;
+      threshold: number;
+      severity: AlertSeverity;
+    }) => {
+      const res = await createAlertRuleApi({
+        bondId: input.bondId,
+        metric: input.metric,
+        direction: input.direction,
+        threshold: input.threshold,
+        severity: input.severity,
+      });
+      if (!res.ok) {
+        if (res.status === 402) {
+          setUpgradeModalFeature('alerts');
+        }
+        throw new Error(res.error);
+      }
+      setRawAlertRules((prev) => [res.rule, ...prev]);
+    },
+    []
+  );
+
+  const handleToggleRule = useCallback(async (ruleId: string, nextEnabled: boolean) => {
+    setRawAlertRules((prev) =>
+      prev.map((r) => (r.id === ruleId ? { ...r, enabled: nextEnabled } : r))
+    );
+  }, []);
+
+  const handleDeleteRule = useCallback(async (ruleId: string) => {
+    const ok = await deleteAlertRuleApi(ruleId);
+    if (ok) {
+      setRawAlertRules((prev) => prev.filter((r) => r.id !== ruleId));
+    }
+  }, []);
+
+  const handleUpdateDeskFocus = useCallback(
+    async (focus: DeskFocus) => {
+      setDeskFocus(focus);
+      if (me) {
+        try {
+          window.localStorage.setItem(`technomics_desk_focus_v1_${me.id}`, focus);
+        } catch {
+          // Ignore storage restriction
+        }
+      }
+    },
+    [me]
+  );
+
+  const handleCreateNote = useCallback(
+    async (input: {
+      bondId: string;
+      bondIssuer: string;
+      title: string;
+      conviction: ConvictionStance;
+      targetSpreadBps: number;
+      thesis: string;
+    }) => {
+      if (!me) return;
+      const nowIso = new Date().toISOString();
+      const created: InsightNoteDoc = {
+        id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ownerUid: me.id,
+        bondId: input.bondId,
+        bondIssuer: input.bondIssuer,
+        title: input.title,
+        conviction: input.conviction,
+        targetSpreadBps: input.targetSpreadBps,
+        thesis: input.thesis,
+        createdAt: makeNoteTimestamp(nowIso),
+        updatedAt: makeNoteTimestamp(nowIso),
+      };
+      setInsightNotes((prev) => {
+        const next = [created, ...prev];
+        writeUserInsightNotes(me.id, next);
+        return next;
+      });
+    },
+    [me]
+  );
+
+  const handleUpdateNote = useCallback(
+    async (
+      noteId: string,
+      input: {
+        title: string;
+        conviction: ConvictionStance;
+        targetSpreadBps: number;
+        thesis: string;
+      }
+    ) => {
+      if (!me) return;
+      const nowIso = new Date().toISOString();
+      setInsightNotes((prev) => {
+        const next = prev.map((n) =>
+          n.id === noteId
+            ? {
+                ...n,
+                title: input.title,
+                conviction: input.conviction,
+                targetSpreadBps: input.targetSpreadBps,
+                thesis: input.thesis,
+                updatedAt: makeNoteTimestamp(nowIso),
+              }
+            : n
+        );
+        writeUserInsightNotes(me.id, next);
+        return next;
+      });
+    },
+    [me]
+  );
+
+  const handleDeleteNote = useCallback(
+    async (noteId: string) => {
+      if (!me) return;
+      setInsightNotes((prev) => {
+        const next = prev.filter((n) => n.id !== noteId);
+        writeUserInsightNotes(me.id, next);
+        return next;
+      });
+    },
+    [me]
+  );
 
   const updateStatus = useUpdateStatus();
   const sofrAsOfLabel = formatShortAsOfDate(macroBenchmarks.sofr_as_of);
@@ -367,6 +756,38 @@ function DashboardApp() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {me ? (
+              <div className="inline-flex items-center gap-1.5 min-h-[34px] pl-2.5 pr-1.5 rounded-lg bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 text-xs">
+                <span
+                  className="hidden sm:inline max-w-[150px] truncate text-slate-700 dark:text-zinc-200 font-medium"
+                  title={me.email}
+                >
+                  {me.email}
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-sky-100 dark:bg-sky-950/70 text-sky-800 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+                  {plan}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  aria-label="Sign out"
+                  title="Sign out"
+                  className="inline-flex items-center justify-center p-1.5 rounded text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                >
+                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            ) : !sessionLoading ? (
+              <button
+                type="button"
+                onClick={() => setIsSignInOpen(true)}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-lg bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 text-xs font-semibold hover:bg-sky-700 dark:hover:bg-sky-300 transition-colors whitespace-nowrap shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Sign in</span>
+              </button>
+            ) : null}
+
             <button
               type="button"
               onClick={handleToggleTheme}
@@ -393,6 +814,40 @@ function DashboardApp() {
             </button>
           </div>
         </div>
+
+        {/* 6-Tab Workspace Navigation */}
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 border-t border-slate-100 dark:border-zinc-800/80 overflow-x-auto">
+          <nav
+            role="tablist"
+            aria-label="Workspace views"
+            className="flex items-center gap-1 sm:gap-2 min-w-max"
+          >
+            {APP_TABS.map((tab) => {
+              const active = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => navigateTo(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs border-b-2 transition-colors whitespace-nowrap ${
+                    active
+                      ? 'border-sky-600 dark:border-sky-400 text-sky-700 dark:text-sky-400 font-semibold'
+                      : 'border-transparent text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100 font-medium'
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  {tab.id === 'alerts' && openAlertCount > 0 && (
+                    <span className="px-1.5 py-0.5 text-[10px] font-mono rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      {openAlertCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
       </header>
 
       {/* Main Content */}
@@ -400,7 +855,9 @@ function DashboardApp() {
         id="main-dashboard"
         className="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 py-3 space-y-3.5 pb-12"
       >
-        {/* Dismissible Phone-Only Advisory Note */}
+        {activeView === 'dashboard' && (
+          <>
+            {/* Dismissible Phone-Only Advisory Note */}
         {!phoneBannerDismissed && (
           <div
             role="note"
@@ -917,6 +1374,179 @@ function DashboardApp() {
           theme={theme}
           onMarkFilingReviewed={markFilingReviewed}
         />
+          </>
+        )}
+
+        {activeView === 'overview' && (
+          <div className="rounded-xl bg-slate-50 text-slate-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5">
+            <OverviewView
+              bonds={bonds}
+              activeBenchmark={activeBenchmark}
+              selectedBenchmark={selectedBenchmark}
+              onSelectBenchmark={setSelectedBenchmark}
+              ust10y={ust10y}
+              compositeMetrics={compositeMetrics}
+              openAlertCount={openAlertCount}
+              onSelectBond={(bond) => setSelectedBondId(bond.id)}
+              onNavigate={(tab) => navigateTo(tab)}
+              onInspectCategory={(category) => {
+                setScreenerCategoryFilter(category);
+                setScreenerStructureFilter('All');
+                setScreenerViewMode('by_category');
+                navigateTo('screener');
+              }}
+              onInspectStructure={(structure) => {
+                setScreenerStructureFilter(structure);
+                setScreenerCategoryFilter('All');
+                setScreenerViewMode('by_structure');
+                navigateTo('screener');
+              }}
+              onSimulateShock={() => {
+                navigateTo('dashboard');
+                applyStressScenario('gpu_obsolescence', { scope: 'market' });
+              }}
+            />
+          </div>
+        )}
+
+        {activeView === 'screener' && (
+          <div className="space-y-3">
+            {watchlistError && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-xs text-amber-900 dark:text-amber-200"
+              >
+                <span>{watchlistError}</span>
+                <button
+                  type="button"
+                  onClick={clearWatchlistError}
+                  aria-label="Dismiss watchlist message"
+                  className="p-1 rounded hover:bg-amber-100 dark:hover:bg-amber-900/40"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            <div className="rounded-xl bg-slate-50 text-slate-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5">
+              <BondScreenerView
+                bonds={bonds}
+                activeBenchmark={activeBenchmark}
+                initialCategoryFilter={screenerCategoryFilter}
+                initialStructureFilter={screenerStructureFilter}
+                initialViewMode={screenerViewMode}
+                watchlistIds={watchlistIds}
+                isAuthenticated={Boolean(me)}
+                onToggleWatchlist={(bondId) => void toggleWatchlist(bondId)}
+                onRequestSignIn={() => setIsSignInOpen(true)}
+                onSelectBond={(bond) => setSelectedBondId(bond.id)}
+                canExportCsv={canFeature('csv_export')}
+                onUpgradeCsv={() => setUpgradeModalFeature('csv_export')}
+              />
+            </div>
+          </div>
+        )}
+
+        {activeView === 'trends' && (
+          <div className="rounded-xl bg-slate-50 text-slate-900 border border-slate-200 dark:border-zinc-800 p-4 sm:p-5">
+            <HistoricalTrendsView
+              bonds={bonds}
+              activeBenchmark={activeBenchmark}
+              selectedBenchmark={selectedBenchmark}
+              onSelectBenchmark={setSelectedBenchmark}
+              onSelectBond={(bond) => setSelectedBondId(bond.id)}
+            />
+          </div>
+        )}
+
+        {activeView === 'alerts' && (
+          canFeature('alerts') ? (
+            <div className="rounded-xl bg-[#090D16] text-slate-100 border border-slate-800 p-4 sm:p-5">
+              <AlertsView
+                bonds={bonds}
+                pendingDeals={pendingDeals}
+                preselectedBondId={selectedBondId}
+                isAuthenticated={Boolean(me)}
+                userRules={displayAlertRules}
+                persistedEvents={persistedEvents}
+                sessionAlerts={sessionAlerts}
+                onRequestSignIn={() => setIsSignInOpen(true)}
+                onCreateRule={handleCreateRule}
+                onToggleRule={handleToggleRule}
+                onDeleteRule={handleDeleteRule}
+                onUpdatePersistedEvent={async () => {}}
+                onDeletePersistedEvent={async () => {}}
+                onUpdateSessionAlert={updateSessionAlertStatus}
+                onMarkFilingReviewed={markFilingReviewed}
+                onSimulateShock={(bondId) => {
+                  if (bondId) setSelectedBondId(bondId);
+                  navigateTo('dashboard');
+                  applyStressScenario(
+                    'gpu_obsolescence',
+                    bondId ? { scope: 'selected', targetBondId: bondId } : { scope: 'market' }
+                  );
+                }}
+                onSelectBondById={(bondId) => setSelectedBondId(bondId)}
+              />
+            </div>
+          ) : (
+            <UpgradePrompt
+              feature="alerts"
+              plan={plan}
+              isSignedIn={Boolean(me)}
+              onRequestSignIn={() => setIsSignInOpen(true)}
+            />
+          )
+        )}
+
+        {activeView === 'insights' && (
+          !me ? (
+            <div className="rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-[#111216] p-6 sm:p-8 max-w-2xl mx-auto shadow-xs space-y-3">
+              <div className="flex items-start gap-3.5">
+                <div className="w-10 h-10 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/70 flex items-center justify-center shrink-0">
+                  <FileText className="w-5 h-5 text-sky-700 dark:text-sky-400" aria-hidden="true" />
+                </div>
+                <div className="space-y-2">
+                  <h2 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">
+                    Proprietary Credit Insights &amp; Memos
+                  </h2>
+                  <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                    Sign in with your email magic link to log private credit memos, track desk
+                    conviction stances, and inspect the issuer recovery matrix.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsSignInOpen(true)}
+                    className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-sky-600 dark:bg-sky-400 text-white dark:text-zinc-950 text-xs font-semibold hover:bg-sky-700 dark:hover:bg-sky-300 transition-colors"
+                  >
+                    <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
+                    Sign in with Email
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl bg-[#090D16] text-slate-100 border border-slate-800 p-4 sm:p-5 space-y-3">
+              <p className="text-[11px] text-slate-400 border-b border-slate-800 pb-2">
+                Signed in as <strong className="text-slate-200">{me.email}</strong>. Private
+                memos and desk focus are saved locally in this browser.
+              </p>
+              <ProprietaryInsightsView
+                bonds={bonds}
+                preselectedBondId={selectedBondId}
+                isAuthenticated={Boolean(me)}
+                authBusy={sessionLoading}
+                profile={userProfile}
+                insightNotes={insightNotes}
+                onSignIn={async () => setIsSignInOpen(true)}
+                onUpdateDeskFocus={handleUpdateDeskFocus}
+                onCreateNote={handleCreateNote}
+                onUpdateNote={handleUpdateNote}
+                onDeleteNote={handleDeleteNote}
+                onSelectBond={(bond) => setSelectedBondId(bond.id)}
+              />
+            </div>
+          )
+        )}
       </main>
 
       {/* Quiet Footer */}
@@ -1281,6 +1911,38 @@ function DashboardApp() {
           </div>
         </div>
       )}
+
+      {upgradeModalFeature && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Upgrade required"
+          onClick={() => setUpgradeModalFeature(null)}
+        >
+          <div className="relative w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setUpgradeModalFeature(null)}
+              aria-label="Close upgrade prompt"
+              className="absolute top-3 right-3 z-10 p-1.5 rounded-lg text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-900"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <UpgradePrompt
+              feature={upgradeModalFeature}
+              plan={plan}
+              isSignedIn={Boolean(me)}
+              onRequestSignIn={() => {
+                setUpgradeModalFeature(null);
+                setIsSignInOpen(true);
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      <SignInModal open={isSignInOpen} onClose={() => setIsSignInOpen(false)} />
     </div>
   );
 }

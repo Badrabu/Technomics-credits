@@ -3,22 +3,14 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 
 # Cloudflare D1 Free tier: 5M reads/day, 100k writes/day, 5 GB storage ($0/mo).
-# Run `npx wrangler d1 create technomics` and replace database_id before remote deploy.
-[[d1_databases]]
-binding = "DB"
-database_name = "technomics"
-database_id = "00000000-0000-0000-0000-000000000000"
-migrations_dir = "migrations"
-
-name = "technomics-api"
-
 [[d1_databases]]
 binding = "DB"
 database_name = "technomics"
 database_id = "2c1b5405-cfee-4b13-b1f7-022f9f414622"
+migrations_dir = "migrations"
 
 [vars]
-APP_URL = "http://localhost:3000"
+APP_URL = "https://technomics-credits.badrdeen-mail.workers.dev"
 MAIL_FROM = "Technomics <alerts@technomics.example>"
 # Set DEV_LOG_EMAIL = "1" locally in .dev.vars when RESEND_API_KEY is unset.
 DEV_LOG_EMAIL = "0"

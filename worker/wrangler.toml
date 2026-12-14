@@ -10,6 +10,13 @@ database_name = "technomics"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
+name = "technomics-api"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "technomics"
+database_id = "2c1b5405-cfee-4b13-b1f7-022f9f414622"
+
 [vars]
 APP_URL = "http://localhost:3000"
 MAIL_FROM = "Technomics <alerts@technomics.example>"

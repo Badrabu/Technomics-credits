@@ -2,9 +2,9 @@ import { can, hasRoom, limitFor, normalizePlan } from "../../src/core/entitlemen
 import {
   getSessionUser,
   isAllowedOrigin,
-  isHttpsUrl,
   randomToken,
   readCookie,
+  resolveCookieOptions,
   SESSION_COOKIE_NAME,
   sessionCookie,
   sha256Hex,
@@ -19,11 +19,45 @@ export interface WorkerDeps {
   now?: () => Date;
 }
 
+const FALLBACK_ALLOWED_ORIGIN = "https://technomics-credits.badrdeen-mail.workers.dev";
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const VALID_METRICS = new Set(["oas_bps", "ytw_pct", "price_pts", "spread_delta_bps"]);
 const VALID_DIRECTIONS = new Set(["above", "below"]);
 const VALID_SEVERITIES = new Set(["info", "warning", "critical"]);
 const MUTATING_METHODS = new Set(["POST", "PUT", "DELETE", "PATCH"]);
+
+function getAllowedOrigin(env: Env): string {
+  try {
+    return new URL(env.APP_URL).origin;
+  } catch {
+    return FALLBACK_ALLOWED_ORIGIN;
+  }
+}
+
+export function corsHeaders(origin: string | null, env: Env): Record<string, string> {
+  const allowedOrigin = getAllowedOrigin(env);
+  return {
+    "Access-Control-Allow-Origin": origin === allowedOrigin ? origin : allowedOrigin,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+    Vary: "Origin",
+  };
+}
+
+function withCors(request: Request, env: Env, response: Response): Response {
+  const headers = new Headers(response.headers);
+  const cors = corsHeaders(request.headers.get("Origin"), env);
+  for (const [key, value] of Object.entries(cors)) {
+    headers.set(key, value);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
@@ -44,98 +78,108 @@ export function createWorker(deps: WorkerDeps = {}): ExportedHandler<Env> {
   const mailer: EmailSender = deps.sendEmail ?? sendEmail;
   const clock = deps.now ?? (() => new Date());
 
-  return {
-    async fetch(request: Request, env: Env): Promise<Response> {
-      const url = new URL(request.url);
-      const path = url.pathname;
-      const method = request.method.toUpperCase();
+  async function handleRequest(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const method = request.method.toUpperCase();
 
-      if (MUTATING_METHODS.has(method) && !isAllowedOrigin(request, env.APP_URL)) {
-        return json({ error: "forbidden_origin" }, 403);
+    if (MUTATING_METHODS.has(method) && !isAllowedOrigin(request, env.APP_URL)) {
+      return json({ error: "forbidden_origin" }, 403);
+    }
+
+    if (path === "/api/health" && method === "GET") {
+      await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
+      return json({ ok: true, service: "technomics-api" });
+    }
+
+    if (path === "/api/auth/request" && method === "POST") {
+      return requestLink(request, env, mailer, clock());
+    }
+
+    if (path === "/api/auth/verify" && method === "GET") {
+      return verifyLink(request, url, env, clock());
+    }
+
+    if (path === "/api/auth/logout" && method === "POST") {
+      return logoutSession(request, env);
+    }
+
+    if (!path.startsWith("/api/")) {
+      return json({ error: "not_found" }, 404);
+    }
+
+    const user = await getSessionUser(request, env, clock());
+    if (!user) {
+      return json({ error: "unauthorized" }, 401);
+    }
+    const plan = normalizePlan(user.plan);
+
+    if (path === "/api/me" && method === "GET") {
+      return json({ id: user.id, email: user.email, plan });
+    }
+
+    if (path === "/api/watchlist") {
+      if (method === "GET") {
+        return getWatchlist(env, user);
       }
-
-      if (path === "/api/health" && method === "GET") {
-        await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-        return json({ ok: true, service: "technomics-api" });
+      if (method === "PUT") {
+        return putWatchlist(request, env, user, plan, clock());
       }
+    }
 
-      if (path === "/api/auth/request" && method === "POST") {
-        return requestLink(request, env, mailer, clock());
+    if (path === "/api/alert-rules") {
+      if (!can(plan, "alerts")) {
+        return json({ error: "upgrade_required", feature: "alerts" }, 402);
       }
-
-      if (path === "/api/auth/verify" && method === "GET") {
-        return verifyLink(url, env, clock());
+      if (method === "GET") {
+        return listAlertRules(env, user);
       }
-
-      if (path === "/api/auth/logout" && method === "POST") {
-        return logoutSession(request, env);
+      if (method === "POST") {
+        return createAlertRule(request, env, user, plan, clock());
       }
+    }
 
-      if (!path.startsWith("/api/")) {
+    if (path.startsWith("/api/alert-rules/") && method === "DELETE") {
+      if (!can(plan, "alerts")) {
+        return json({ error: "upgrade_required", feature: "alerts" }, 402);
+      }
+      const ruleId = decodeURIComponent(path.slice("/api/alert-rules/".length));
+      if (!ruleId) return json({ error: "not_found" }, 404);
+      const res = await env.DB.prepare("DELETE FROM alert_rules WHERE id = ? AND user_id = ?")
+        .bind(ruleId, user.id)
+        .run();
+      if ((res.meta?.changes ?? 0) === 0) {
         return json({ error: "not_found" }, 404);
       }
+      return json({ ok: true });
+    }
 
-      const user = await getSessionUser(request, env, clock());
-      if (!user) {
-        return json({ error: "unauthorized" }, 401);
+    if (path === "/api/scenarios" && method === "POST") {
+      if (!can(plan, "custom_scenarios")) {
+        return json({ error: "upgrade_required", feature: "custom_scenarios" }, 402);
       }
-      const plan = normalizePlan(user.plan);
+      return createScenario(request, env, user, plan, clock());
+    }
 
-      if (path === "/api/me" && method === "GET") {
-        return json({ id: user.id, email: user.email, plan });
+    if (path === "/api/keys" && method === "POST") {
+      if (!can(plan, "api_access")) {
+        return json({ error: "upgrade_required", feature: "api_access" }, 402);
       }
+      return json({ error: "implemented_in_tier_a4" }, 501);
+    }
 
-      if (path === "/api/watchlist") {
-        if (method === "GET") {
-          return getWatchlist(env, user);
-        }
-        if (method === "PUT") {
-          return putWatchlist(request, env, user, plan, clock());
-        }
+    return json({ error: "not_found" }, 404);
+  }
+
+  return {
+    async fetch(request: Request, env: Env): Promise<Response> {
+      if (request.method.toUpperCase() === "OPTIONS") {
+        return new Response(null, {
+          status: 204,
+          headers: corsHeaders(request.headers.get("Origin"), env),
+        });
       }
-
-      if (path === "/api/alert-rules") {
-        if (!can(plan, "alerts")) {
-          return json({ error: "upgrade_required", feature: "alerts" }, 402);
-        }
-        if (method === "GET") {
-          return listAlertRules(env, user);
-        }
-        if (method === "POST") {
-          return createAlertRule(request, env, user, plan, clock());
-        }
-      }
-
-      if (path.startsWith("/api/alert-rules/") && method === "DELETE") {
-        if (!can(plan, "alerts")) {
-          return json({ error: "upgrade_required", feature: "alerts" }, 402);
-        }
-        const ruleId = decodeURIComponent(path.slice("/api/alert-rules/".length));
-        if (!ruleId) return json({ error: "not_found" }, 404);
-        const res = await env.DB.prepare("DELETE FROM alert_rules WHERE id = ? AND user_id = ?")
-          .bind(ruleId, user.id)
-          .run();
-        if ((res.meta?.changes ?? 0) === 0) {
-          return json({ error: "not_found" }, 404);
-        }
-        return json({ ok: true });
-      }
-
-      if (path === "/api/scenarios" && method === "POST") {
-        if (!can(plan, "custom_scenarios")) {
-          return json({ error: "upgrade_required", feature: "custom_scenarios" }, 402);
-        }
-        return createScenario(request, env, user, plan, clock());
-      }
-
-      if (path === "/api/keys" && method === "POST") {
-        if (!can(plan, "api_access")) {
-          return json({ error: "upgrade_required", feature: "api_access" }, 402);
-        }
-        return json({ error: "implemented_in_tier_a4" }, 501);
-      }
-
-      return json({ error: "not_found" }, 404);
+      return withCors(request, env, await handleRequest(request, env));
     },
   };
 }
@@ -173,7 +217,8 @@ async function requestLink(
     .bind(await sha256Hex(token), email, expiresUtc, nowUtc)
     .run();
 
-  const verifyUrl = `${appBaseUrl(env.APP_URL)}/api/auth/verify?token=${token}`;
+  const apiOrigin = new URL(request.url).origin;
+  const verifyUrl = `${apiOrigin}/api/auth/verify?token=${token}`;
   await mailer(env, {
     to: email,
     subject: "Your Technomics sign-in link",
@@ -184,7 +229,12 @@ async function requestLink(
   return json({ ok: true });
 }
 
-async function verifyLink(url: URL, env: Env, now: Date): Promise<Response> {
+async function verifyLink(
+  request: Request,
+  url: URL,
+  env: Env,
+  now: Date,
+): Promise<Response> {
   const token = url.searchParams.get("token")?.trim() ?? "";
   if (!token) {
     return new Response("Missing token.", { status: 400, headers: { "Cache-Control": "no-store" } });
@@ -238,12 +288,18 @@ async function verifyLink(url: URL, env: Env, now: Date): Promise<Response> {
     .bind(await sha256Hex(sessionToken), user.id, sessionExpiresUtc, nowUtc)
     .run();
 
+  const cookieOpts = resolveCookieOptions(request.url, env.APP_URL);
   return new Response(null, {
     status: 302,
     headers: {
       Location: `${appBaseUrl(env.APP_URL)}/`,
       "Cache-Control": "no-store",
-      "Set-Cookie": sessionCookie(sessionToken, 60 * 60 * 24 * 30, isHttpsUrl(env.APP_URL)),
+      "Set-Cookie": sessionCookie(
+        sessionToken,
+        60 * 60 * 24 * 30,
+        cookieOpts.secure,
+        cookieOpts.sameSite,
+      ),
     },
   });
 }
@@ -255,8 +311,9 @@ async function logoutSession(request: Request, env: Env): Promise<Response> {
       .bind(await sha256Hex(token))
       .run();
   }
+  const cookieOpts = resolveCookieOptions(request.url, env.APP_URL);
   return json({ ok: true }, 200, {
-    "Set-Cookie": sessionCookie("", 0, isHttpsUrl(env.APP_URL)),
+    "Set-Cookie": sessionCookie("", 0, cookieOpts.secure, cookieOpts.sameSite),
   });
 }
 

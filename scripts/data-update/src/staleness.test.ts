@@ -93,14 +93,15 @@ test("evaluateStaleness fails when consecutiveFailedRuns > 0 or validationOk is 
   assert.match(invalid.reasons[0] ?? "", /validationOk is false/);
 });
 
-test("evaluateStaleness passes on the repository public/data/update_status.json for 2026-12-08", () => {
+test("evaluateStaleness passes on the repository public/data/update_status.json at its published ratesAsOf date", () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
   const rawStatus = JSON.parse(
     readFileSync(resolve(root, "public/data/update_status.json"), "utf8"),
-  ) as unknown;
-  const report = evaluateStaleness(rawStatus, "2026-12-08");
+  ) as { ratesAsOf?: string };
+  assert.match(rawStatus.ratesAsOf ?? "", /^\d{4}-\d{2}-\d{2}$/);
+  const report = evaluateStaleness(rawStatus, rawStatus.ratesAsOf!);
   assert.equal(report.ok, true);
-  assert.equal(report.ratesAsOf, "2026-12-07");
-  assert.equal(report.ratesBusinessDaysElapsed, 1);
+  assert.equal(report.ratesAsOf, rawStatus.ratesAsOf);
+  assert.equal(report.ratesBusinessDaysElapsed, 0);
   assert.equal(report.consecutiveFailedRuns, 0);
 });

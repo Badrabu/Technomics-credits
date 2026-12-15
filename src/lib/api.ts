@@ -20,6 +20,23 @@ export interface WorkerAlertRule {
 
 export type FetchLike = typeof fetch;
 
+export function normalizeApiBaseUrl(raw: unknown): string {
+  return typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : '';
+}
+
+const RAW_VITE_API_URL: unknown =
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_API_URL
+    : undefined;
+
+export const API_BASE_URL: string = normalizeApiBaseUrl(RAW_VITE_API_URL);
+
+export function buildApiUrl(path: string, baseUrl: string = API_BASE_URL): string {
+  const cleanBase = normalizeApiBaseUrl(baseUrl);
+  const cleanPath = path.startsWith('/') ? path : `/${path}`;
+  return cleanBase ? `${cleanBase}${cleanPath}` : cleanPath;
+}
+
 function isJsonResponse(response: Response): boolean {
   const contentType = response.headers.get('content-type') ?? '';
   return contentType.toLowerCase().includes('application/json');
@@ -35,7 +52,7 @@ async function readJsonSafe(response: Response): Promise<unknown | null> {
 }
 
 export async function fetchMe(fetchImpl: FetchLike = globalThis.fetch): Promise<Me | null> {
-  const response = await fetchImpl('/api/me', { credentials: 'same-origin' });
+  const response = await fetchImpl(buildApiUrl('/api/me'), { credentials: 'include' });
   if (!response.ok) return null;
   const body = await readJsonSafe(response);
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
@@ -52,9 +69,9 @@ export async function requestSignIn(
   email: string,
   fetchImpl: FetchLike = globalThis.fetch
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const response = await fetchImpl('/api/auth/request', {
+  const response = await fetchImpl(buildApiUrl('/api/auth/request'), {
     method: 'POST',
-    credentials: 'same-origin',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email }),
   });
@@ -77,14 +94,14 @@ export async function requestSignIn(
 
 export async function logoutSession(fetchImpl: FetchLike = globalThis.fetch): Promise<void> {
   try {
-    await fetchImpl('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    await fetchImpl(buildApiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' });
   } catch {
     // Ignore transient logout network issues; local session still clears.
   }
 }
 
 export async function fetchWatchlist(fetchImpl: FetchLike = globalThis.fetch): Promise<string[]> {
-  const response = await fetchImpl('/api/watchlist', { credentials: 'same-origin' });
+  const response = await fetchImpl(buildApiUrl('/api/watchlist'), { credentials: 'include' });
   if (!response.ok) return [];
   const body = await readJsonSafe(response);
   if (!body || typeof body !== 'object') return [];
@@ -96,9 +113,9 @@ export async function saveWatchlist(
   bondIds: string[],
   fetchImpl: FetchLike = globalThis.fetch
 ): Promise<{ ok: true; bondIds: string[] } | { ok: false; status: number; error: string }> {
-  const response = await fetchImpl('/api/watchlist', {
+  const response = await fetchImpl(buildApiUrl('/api/watchlist'), {
     method: 'PUT',
-    credentials: 'same-origin',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ bondIds }),
   });
@@ -122,7 +139,7 @@ export async function saveWatchlist(
 export async function fetchAlertRules(
   fetchImpl: FetchLike = globalThis.fetch
 ): Promise<WorkerAlertRule[]> {
-  const response = await fetchImpl('/api/alert-rules', { credentials: 'same-origin' });
+  const response = await fetchImpl(buildApiUrl('/api/alert-rules'), { credentials: 'include' });
   if (!response.ok) return [];
   const body = await readJsonSafe(response);
   if (!body || typeof body !== 'object') return [];
@@ -140,9 +157,9 @@ export async function createAlertRuleApi(
   },
   fetchImpl: FetchLike = globalThis.fetch
 ): Promise<{ ok: true; rule: WorkerAlertRule } | { ok: false; status: number; error: string }> {
-  const response = await fetchImpl('/api/alert-rules', {
+  const response = await fetchImpl(buildApiUrl('/api/alert-rules'), {
     method: 'POST',
-    credentials: 'same-origin',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
@@ -161,9 +178,9 @@ export async function deleteAlertRuleApi(
   ruleId: string,
   fetchImpl: FetchLike = globalThis.fetch
 ): Promise<boolean> {
-  const response = await fetchImpl(`/api/alert-rules/${encodeURIComponent(ruleId)}`, {
+  const response = await fetchImpl(buildApiUrl(`/api/alert-rules/${encodeURIComponent(ruleId)}`), {
     method: 'DELETE',
-    credentials: 'same-origin',
+    credentials: 'include',
   });
   return response.ok;
 }

@@ -6,10 +6,12 @@ import {
   Download,
   Layers,
   List,
+  Lock,
   Search,
   Shield,
   Star,
 } from 'lucide-react';
+import { toCsv } from '../core/csv';
 import {
   CATEGORY_LIST,
   CATEGORY_MAP,
@@ -33,6 +35,8 @@ interface BondScreenerViewProps {
   onToggleWatchlist: (bondId: string) => void;
   onRequestSignIn: () => void;
   onSelectBond: (bond: LiveBond) => void;
+  canExportCsv?: boolean;
+  onUpgradeCsv?: () => void;
 }
 
 type SortKey =
@@ -68,6 +72,8 @@ export function BondScreenerView({
   onToggleWatchlist,
   onRequestSignIn,
   onSelectBond,
+  canExportCsv = true,
+  onUpgradeCsv,
 }: BondScreenerViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sectorFilter, setSectorFilter] = useState<'All' | SubSector>(initialCategoryFilter);
@@ -195,6 +201,10 @@ export function BondScreenerView({
   }, [filteredBonds, viewMode]);
 
   const handleExportCsv = () => {
+    if (!canExportCsv) {
+      onUpgradeCsv?.();
+      return;
+    }
     const headers = [
       'Ticker',
       'Issuer',
@@ -216,14 +226,14 @@ export function BondScreenerView({
     ];
     const rows = filteredBonds.map((b) => [
       b.ticker,
-      `"${b.issuer}"`,
+      b.issuer,
       b.cusip,
-      `"${formatBondCoupon(b)}"`,
+      formatBondCoupon(b),
       b.maturityDate,
       b.rating,
-      `"${b.subSector}"`,
-      `"${b.structureType}"`,
-      `"${b.seniority}"`,
+      b.subSector,
+      b.structureType,
+      b.seniority,
       b.issueSizeM,
       b.price.toFixed(2),
       b.ytw.toFixed(2),
@@ -231,9 +241,9 @@ export function BondScreenerView({
       b.spreadVsBenchmark,
       b.oasChange1D,
       b.duration.toFixed(2),
-      `"${b.specialCovenant}"`,
+      b.specialCovenant,
     ]);
-    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const csv = toCsv(headers, rows);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -508,8 +518,17 @@ export function BondScreenerView({
             onClick={handleExportCsv}
             className="inline-flex items-center gap-2 h-9 px-3.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            Download CSV
+            {canExportCsv ? (
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-amber-600" aria-hidden="true" />
+            )}
+            <span>Download CSV</span>
+            {!canExportCsv && (
+              <span className="px-1.5 py-0.5 text-[10px] font-mono font-semibold uppercase rounded bg-amber-100 text-amber-800 border border-amber-300">
+                Pro
+              </span>
+            )}
           </button>
         </div>
       </div>

@@ -65,12 +65,37 @@ export function isHttpsUrl(urlValue: string): boolean {
   }
 }
 
-export function sessionCookie(token: string, maxAgeSeconds: number, secure: boolean): string {
+export type SameSitePolicy = "Lax" | "None";
+
+export function resolveCookieOptions(
+  requestUrl: string,
+  appUrl: string,
+): { secure: boolean; sameSite: SameSitePolicy } {
+  const secure = isHttpsUrl(appUrl) || isHttpsUrl(requestUrl);
+  try {
+    const reqOrigin = new URL(requestUrl).origin;
+    const appOrigin = new URL(appUrl).origin;
+    if (secure && reqOrigin !== appOrigin) {
+      return { secure: true, sameSite: "None" };
+    }
+  } catch {
+    // Fall back to Lax when either URL is not parseable.
+  }
+  return { secure, sameSite: "Lax" };
+}
+
+export function sessionCookie(
+  token: string,
+  maxAgeSeconds: number,
+  secure: boolean,
+  sameSite: SameSitePolicy = "Lax",
+): string {
+  const effectiveSameSite: SameSitePolicy = sameSite === "None" && !secure ? "Lax" : sameSite;
   const parts = [
     `${SESSION_COOKIE_NAME}=${token}`,
     "HttpOnly",
     ...(secure ? ["Secure"] : []),
-    "SameSite=Lax",
+    `SameSite=${effectiveSameSite}`,
     "Path=/",
     `Max-Age=${maxAgeSeconds}`,
   ];

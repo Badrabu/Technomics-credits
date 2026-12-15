@@ -366,3 +366,94 @@ test("CSRF origin check rejects cross-origin mutating requests", async () => {
   assert.equal(res.status, 403);
   assert.deepEqual(await res.json(), { error: "forbidden_origin" });
 });
+
+test("dual-worker cross-origin CORS handles OPTIONS preflight, verify URL, and SameSite=None Secure cookies", async () => {
+  const { db } = createTestD1();
+  const emails: EmailMessage[] = [];
+  const worker = createWorker({
+    now: () => new Date("2026-12-15T22:00:00Z"),
+    sendEmail: async (_env, msg) => {
+      emails.push(msg);
+      return true;
+    },
+  });
+  const frontendOrigin = "https://technomics-credits.badrdeen-mail.workers.dev";
+  const apiOrigin = "https://technomics-api.badrdeen-mail.workers.dev";
+  const env: Env = {
+    DB: db,
+    APP_URL: frontendOrigin,
+    MAIL_FROM: "Technomics <alerts@technomics.example>",
+    DEV_LOG_EMAIL: "0",
+  };
+
+  async function apiCall(path: string, init?: RequestInit): Promise<Response> {
+    const req = new Request(`${apiOrigin}${path}`, init);
+    return worker.fetch!(req, env, {} as ExecutionContext);
+  }
+
+  // 1. Preflight OPTIONS returns 204 + full CORS headers
+  const preflight = await apiCall("/api/auth/request", {
+    method: "OPTIONS",
+    headers: { Origin: frontendOrigin },
+  });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), frontendOrigin);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Credentials"), "true");
+  assert.equal(
+    preflight.headers.get("Access-Control-Allow-Methods"),
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+  );
+  assert.equal(preflight.headers.get("Access-Control-Allow-Headers"), "Content-Type, Authorization");
+  assert.equal(preflight.headers.get("Access-Control-Max-Age"), "86400");
+  assert.equal(preflight.headers.get("Vary"), "Origin");
+
+  // 2. Normal 200 and 401 responses also include CORS headers
+  const health = await apiCall("/api/health", { headers: { Origin: frontendOrigin } });
+  assert.equal(health.status, 200);
+  assert.equal(health.headers.get("Access-Control-Allow-Origin"), frontendOrigin);
+  assert.equal(health.headers.get("Access-Control-Allow-Credentials"), "true");
+
+  const unauthMe = await apiCall("/api/me", { headers: { Origin: frontendOrigin } });
+  assert.equal(unauthMe.status, 401);
+  assert.equal(unauthMe.headers.get("Access-Control-Allow-Origin"), frontendOrigin);
+  assert.equal(unauthMe.headers.get("Access-Control-Allow-Credentials"), "true");
+
+  // 3. Magic link points to the API Worker origin so verification hits technomics-api
+  const reqRes = await apiCall("/api/auth/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: frontendOrigin },
+    body: JSON.stringify({ email: "analyst@desk.io" }),
+  });
+  assert.equal(reqRes.status, 200);
+  assert.equal(reqRes.headers.get("Access-Control-Allow-Origin"), frontendOrigin);
+  assert.equal(emails.length, 1);
+
+  const linkMatch = emails[0].text.match(
+    /https:\/\/technomics-api\.badrdeen-mail\.workers\.dev(\/api\/auth\/verify\?token=[a-f0-9]+)/,
+  );
+  assert.ok(linkMatch, `Expected verify link to target API origin, got: ${emails[0].text}`);
+
+  // 4. Verify sets SameSite=None; Secure for cross-origin cookie and redirects to APP_URL
+  const verifyRes = await apiCall(linkMatch[1]);
+  assert.equal(verifyRes.status, 302);
+  assert.equal(verifyRes.headers.get("Location"), `${frontendOrigin}/`);
+  assert.equal(verifyRes.headers.get("Access-Control-Allow-Origin"), frontendOrigin);
+  assert.equal(verifyRes.headers.get("Access-Control-Allow-Credentials"), "true");
+  const setCookie = verifyRes.headers.get("Set-Cookie") ?? "";
+  assert.ok(setCookie.includes("HttpOnly"));
+  assert.ok(setCookie.includes("Secure"));
+  assert.ok(setCookie.includes("SameSite=None"));
+
+  // 5. Authenticated cross-origin call with cookie succeeds + returns CORS headers
+  const sessionCookie = extractSessionCookie(setCookie);
+  const meRes = await apiCall("/api/me", {
+    headers: { Origin: frontendOrigin, Cookie: sessionCookie },
+  });
+  assert.equal(meRes.status, 200);
+  assert.equal(meRes.headers.get("Access-Control-Allow-Origin"), frontendOrigin);
+  assert.equal(meRes.headers.get("Access-Control-Allow-Credentials"), "true");
+  const me = (await meRes.json()) as { email: string; plan: string };
+  assert.equal(me.email, "analyst@desk.io");
+  assert.equal(me.plan, "free");
+});
+

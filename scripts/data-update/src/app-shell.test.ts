@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APP_TABS, parseAppViewHash, toAppViewHash } from "../../../src/core/routes.ts";
-import { fetchMe, requestSignIn, saveWatchlist, type FetchLike } from "../../../src/lib/api.ts";
+import {
+  buildApiUrl,
+  fetchMe,
+  normalizeApiBaseUrl,
+  requestSignIn,
+  saveWatchlist,
+  type FetchLike,
+} from "../../../src/lib/api.ts";
 
 test("parseAppViewHash and toAppViewHash handle all 6 workspace tabs cleanly", () => {
   assert.equal(APP_TABS.length, 6);
@@ -19,13 +26,27 @@ test("parseAppViewHash and toAppViewHash handle all 6 workspace tabs cleanly", (
   assert.equal(toAppViewHash("screener"), "#/screener");
 });
 
-test("fetchMe rejects static HTML 200 fallbacks and normalizes valid JSON user responses", async () => {
-  const htmlFallback: FetchLike = async () =>
-    new Response("<!doctype html><html><body>SPA</body></html>", {
+test("buildApiUrl and normalizeApiBaseUrl handle relative paths and Worker origins cleanly", () => {
+  assert.equal(normalizeApiBaseUrl(" https://technomics-api.badrdeen-mail.workers.dev/ "), "https://technomics-api.badrdeen-mail.workers.dev");
+  assert.equal(normalizeApiBaseUrl(undefined), "");
+  assert.equal(
+    buildApiUrl("/api/me", "https://technomics-api.badrdeen-mail.workers.dev/"),
+    "https://technomics-api.badrdeen-mail.workers.dev/api/me",
+  );
+  assert.equal(buildApiUrl("/api/me", ""), "/api/me");
+});
+
+test("fetchMe rejects static HTML 200 fallbacks and sends credentials include", async () => {
+  let seenInit: RequestInit | undefined;
+  const htmlFallback: FetchLike = async (_url, init) => {
+    seenInit = init;
+    return new Response("<!doctype html><html><body>SPA</body></html>", {
       status: 200,
       headers: { "Content-Type": "text/html" },
     });
+  };
   assert.equal(await fetchMe(htmlFallback), null);
+  assert.equal(seenInit?.credentials, "include");
 
   const unauth: FetchLike = async () =>
     new Response(JSON.stringify({ error: "unauthorized" }), {
@@ -46,7 +67,7 @@ test("fetchMe rejects static HTML 200 fallbacks and normalizes valid JSON user r
   });
 });
 
-test("requestSignIn distinguishes invalid emails, unavailable API HTML fallbacks, and success", async () => {
+test("requestSignIn distinguishes invalid emails, unavailable API HTML fallbacks, and success with credentials include", async () => {
   const badEmail = await requestSignIn("bad", async () =>
     new Response(JSON.stringify({ error: "invalid_email" }), {
       status: 400,
@@ -65,23 +86,29 @@ test("requestSignIn distinguishes invalid emails, unavailable API HTML fallbacks
   assert.equal(staticHost.ok, false);
   if (!staticHost.ok) assert.match(staticHost.error, /Worker/i);
 
-  const sent = await requestSignIn("desk@firm.com", async () =>
-    new Response(JSON.stringify({ ok: true }), {
+  let signInInit: RequestInit | undefined;
+  const sent = await requestSignIn("desk@firm.com", async (_url, init) => {
+    signInInit = init;
+    return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { "Content-Type": "application/json" },
-    }),
-  );
+    });
+  });
   assert.deepEqual(sent, { ok: true });
+  assert.equal(signInInit?.credentials, "include");
 });
 
-test("saveWatchlist returns structured 402 plan_limit error and saved bondIds on success", async () => {
-  const overLimit = await saveWatchlist(["a", "b"], async () =>
-    new Response(JSON.stringify({ error: "plan_limit", limit: 10 }), {
+test("saveWatchlist sends credentials include and returns 402 plan_limit error or saved bondIds", async () => {
+  let saveInit: RequestInit | undefined;
+  const overLimit = await saveWatchlist(["a", "b"], async (_url, init) => {
+    saveInit = init;
+    return new Response(JSON.stringify({ error: "plan_limit", limit: 10 }), {
       status: 402,
       headers: { "Content-Type": "application/json" },
-    }),
-  );
+    });
+  });
   assert.deepEqual(overLimit, { ok: false, status: 402, error: "plan_limit" });
+  assert.equal(saveInit?.credentials, "include");
 
   const ok = await saveWatchlist(["msft-1"], async () =>
     new Response(JSON.stringify({ ok: true, bondIds: ["msft-1"] }), {

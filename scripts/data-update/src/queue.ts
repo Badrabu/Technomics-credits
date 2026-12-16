@@ -56,6 +56,23 @@ export function mergeQueue(
   return { items, added };
 }
 
+export function overlayReviewedQueueItems(mainQueueRaw: unknown, prQueueRaw: unknown): QueueFile {
+  const mainQueue = parseQueue(mainQueueRaw);
+  const prQueue = parseQueue(prQueueRaw);
+  const byAccession = new Map<string, QueueItem>();
+  for (const item of mainQueue.items) {
+    if (item.accession) byAccession.set(item.accession, item);
+  }
+  for (const item of prQueue.items) {
+    if (!item.accession || item.status === "new") continue;
+    byAccession.set(item.accession, item);
+  }
+  const items = [...byAccession.values()].sort(
+    (a, b) => b.filingDate.localeCompare(a.filingDate) || a.accession.localeCompare(b.accession),
+  );
+  return { schemaVersion: 1, updatedAt: null, items };
+}
+
 function coerceQueueItem(row: unknown): QueueItem | null {
   if (!row || typeof row !== "object") return null;
   const record = row as Partial<QueueItem>;

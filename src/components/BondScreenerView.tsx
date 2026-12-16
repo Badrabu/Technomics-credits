@@ -217,7 +217,9 @@ export function BondScreenerView({
       'Seniority',
       'IssueSize($M)',
       'Price',
+      '1D_Price_Change(pts)',
       'YTW%',
+      '1D_YTW_Change(%)',
       'OAS(bps)',
       `SpreadVs_${activeBenchmark.code}(bps)`,
       '1D_OAS_Shift(bps)',
@@ -236,7 +238,9 @@ export function BondScreenerView({
       b.seniority,
       b.issueSizeM,
       b.price.toFixed(2),
+      b.priceChange1D.toFixed(2),
       b.ytw.toFixed(2),
+      b.ytwChange1D.toFixed(2),
       b.oas,
       b.spreadVsBenchmark,
       b.oasChange1D,
@@ -330,8 +334,21 @@ export function BondScreenerView({
               </>
             )}
           </td>
-          <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900">
-            {bond.price.toFixed(2)}
+          <td
+            className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900"
+            title="Rate-adjusted desk mark repriced daily from official US Treasury (FRED) & NY Fed SOFR prints"
+          >
+            <div>{bond.price.toFixed(2)}</div>
+            {bond.priceChange1D !== 0 && (
+              <div
+                className={`text-[11px] ${
+                  bond.priceChange1D > 0 ? 'text-emerald-700' : 'text-red-700'
+                }`}
+              >
+                {bond.priceChange1D > 0 ? '+' : ''}
+                {bond.priceChange1D.toFixed(2)} pts
+              </div>
+            )}
           </td>
           <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-900">
             {bond.ytw.toFixed(2)}%
@@ -344,18 +361,28 @@ export function BondScreenerView({
             {bond.spreadVsBenchmark}
           </td>
           <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium whitespace-nowrap">
-            <span
-              className={
-                bond.oasChange1D > 0
-                  ? 'text-red-700'
-                  : bond.oasChange1D < 0
-                  ? 'text-emerald-700'
-                  : 'text-slate-600'
-              }
-            >
-              {bond.oasChange1D > 0 ? '+' : ''}
-              {bond.oasChange1D} bps
-            </span>
+            {bond.oasChange1D !== 0 ? (
+              <span
+                className={
+                  bond.oasChange1D > 0
+                    ? 'text-red-700'
+                    : 'text-emerald-700'
+                }
+              >
+                {bond.oasChange1D > 0 ? '+' : ''}
+                {bond.oasChange1D} bps
+              </span>
+            ) : bond.ytwChange1D !== 0 ? (
+              <span
+                title="1D yield change driven by official US Treasury / SOFR rate move"
+                className={bond.ytwChange1D > 0 ? 'text-amber-700' : 'text-emerald-700'}
+              >
+                {bond.ytwChange1D > 0 ? '+' : ''}
+                {Math.round(bond.ytwChange1D * 100)} bps YTW
+              </span>
+            ) : (
+              <span className="text-slate-600">0 bps</span>
+            )}
           </td>
           <td className="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600">
             {bond.duration.toFixed(2)}y
@@ -466,6 +493,10 @@ export function BondScreenerView({
           <p className="mt-1 text-sm text-slate-600">
             Showing {filteredBonds.length} of {bonds.length} IG and HY issues across Senior
             Unsecured, SPV / Project-Backed, and GPU-Collateralized Debt.
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Dollar marks and 1D moves are rate-adjusted desk marks repriced daily from official US
+            Treasury (FRED) &amp; NY Fed SOFR prints (not FINRA TRACE quotes).
           </p>
         </div>
 

@@ -388,9 +388,36 @@ export function CapitalStackBlotter({
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums whitespace-nowrap">
                       <div className="font-semibold text-slate-900 dark:text-zinc-100">
                         {bond.ytw.toFixed(2)}%
+                        {bond.ytwChange1D !== 0 && (
+                          <span
+                            className={`ml-1 text-[10.5px] font-normal ${
+                              bond.ytwChange1D > 0
+                                ? 'text-amber-700 dark:text-amber-300'
+                                : 'text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            ({bond.ytwChange1D > 0 ? '+' : ''}
+                            {bond.ytwChange1D.toFixed(2)}%)
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-zinc-400">
-                        {formatBondCoupon(bond)}
+                      <div
+                        className="text-[11px] text-slate-500 dark:text-zinc-400"
+                        title="Rate-adjusted desk mark repriced from official US Treasury (FRED) & NY Fed SOFR prints"
+                      >
+                        {formatBondCoupon(bond)} · px {bond.price.toFixed(2)}
+                        {bond.priceChange1D !== 0 && (
+                          <span
+                            className={`ml-1 ${
+                              bond.priceChange1D > 0
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-rose-700 dark:text-rose-400'
+                            }`}
+                          >
+                            {bond.priceChange1D > 0 ? '+' : ''}
+                            {bond.priceChange1D.toFixed(2)}
+                          </span>
+                        )}
                       </div>
                     </td>
 

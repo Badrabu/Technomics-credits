@@ -20,7 +20,18 @@ import {
   type FetchLike,
 } from "./http.ts";
 import { mergeQueue, parseQueue } from "./queue.ts";
-import { applyMacroRates, FRED_DGS10_PUBLIC_URL, SOFR_URL, fredDgs10Url, parseFredDgs10Body, parseSofrBody, syncedOnLabel } from "./rates.ts";
+import {
+  applyMacroRates,
+  FRED_DGS10_PUBLIC_URL,
+  fredDgs10Url,
+  fredSeriesUrl,
+  parseFredDgs10Body,
+  parseFredSeriesBody,
+  parseSofrBody,
+  SOFR_URL,
+  syncedOnLabel,
+  type FredTreasurySeriesId,
+} from "./rates.ts";
 import { rateAfter, rateBefore, renderReport, staleGroups, type ReportModel } from "./report.ts";
 import { buildStatus, parseStatus } from "./status.ts";
 import type { QueueFile, QueueItem, SourceNote, UpdateStatus } from "./types.ts";
@@ -111,6 +122,9 @@ export async function runUpdate(input: RunInput): Promise<RunResult> {
   }
 
   let ustPrint: { rate: number; asOf: string } | null = null;
+  let ust2yPrint: { rate: number; asOf: string } | null = null;
+  let ust5yPrint: { rate: number; asOf: string } | null = null;
+  let ust30yPrint: { rate: number; asOf: string } | null = null;
   if (!fredKey) {
     const detail =
       "FRED_API_KEY is not set, so the 10-year Treasury (DGS10) was not refreshed. The previous value was kept.";
@@ -136,12 +150,38 @@ export async function runUpdate(input: RunInput): Promise<RunResult> {
           detail: `${parsed.print.rate.toFixed(2)} as of ${parsed.print.asOf}.`,
           url: FRED_DGS10_PUBLIC_URL,
         });
+        const fetchAuxTenor = async (
+          seriesId: Extract<FredTreasurySeriesId, "DGS2" | "DGS5" | "DGS30">,
+        ): Promise<{ rate: number; asOf: string } | null> => {
+          try {
+            const auxRes = await fetchJson(fetchImpl, fredSeriesUrl(seriesId, fredKey), {
+              Accept: "application/json",
+            });
+            if (!auxRes.ok) return null;
+            const auxParsed = parseFredSeriesBody(auxRes.body, seriesId);
+            return auxParsed.ok ? auxParsed.print : null;
+          } catch {
+            return null;
+          }
+        };
+        [ust2yPrint, ust5yPrint, ust30yPrint] = await Promise.all([
+          fetchAuxTenor("DGS2"),
+          fetchAuxTenor("DGS5"),
+          fetchAuxTenor("DGS30"),
+        ]);
       }
     }
   }
 
   const applied = macroRecord
-    ? applyMacroRates(macroRecord, { sofr: sofrPrint, ust10y: ustPrint, syncedOnLabel: syncedOnLabel(laDate) })
+    ? applyMacroRates(macroRecord, {
+        sofr: sofrPrint,
+        ust10y: ustPrint,
+        ust2y: ust2yPrint,
+        ust5y: ust5yPrint,
+        ust30y: ust30yPrint,
+        syncedOnLabel: syncedOnLabel(laDate),
+      })
     : { next: null, changed: false };
 
   const userAgent = sanitizeSecUserAgent(input.env.secUserAgent);

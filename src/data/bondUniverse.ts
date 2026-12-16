@@ -480,6 +480,12 @@ export interface MacroBenchmarksPayload {
   lastDataSync: string;
   ust10y: number;
   ust10y_as_of?: string;
+  ust2y?: number;
+  ust2y_as_of?: string;
+  ust5y?: number;
+  ust5y_as_of?: string;
+  ust30y?: number;
+  ust30y_as_of?: string;
   sofr: number;
   sofr_as_of?: string;
   benchmarks: BenchmarkSpec[];
@@ -1032,6 +1038,24 @@ export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload |
     typeof data.ust10y_as_of === 'string' && data.ust10y_as_of.trim().length > 0
       ? data.ust10y_as_of.trim()
       : DEFAULT_MACRO_BENCHMARKS.ust10y_as_of;
+  const ust2y =
+    typeof data.ust2y === 'number' && Number.isFinite(data.ust2y) ? data.ust2y : undefined;
+  const ust2y_as_of =
+    typeof data.ust2y_as_of === 'string' && data.ust2y_as_of.trim().length > 0
+      ? data.ust2y_as_of.trim()
+      : undefined;
+  const ust5y =
+    typeof data.ust5y === 'number' && Number.isFinite(data.ust5y) ? data.ust5y : undefined;
+  const ust5y_as_of =
+    typeof data.ust5y_as_of === 'string' && data.ust5y_as_of.trim().length > 0
+      ? data.ust5y_as_of.trim()
+      : undefined;
+  const ust30y =
+    typeof data.ust30y === 'number' && Number.isFinite(data.ust30y) ? data.ust30y : undefined;
+  const ust30y_as_of =
+    typeof data.ust30y_as_of === 'string' && data.ust30y_as_of.trim().length > 0
+      ? data.ust30y_as_of.trim()
+      : undefined;
   const sofr_as_of =
     typeof data.sofr_as_of === 'string' && data.sofr_as_of.trim().length > 0
       ? data.sofr_as_of.trim()
@@ -1102,6 +1126,12 @@ export function parseMacroBenchmarksJson(raw: unknown): MacroBenchmarksPayload |
     lastDataSync,
     ust10y,
     ...(ust10y_as_of !== undefined ? { ust10y_as_of } : {}),
+    ...(ust2y !== undefined ? { ust2y } : {}),
+    ...(ust2y_as_of !== undefined ? { ust2y_as_of } : {}),
+    ...(ust5y !== undefined ? { ust5y } : {}),
+    ...(ust5y_as_of !== undefined ? { ust5y_as_of } : {}),
+    ...(ust30y !== undefined ? { ust30y } : {}),
+    ...(ust30y_as_of !== undefined ? { ust30y_as_of } : {}),
     sofr,
     ...(sofr_as_of !== undefined ? { sofr_as_of } : {}),
     benchmarks: mergedBenchmarks,

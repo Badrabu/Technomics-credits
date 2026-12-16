@@ -15,6 +15,13 @@ import {
   type MacroBenchmarksPayload,
   type ParViewMode,
 } from '../data/bondUniverse';
+import {
+  markBondDaily,
+  parseRatesHistoryJson,
+  pickPriorRateCurve,
+  type RateCurveSnapshot,
+  type RatesHistoryRow,
+} from '../core/dailyMarking';
 import type { AlertRuleDoc, AlertSeverity } from '../contexts/AuthContext';
 
 export interface PendingDealFiling {
@@ -324,30 +331,46 @@ function createBaselineBenchmarks(
   };
 }
 
+function curveFromMacro(macro: MacroBenchmarksPayload): RateCurveSnapshot {
+  return {
+    sofr: macro.sofr,
+    ust10y: macro.ust10y,
+    ...(typeof macro.ust2y === 'number' && Number.isFinite(macro.ust2y) ? { ust2y: macro.ust2y } : {}),
+    ...(typeof macro.ust5y === 'number' && Number.isFinite(macro.ust5y) ? { ust5y: macro.ust5y } : {}),
+    ...(typeof macro.ust30y === 'number' && Number.isFinite(macro.ust30y) ? { ust30y: macro.ust30y } : {}),
+  };
+}
+
 function createBaselineBonds(
   universe: readonly BondStatic[],
-  ust10yBase: number,
-  sofrBase: number,
-  benchmarkOas: number
+  macro: MacroBenchmarksPayload,
+  benchmarkOas: number,
+  ratesHistory: readonly RatesHistoryRow[] = []
 ): LiveBond[] {
+  const todayCurve = curveFromMacro(macro);
+  const effectiveAsOf = [macro.ust10y_as_of, macro.sofr_as_of]
+    .filter((d): d is string => Boolean(d && d.trim()))
+    .sort()
+    .at(-1);
+  const priorCurve = pickPriorRateCurve(ratesHistory, effectiveAsOf);
+
   return universe.map((b) => {
     const oas = b.baseOas;
-    const price = Number(b.basePrice.toFixed(2));
-    const ytw = computeBondYtw(b, ust10yBase, sofrBase, oas);
+    const mark = markBondDaily(b, todayCurve, priorCurve, effectiveAsOf);
     const halfSpread = getHalfBidAskSpread(b.ratingBucket);
     return {
       ...b,
       effectiveParM: b.issueSizeM,
-      price,
-      bidPrice: Number((price - halfSpread).toFixed(2)),
-      askPrice: Number((price + halfSpread).toFixed(2)),
-      ytw,
+      price: mark.price,
+      bidPrice: Number((mark.price - halfSpread).toFixed(2)),
+      askPrice: Number((mark.price + halfSpread).toFixed(2)),
+      ytw: mark.ytw,
       oas,
-      priceChange1D: 0,
+      priceChange1D: mark.priceChange1D,
       oasChange1D: 0,
-      ytwChange1D: 0,
+      ytwChange1D: mark.ytwChange1D,
       spreadVsBenchmark: oas - benchmarkOas,
-      lastTickDirection: 'flat',
+      lastTickDirection: mark.lastTickDirection,
     };
   });
 }
@@ -638,8 +661,7 @@ export function useLiveMarketFeed({
   const baselineBondsRef = useRef<readonly LiveBond[]>(
     createBaselineBonds(
       AI_BOND_UNIVERSE,
-      DEFAULT_MACRO_BENCHMARKS.ust10y,
-      DEFAULT_MACRO_BENCHMARKS.sofr,
+      DEFAULT_MACRO_BENCHMARKS,
       baselineBenchmarksRef.current.ICE_HY.oas
     )
   );
@@ -699,10 +721,12 @@ export function useLiveMarketFeed({
     const basePrefix = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
     const bondsUrl = `${basePrefix}data/bonds.json`;
     const macroUrl = `${basePrefix}data/macro_benchmarks.json`;
+    const ratesHistoryUrl = `${basePrefix}data/rates_history.json`;
     const pendingDealsUrl = `${basePrefix}data/pending_deals.json`;
 
     let macroSettled = false;
     let loadedMacro: MacroBenchmarksPayload | null = null;
+    let loadedRatesHistory: RatesHistoryRow[] = [];
     let loadedBonds: BondStatic[] | null = null;
 
     function publishSnapshot() {
@@ -713,9 +737,9 @@ export function useLiveMarketFeed({
       const activeBenchKey = selectedBenchmarkRef.current;
       const nextBaseBonds = createBaselineBonds(
         resolvedBonds,
-        resolvedMacro.ust10y,
-        resolvedMacro.sofr,
-        nextBaseBenchmarks[activeBenchKey].oas
+        resolvedMacro,
+        nextBaseBenchmarks[activeBenchKey].oas,
+        loadedRatesHistory
       );
 
       baselineBenchmarksRef.current = nextBaseBenchmarks;
@@ -789,15 +813,33 @@ export function useLiveMarketFeed({
       })();
 
       const macroTask = (async () => {
-        try {
-          const response = await fetch(macroUrl, { cache: 'no-cache', signal: controller.signal });
-          if (response.ok) {
-            const json: unknown = await response.json();
-            loadedMacro = parseMacroBenchmarksJson(json);
+        const fetchMacro = async () => {
+          try {
+            const response = await fetch(macroUrl, { cache: 'no-cache', signal: controller.signal });
+            if (response.ok) {
+              const json: unknown = await response.json();
+              loadedMacro = parseMacroBenchmarksJson(json);
+            }
+          } catch {
+            loadedMacro = null;
           }
-        } catch {
-          loadedMacro = null;
-        }
+        };
+        const fetchHistory = async () => {
+          try {
+            const response = await fetch(ratesHistoryUrl, {
+              cache: 'no-cache',
+              signal: controller.signal,
+            });
+            if (response.ok) {
+              const json: unknown = await response.json();
+              loadedRatesHistory = parseRatesHistoryJson(json);
+            }
+          } catch {
+            loadedRatesHistory = [];
+          }
+        };
+
+        await Promise.all([fetchMacro(), fetchHistory()]);
         if (!controller.signal.aborted) {
           macroSettled = true;
           publishSnapshot();

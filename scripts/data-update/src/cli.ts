@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { isInPlaceWrite, isProtectedBookFile, normalizeRelative } from "./paths.ts";
+import { overlayReviewedQueueItems } from "./queue.ts";
 import { runUpdate } from "./run.ts";
 
 const root = process.cwd();
@@ -23,12 +24,18 @@ const pendingBefore = readFileSync(pendingPath);
 
 const lookbackRaw = process.env.LOOKBACK_DAYS;
 const lookbackDays = lookbackRaw ? Number(lookbackRaw) : undefined;
+const baseQueue = readOptionalJson(queuePath);
+const priorPrQueuePath = process.env.PRIOR_PR_QUEUE_PATH?.trim();
+const queueInput =
+  priorPrQueuePath
+    ? overlayReviewedQueueItems(baseQueue, readOptionalJson(resolve(root, priorPrQueuePath)))
+    : baseQueue;
 
 const result = await runUpdate({
   now: new Date(),
   bonds: JSON.parse(bondsBefore.toString("utf8")) as unknown,
   macro: JSON.parse(readFileSync(macroPath, "utf8")) as unknown,
-  queue: readOptionalJson(queuePath),
+  queue: queueInput,
   status: readOptionalJson(statusPath),
   expectedTotals: JSON.parse(readFileSync(expectedPath, "utf8")) as unknown,
   provenanceAllowlist: readOptionalJson(allowlistPath) ?? undefined,
@@ -56,6 +63,7 @@ writeJson(outDir, "public/data/update_status.json", result.status);
 writeJson(outDir, "data-review/run-meta.json", {
   title: result.title,
   exitCode: result.exitCode,
+  itemsFound: result.status.itemsFound,
   validationOk: result.status.validationOk,
   filingsLastChecked: result.status.filingsLastChecked,
 });

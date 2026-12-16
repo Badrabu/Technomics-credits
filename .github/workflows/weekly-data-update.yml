@@ -1,10 +1,10 @@
-name: Weekly data update
+name: Daily data update
 
 on:
   schedule:
-    # GitHub schedules are UTC. 14:23 UTC Monday is 06:23 in America/Los_Angeles
+    # GitHub schedules are UTC. 14:23 UTC Monday–Friday is 06:23 in America/Los_Angeles
     # during standard time and 07:23 during daylight time (odd minute avoids top-of-hour queue delays).
-    - cron: "23 14 * * 1"
+    - cron: "23 14 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -41,12 +41,24 @@ jobs:
       - name: Test the update logic
         run: bun run test
 
+      - name: Preserve human-reviewed queue items from open rolling PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -f /tmp/prior-pr-queue.json
+          open_pr="$(gh pr list --head "data-update/daily-review" --base main --state open --json number --jq '.[0].number // empty')"
+          if [[ -n "${open_pr}" ]]; then
+            git fetch origin data-update/daily-review || true
+            git show origin/data-update/daily-review:data-review/queue.json > /tmp/prior-pr-queue.json 2>/dev/null || true
+          fi
+
       - name: Refresh rates and the filing queue
         id: update
         continue-on-error: true
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT || secrets.SEC_USER_AGENT }}
+          PRIOR_PR_QUEUE_PATH: /tmp/prior-pr-queue.json
         run: bun run data:update
 
       - name: Open or update the review pull request

@@ -489,7 +489,21 @@ export function BondDetailDrawer({
             </div>
             <div className="p-3.5">
               <div className="text-[11px] font-sans text-slate-500 dark:text-zinc-400">YTW</div>
-              <div className="mt-1 text-sm font-semibold">{bond.ytw.toFixed(2)}%</div>
+              <div className="mt-1 text-sm font-semibold">
+                {bond.ytw.toFixed(2)}%
+                {bond.ytwChange1D !== 0 && (
+                  <span
+                    className={`ml-1.5 text-[11px] font-normal ${
+                      bond.ytwChange1D > 0
+                        ? 'text-amber-700 dark:text-amber-300'
+                        : 'text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {bond.ytwChange1D > 0 ? '+' : ''}
+                    {bond.ytwChange1D.toFixed(2)}% 1D
+                  </span>
+                )}
+              </div>
               <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
                 {bond.isFloatingRate
                   ? `SOFR ${sofr.toFixed(2)}% + ${bond.oas}bp`
@@ -504,12 +518,27 @@ export function BondDetailDrawer({
                 {bond.spreadVsBenchmark}bp
               </div>
             </div>
-            <div className="p-3.5">
+            <div
+              className="p-3.5"
+              title="Rate-adjusted desk mark repriced daily from official US Treasury curve (FRED) and NY Fed SOFR via duration/convexity — not a FINRA TRACE quote"
+            >
               <div className="text-[11px] font-sans text-slate-500 dark:text-zinc-400">
-                Price / Dur
+                Desk Mark / Dur
               </div>
               <div className="mt-1 text-sm font-semibold">{bond.price.toFixed(2)}</div>
               <div className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+                {bond.priceChange1D !== 0 && (
+                  <span
+                    className={
+                      bond.priceChange1D > 0
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-700 dark:text-rose-400'
+                    }
+                  >
+                    {bond.priceChange1D > 0 ? '+' : ''}
+                    {bond.priceChange1D.toFixed(2)} pts 1D ·{' '}
+                  </span>
+                )}
                 {bond.duration.toFixed(2)}y dur
               </div>
             </div>

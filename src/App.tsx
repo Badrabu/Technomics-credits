@@ -1900,11 +1900,20 @@ function DashboardApp() {
                 </h3>
                 <p>
                   Macro reference rates—<strong className="font-mono">SOFR</strong> ({sofrText}
-                  ) and <strong className="font-mono">UST 10Y</strong> ({ust10yText})—are
-                  point-in-time dated desk snapshots (
-                  <span className="font-mono">{ratesReady ? `as of ${sofrAsOfLabel}` : 'loading'}</span>), not live feeds.
-                  Stress test outputs are synthetic modeled scenarios, and reference ICE BofA /
-                  Bloomberg OAS index comparisons inside bond tearsheets are Manual Desk Benchmarks.
+                  ) from the NY Fed and{' '}
+                  <strong className="font-mono">US Treasury 2Y/5Y/10Y/30Y</strong> yields (10Y:{' '}
+                  {ust10yText}) from FRED—refresh automatically every weekday as dated snapshots (
+                  <span className="font-mono">
+                    {ratesReady ? `as of ${sofrAsOfLabel}` : 'loading'}
+                  </span>
+                  ), not live feeds. Clean bond dollar prices and 1D moves are{' '}
+                  <strong className="text-slate-900 dark:text-zinc-100">
+                    Rate-Adjusted Desk Marks
+                  </strong>{' '}
+                  repriced daily from maturity-matched Treasury curve shifts (via
+                  duration/convexity) and SOFR resets—not FINRA TRACE execution quotes. Stress test
+                  outputs are synthetic modeled scenarios, and reference ICE BofA / Bloomberg OAS
+                  index comparisons inside bond tearsheets are Manual Desk Benchmarks.
                 </p>
               </section>
             </div>

@@ -35,7 +35,8 @@ jobs:
       - run: bun run typecheck
       - run: bun run test
       - name: Validate unified root wrangler.toml bundle
+        working-directory: .
         run: |
-          mkdir -p ../dist
-          printf '<!doctype html><title>Technomics</title>' > ../dist/index.html
-          ./node_modules/.bin/wrangler deploy --dry-run --outdir=/tmp/wrangler-dry -c ../wrangler.toml
+          mkdir -p dist
+          printf '<!doctype html><title>Technomics</title>' > dist/index.html
+          ./worker/node_modules/.bin/wrangler deploy --dry-run --outdir=/tmp/wrangler-dry -c wrangler.toml

@@ -47,28 +47,35 @@ Create a `worker/` folder with its own `package.json` (so the root `bun.lock` is
 }
 ```
 
-`worker/wrangler.toml`
+Root `wrangler.toml` (unified single full-stack Worker serving Vite `./dist` static assets + `/api/*` + D1):
 ```toml
-name = "technomics-api"
-main = "src/index.ts"
-compatibility_date = "2025-01-01"
+name = "technomics-credits"
+main = "worker/src/index.ts"
+compatibility_date = "2025-04-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "technomics"
 database_id = "REPLACE_AFTER_wrangler_d1_create"
+migrations_dir = "worker/migrations"
 
 [vars]
-APP_URL = "https://REPLACE_WITH_PAGES_DOMAIN"
+APP_URL = "https://REPLACE_WITH_WORKER_DOMAIN"
 MAIL_FROM = "Technomics <alerts@REPLACE_DOMAIN>"
 
 # Cron for Tier A1 (alerts). Odd minute avoids top-of-hour delays.
 [triggers]
 crons = ["17 14 * * 1-5"]
 
-# Secrets (never commit): wrangler secret put RESEND_API_KEY
-#                         wrangler secret put STRIPE_SECRET_KEY
-#                         wrangler secret put STRIPE_WEBHOOK_SECRET
+# Secrets (never commit): npx wrangler secret put RESEND_API_KEY
+#                         npx wrangler secret put STRIPE_SECRET_KEY
+#                         npx wrangler secret put STRIPE_WEBHOOK_SECRET
 ```
 
 `worker/migrations/0001_init.sql`

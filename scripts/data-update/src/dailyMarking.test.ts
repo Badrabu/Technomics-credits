@@ -125,8 +125,14 @@ test("pickPriorRateCurve and live repository data produce valid non-clamped dail
   const effectiveAsOf = [macro.ust10y_as_of, macro.sofr_as_of].filter((d): d is string => Boolean(d)).sort().at(-1);
   const prior = pickPriorRateCurve(history, effectiveAsOf);
   assert.ok(prior, "expected a prior rate print strictly older than current macro as-of");
-  assert.equal(prior.ust10y, 5.01);
-  assert.equal(prior.sofr, 3.91);
+  assert.equal(Number.isFinite(prior.ust10y), true);
+  assert.equal(Number.isFinite(prior.sofr), true);
+  const priorMeta = prior as { ust10yAsOf?: string; sofrAsOf?: string; date?: string };
+  const priorPrintDate =
+    (priorMeta.ust10yAsOf ?? "") >= (priorMeta.sofrAsOf ?? "")
+      ? (priorMeta.ust10yAsOf ?? priorMeta.date ?? "")
+      : (priorMeta.sofrAsOf ?? priorMeta.date ?? "");
+  assert.ok(effectiveAsOf && priorPrintDate < effectiveAsOf, `expected prior print (${priorPrintDate}) < ${effectiveAsOf}`);
 
   for (const bond of bonds) {
     const mark = markBondDaily(

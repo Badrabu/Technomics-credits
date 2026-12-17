@@ -1,7 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
+import { laDateString } from "./dates.ts";
 import { isInPlaceWrite, isProtectedBookFile, normalizeRelative } from "./paths.ts";
 import { overlayReviewedQueueItems } from "./queue.ts";
+import { appendRatesHistory } from "./ratesDaily.ts";
 import { runUpdate } from "./run.ts";
 
 const root = process.cwd();
@@ -14,6 +16,7 @@ if (outDir && normalizeRelative(outDir).startsWith("public/data")) {
 const bondsPath = resolve(root, "public/data/bonds.json");
 const pendingPath = resolve(root, "public/data/pending_deals.json");
 const macroPath = resolve(root, "public/data/macro_benchmarks.json");
+const historyPath = resolve(root, "public/data/rates_history.json");
 const queuePath = resolve(root, "data-review/queue.json");
 const statusPath = resolve(root, "public/data/update_status.json");
 const expectedPath = resolve(root, "scripts/data-update/expected-totals.json");
@@ -30,9 +33,10 @@ const queueInput =
   priorPrQueuePath
     ? overlayReviewedQueueItems(baseQueue, readOptionalJson(resolve(root, priorPrQueuePath)))
     : baseQueue;
+const now = new Date();
 
 const result = await runUpdate({
-  now: new Date(),
+  now,
   bonds: JSON.parse(bondsBefore.toString("utf8")) as unknown,
   macro: JSON.parse(readFileSync(macroPath, "utf8")) as unknown,
   queue: queueInput,
@@ -69,6 +73,39 @@ writeJson(outDir, "data-review/run-meta.json", {
 });
 if (result.macro && result.macroChanged) {
   writeJson(outDir, "public/data/macro_benchmarks.json", result.macro);
+  const macroNext = result.macro;
+  if (
+    typeof macroNext.sofr === "number" &&
+    Number.isFinite(macroNext.sofr) &&
+    typeof macroNext.ust10y === "number" &&
+    Number.isFinite(macroNext.ust10y) &&
+    typeof macroNext.sofr_as_of === "string" &&
+    typeof macroNext.ust10y_as_of === "string"
+  ) {
+    const updatedHistory = appendRatesHistory(readOptionalJson(historyPath), {
+      date: laDateString(now),
+      sofr: macroNext.sofr,
+      ust10y: macroNext.ust10y,
+      sofrAsOf: macroNext.sofr_as_of,
+      ust10yAsOf: macroNext.ust10y_as_of,
+      ...(typeof macroNext.ust2y === "number" &&
+      Number.isFinite(macroNext.ust2y) &&
+      typeof macroNext.ust2y_as_of === "string"
+        ? { ust2y: macroNext.ust2y, ust2yAsOf: macroNext.ust2y_as_of }
+        : {}),
+      ...(typeof macroNext.ust5y === "number" &&
+      Number.isFinite(macroNext.ust5y) &&
+      typeof macroNext.ust5y_as_of === "string"
+        ? { ust5y: macroNext.ust5y, ust5yAsOf: macroNext.ust5y_as_of }
+        : {}),
+      ...(typeof macroNext.ust30y === "number" &&
+      Number.isFinite(macroNext.ust30y) &&
+      typeof macroNext.ust30y_as_of === "string"
+        ? { ust30y: macroNext.ust30y, ust30yAsOf: macroNext.ust30y_as_of }
+        : {}),
+    });
+    writeJson(outDir, "public/data/rates_history.json", updatedHistory);
+  }
 }
 
 console.log(result.title);

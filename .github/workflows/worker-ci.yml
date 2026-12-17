@@ -3,12 +3,14 @@ name: Worker CI
 on:
   pull_request:
     paths:
+      - "wrangler.toml"
       - "worker/**"
       - "src/core/**"
       - ".github/workflows/worker-ci.yml"
   push:
     branches: [main]
     paths:
+      - "wrangler.toml"
       - "worker/**"
       - "src/core/**"
       - ".github/workflows/worker-ci.yml"
@@ -32,3 +34,8 @@ jobs:
       - run: bun install
       - run: bun run typecheck
       - run: bun run test
+      - name: Validate unified root wrangler.toml bundle
+        run: |
+          mkdir -p ../dist
+          printf '<!doctype html><title>Technomics</title>' > ../dist/index.html
+          ./node_modules/.bin/wrangler deploy --dry-run --outdir=/tmp/wrangler-dry -c ../wrangler.toml

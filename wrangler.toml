@@ -1,13 +1,21 @@
-name = "technomics-api"
-main = "src/index.ts"
-compatibility_date = "2025-01-01"
+name = "technomics-credits"
+main = "worker/src/index.ts"
+compatibility_date = "2025-04-01"
+
+# Cloudflare Workers Static Assets: serves Vite SPA & /data/*.json directly from edge cache
+# ($0/mo, 0 Worker invocations). Only /api/* requests invoke worker/src/index.ts + D1.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
 
 # Cloudflare D1 Free tier: 5M reads/day, 100k writes/day, 5 GB storage ($0/mo).
 [[d1_databases]]
 binding = "DB"
 database_name = "technomics"
 database_id = "2c1b5405-cfee-4b13-b1f7-022f9f414622"
-migrations_dir = "migrations"
+migrations_dir = "worker/migrations"
 
 [vars]
 APP_URL = "https://technomics-credits.badrdeen-mail.workers.dev"
@@ -20,6 +28,6 @@ DEV_LOG_EMAIL = "0"
 # crons = ["17 14 * * 1-5"]
 
 # Secrets (never commit; Resend Free tier = 3,000 emails/mo at $0/mo):
-#   wrangler secret put RESEND_API_KEY
-#   wrangler secret put STRIPE_SECRET_KEY      (Tier A5)
-#   wrangler secret put STRIPE_WEBHOOK_SECRET  (Tier A5)
+#   npx wrangler secret put RESEND_API_KEY
+#   npx wrangler secret put STRIPE_SECRET_KEY      (Tier A5)
+#   npx wrangler secret put STRIPE_WEBHOOK_SECRET  (Tier A5)

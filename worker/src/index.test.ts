@@ -147,7 +147,7 @@ test("GET /api/health checks DB and returns ok", async () => {
   const { call } = setupHarness();
   const res = await call("/api/health");
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { ok: true, service: "technomics-api" });
+  assert.deepEqual(await res.json(), { ok: true, service: "technomics-credits" });
   assert.equal(res.headers.get("Cache-Control"), "no-store");
 });
 
@@ -455,5 +455,97 @@ test("dual-worker cross-origin CORS handles OPTIONS preflight, verify URL, and S
   const me = (await meRes.json()) as { email: string; plan: string };
   assert.equal(me.email, "analyst@desk.io");
   assert.equal(me.plan, "free");
+});
+
+test("single-worker same-origin serves static ASSETS outside /api/* and issues first-party SameSite=Lax cookies", async () => {
+  const { db } = createTestD1();
+  const emails: EmailMessage[] = [];
+  let assetCalls = 0;
+  const worker = createWorker({
+    now: () => new Date("2026-12-17T15:00:00Z"),
+    sendEmail: async (_env, msg) => {
+      emails.push(msg);
+      return true;
+    },
+  });
+
+  const unifiedOrigin = "https://technomics-credits.badrdeen-mail.workers.dev";
+  const previewOrigin = "https://preview-123.technomics-credits.badrdeen-mail.workers.dev";
+  const assetsFetcher = {
+    fetch: async (input: RequestInfo | URL) => {
+      assetCalls += 1;
+      const reqUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      return new Response(`asset:${new URL(reqUrl).pathname}`, {
+        status: 200,
+        headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=0" },
+      });
+    },
+  } as unknown as Fetcher;
+
+  const env: Env = {
+    DB: db,
+    ASSETS: assetsFetcher,
+    APP_URL: unifiedOrigin,
+    MAIL_FROM: "Technomics <alerts@technomics.example>",
+    DEV_LOG_EMAIL: "0",
+  };
+
+  // 1. Non-/api/* serves static assets cleanly without API CORS or Cache-Control overrides.
+  const indexRes = await worker.fetch!(new Request(`${unifiedOrigin}/`), env, {} as ExecutionContext);
+  assert.equal(indexRes.status, 200);
+  assert.equal(await indexRes.text(), "asset:/");
+  assert.equal(assetCalls, 1);
+  assert.equal(indexRes.headers.get("Cache-Control"), "public, max-age=0");
+
+  // 2. Magic-link request on the unified origin points verify URL to the same origin and issues SameSite=Lax.
+  const reqRes = await worker.fetch!(
+    new Request(`${unifiedOrigin}/api/auth/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: unifiedOrigin },
+      body: JSON.stringify({ email: "unified@desk.io" }),
+    }),
+    env,
+    {} as ExecutionContext,
+  );
+  assert.equal(reqRes.status, 200);
+  assert.equal(emails.length, 1);
+
+  const linkMatch = emails[0].text.match(
+    /https:\/\/technomics-credits\.badrdeen-mail\.workers\.dev(\/api\/auth\/verify\?token=[a-f0-9]+)/,
+  );
+  assert.ok(linkMatch, `Expected verify link to target unified origin, got: ${emails[0].text}`);
+
+  const verifyRes = await worker.fetch!(new Request(`${unifiedOrigin}${linkMatch[1]}`), env, {} as ExecutionContext);
+  assert.equal(verifyRes.status, 302);
+  assert.equal(verifyRes.headers.get("Location"), `${unifiedOrigin}/`);
+  const setCookie = verifyRes.headers.get("Set-Cookie") ?? "";
+  assert.ok(setCookie.includes("HttpOnly"));
+  assert.ok(setCookie.includes("Secure"));
+  assert.ok(setCookie.includes("SameSite=Lax"));
+  assert.equal(setCookie.includes("SameSite=None"), false);
+
+  // 3. Same-origin mutating requests on a Cloudflare preview URL pass CSRF check, while evil third-party origins fail.
+  const previewOk = await worker.fetch!(
+    new Request(`${previewOrigin}/api/auth/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: previewOrigin },
+      body: JSON.stringify({ email: "preview@desk.io" }),
+    }),
+    env,
+    {} as ExecutionContext,
+  );
+  assert.equal(previewOk.status, 200);
+
+  const evilBlocked = await worker.fetch!(
+    new Request(`${previewOrigin}/api/auth/request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+      body: JSON.stringify({ email: "evil@desk.io" }),
+    }),
+    env,
+    {} as ExecutionContext,
+  );
+  assert.equal(evilBlocked.status, 403);
+  assert.deepEqual(await evilBlocked.json(), { error: "forbidden_origin" });
 });
 

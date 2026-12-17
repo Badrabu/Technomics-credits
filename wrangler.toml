@@ -2,6 +2,9 @@ name = "technomics-credits"
 main = "worker/src/index.ts"
 compatibility_date = "2025-04-01"
 
+[build]
+command = "test -f dist/index.html || npm run build"
+
 # Cloudflare Workers Static Assets: serves Vite SPA & /data/*.json directly from edge cache
 # ($0/mo, 0 Worker invocations). Only /api/* requests invoke worker/src/index.ts + D1.
 [assets]

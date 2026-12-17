@@ -53,6 +53,9 @@ name = "technomics-credits"
 main = "worker/src/index.ts"
 compatibility_date = "2025-04-01"
 
+[build]
+command = "test -f dist/index.html || npm run build"
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

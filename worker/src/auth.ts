@@ -106,9 +106,11 @@ export function isAllowedOrigin(request: Request, appUrl: string): boolean {
   const originHeader = request.headers.get("Origin");
   if (!originHeader) return true;
   try {
+    const originUrl = new URL(originHeader).origin;
+    const requestOrigin = new URL(request.url).origin;
+    if (originUrl === requestOrigin) return true;
     const expectedOrigin = new URL(appUrl).origin;
-    const requestOrigin = new URL(originHeader).origin;
-    return requestOrigin === expectedOrigin;
+    return originUrl === expectedOrigin;
   } catch {
     return false;
   }

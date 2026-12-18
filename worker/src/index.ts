@@ -89,7 +89,7 @@ export function createWorker(deps: WorkerDeps = {}): ExportedHandler<Env> {
 
     if (path === "/api/health" && method === "GET") {
       await env.DB.prepare("SELECT 1 AS ok").first<{ ok: number }>();
-      return json({ ok: true, service: "technomics-api" });
+      return json({ ok: true, service: "technomics-credits" });
     }
 
     if (path === "/api/auth/request" && method === "POST") {
@@ -105,6 +105,9 @@ export function createWorker(deps: WorkerDeps = {}): ExportedHandler<Env> {
     }
 
     if (!path.startsWith("/api/")) {
+      if (env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
       return json({ error: "not_found" }, 404);
     }
 
@@ -173,6 +176,10 @@ export function createWorker(deps: WorkerDeps = {}): ExportedHandler<Env> {
 
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
+      const path = new URL(request.url).pathname;
+      if (!path.startsWith("/api/") && env.ASSETS) {
+        return env.ASSETS.fetch(request);
+      }
       if (request.method.toUpperCase() === "OPTIONS") {
         return new Response(null, {
           status: 204,

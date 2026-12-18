@@ -40,6 +40,7 @@ stage() {
   fi
 }
 stage public/data/macro_benchmarks.json
+stage public/data/rates_history.json
 stage public/data/update_status.json
 stage data-review/queue.json
 stage data-review/REPORT.md
@@ -70,7 +71,7 @@ fi
 git fetch origin main
 git fetch origin "${branch}" || true
 
-git checkout -- public/data/macro_benchmarks.json public/data/update_status.json data-review/queue.json 2>/dev/null || true
+git checkout -- public/data/macro_benchmarks.json public/data/rates_history.json public/data/update_status.json data-review/queue.json 2>/dev/null || true
 rm -f data-review/REPORT.md data-review/run-meta.json
 
 # Always reset cleanly onto origin/main so weekday rates-daily commits never cause conflicts.
@@ -78,7 +79,7 @@ git checkout -B "${branch}" origin/main
 
 cp -a "${tmpdir}/." .
 
-git add -- public/data/macro_benchmarks.json public/data/update_status.json data-review/queue.json data-review/REPORT.md
+git add -- public/data/macro_benchmarks.json public/data/rates_history.json public/data/update_status.json data-review/queue.json data-review/REPORT.md
 
 if git diff --cached --name-only | grep -Eq '^(public/data/bonds\.json|public/data/pending_deals\.json)$'; then
   echo "Refusing to commit bond files."

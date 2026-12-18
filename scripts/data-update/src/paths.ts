@@ -1,5 +1,6 @@
 export const IN_PLACE_FILES = [
   "public/data/macro_benchmarks.json",
+  "public/data/rates_history.json",
   "public/data/update_status.json",
   "data-review/queue.json",
   "data-review/REPORT.md",

@@ -26,6 +26,23 @@ MAIL_FROM = "Technomics <alerts@technomics.example>"
 # Set DEV_LOG_EMAIL = "1" locally in .dev.vars when RESEND_API_KEY is unset.
 DEV_LOG_EMAIL = "0"
 
+# Cloudflare Workers Observability ($0/mo Free tier includes 200k events / 0.5 GB per day).
+# Note: Cloudflare Dashboard JSON snippets display "issue_detection", which maps to
+# [observability.issues] in Wrangler v4's configuration schema.
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
+head_sampling_rate = 1
+persist = true
+
+[observability.issues]
+enabled = false
+
 # Tier A1 scheduled alerts + weekly digest (uncomment when deploying Tier A1):
 # [triggers]
 # crons = ["17 14 * * 1-5"]

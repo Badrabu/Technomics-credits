@@ -25,6 +25,13 @@ const VALID_METRICS = new Set(["oas_bps", "ytw_pct", "price_pts", "spread_delta_
 const VALID_DIRECTIONS = new Set(["above", "below"]);
 const VALID_SEVERITIES = new Set(["info", "warning", "critical"]);
 const MUTATING_METHODS = new Set(["POST", "PUT", "DELETE", "PATCH"]);
+// Sign-in link caps. The global cap keeps an address-spraying script from burning the
+// Resend free tier (3,000 emails/month); raise it once real sign-up volume needs more.
+const MAGIC_LINKS_PER_EMAIL_PER_HOUR = 5;
+const MAGIC_LINKS_PER_IP_PER_HOUR = 10;
+const MAGIC_LINKS_GLOBAL_PER_HOUR = 60;
+// D1 allows at most 100 bound parameters per statement.
+const D1_MAX_PARAMS = 100;
 
 function getAllowedOrigin(env: Env): string {
   try {
@@ -164,20 +171,14 @@ export function createWorker(deps: WorkerDeps = {}): ExportedHandler<Env> {
       return createScenario(request, env, user, plan, clock());
     }
 
-    if (path === "/api/keys" && method === "POST") {
-      if (!can(plan, "api_access")) {
-        return json({ error: "upgrade_required", feature: "api_access" }, 402);
-      }
-      return json({ error: "implemented_in_tier_a4" }, 501);
-    }
-
+    // POST /api/keys ships in Tier A4; until then it is simply not a route.
     return json({ error: "not_found" }, 404);
   }
 
   return {
     async fetch(request: Request, env: Env): Promise<Response> {
-      const path = new URL(request.url).pathname;
-      if (!path.startsWith("/api/") && env.ASSETS) {
+      const url = new URL(request.url);
+      if (!url.pathname.startsWith("/api/") && env.ASSETS) {
         return env.ASSETS.fetch(request);
       }
       if (request.method.toUpperCase() === "OPTIONS") {
@@ -186,9 +187,41 @@ export function createWorker(deps: WorkerDeps = {}): ExportedHandler<Env> {
           headers: corsHeaders(request.headers.get("Origin"), env),
         });
       }
-      return withCors(request, env, await handleRequest(request, env));
+      try {
+        return withCors(request, env, await handleRequest(request, env));
+      } catch (err) {
+        // Path only, never the query string: /api/auth/verify carries a one-time token.
+        console.error(
+          JSON.stringify({
+            event: "unhandled_error",
+            method: request.method,
+            path: url.pathname,
+            message: err instanceof Error ? err.message : String(err),
+            stack: err instanceof Error ? err.stack : undefined,
+          }),
+        );
+        return withCors(request, env, json({ error: "internal_error" }, 500));
+      }
+    },
+
+    async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+      await purgeExpired(env, clock());
     },
   };
+}
+
+/** Deletes expired sessions and magic links older than a day. Run daily by the cron trigger. */
+export async function purgeExpired(env: Env, now: Date): Promise<{ sessions: number; magicLinks: number }> {
+  const nowUtc = toSqliteUtc(now);
+  const dayAgoUtc = toSqliteUtc(new Date(now.getTime() - 24 * 60 * 60 * 1000));
+  const [sessions, links] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(nowUtc),
+    // Links live 15 minutes; a day of history is kept so the hourly rate limits still count them.
+    env.DB.prepare("DELETE FROM magic_links WHERE created_at < ?").bind(dayAgoUtc),
+  ]);
+  const result = { sessions: sessions.meta?.changes ?? 0, magicLinks: links.meta?.changes ?? 0 };
+  console.log(JSON.stringify({ event: "purge_expired", ...result }));
+  return result;
 }
 
 async function requestLink(
@@ -205,33 +238,58 @@ async function requestLink(
 
   const nowUtc = toSqliteUtc(now);
   const oneHourAgoUtc = toSqliteUtc(new Date(now.getTime() - 60 * 60 * 1000));
-  const recent = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM magic_links WHERE email = ? AND created_at > ?",
+  const ip = request.headers.get("CF-Connecting-IP")?.trim() ?? "";
+  // Salted so the stored value is not a plain IP; SQL `= NULL` never matches, so no IP means no per-IP cap.
+  const ipHash = ip ? await sha256Hex(`${env.RATE_LIMIT_SALT ?? env.APP_URL}|${ip}`) : null;
+
+  // One round trip for all three hourly counters.
+  const counts = await env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM magic_links WHERE email = ? AND created_at > ?) AS by_email,
+       (SELECT COUNT(*) FROM magic_links WHERE ip_hash = ? AND created_at > ?) AS by_ip,
+       (SELECT COUNT(*) FROM magic_links WHERE created_at > ?) AS total`,
   )
-    .bind(email, oneHourAgoUtc)
-    .first<{ n: number }>();
+    .bind(email, oneHourAgoUtc, ipHash, oneHourAgoUtc, oneHourAgoUtc)
+    .first<{ by_email: number; by_ip: number; total: number }>();
+
+  const limited =
+    (counts?.by_email ?? 0) >= MAGIC_LINKS_PER_EMAIL_PER_HOUR
+      ? "email"
+      : (counts?.by_ip ?? 0) >= MAGIC_LINKS_PER_IP_PER_HOUR
+        ? "ip"
+        : (counts?.total ?? 0) >= MAGIC_LINKS_GLOBAL_PER_HOUR
+          ? "global"
+          : null;
 
   // Always answer identically so this endpoint never leaks account or rate-limit state.
-  if ((recent?.n ?? 0) >= 5) {
+  if (limited) {
+    console.warn(JSON.stringify({ event: "magic_link_rate_limited", scope: limited }));
     return json({ ok: true });
   }
 
   const token = randomToken(32);
   const expiresUtc = toSqliteUtc(new Date(now.getTime() + 15 * 60 * 1000));
   await env.DB.prepare(
-    "INSERT INTO magic_links (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)",
+    "INSERT INTO magic_links (token_hash, email, expires_at, created_at, ip_hash) VALUES (?, ?, ?, ?, ?)",
   )
-    .bind(await sha256Hex(token), email, expiresUtc, nowUtc)
+    .bind(await sha256Hex(token), email, expiresUtc, nowUtc, ipHash)
     .run();
 
   const apiOrigin = new URL(request.url).origin;
   const verifyUrl = `${apiOrigin}/api/auth/verify?token=${token}`;
-  await mailer(env, {
+  const sent = await mailer(env, {
     to: email,
     subject: "Your Technomics sign-in link",
     html: `<p><a href="${verifyUrl}">Sign in to Technomics</a> (valid 15 minutes).</p>`,
     text: `Sign in to Technomics (valid 15 minutes): ${verifyUrl}`,
   });
+
+  // A send failure is the same for every address, so saying so leaks nothing about accounts,
+  // and it stops the UI from telling the user to check an inbox that will stay empty.
+  if (!sent) {
+    console.error(JSON.stringify({ event: "magic_link_email_failed" }));
+    return json({ error: "email_unavailable" }, 503);
+  }
 
   return json({ ok: true });
 }
@@ -249,37 +307,35 @@ async function verifyLink(
 
   const nowUtc = toSqliteUtc(now);
   const hash = await sha256Hex(token);
-  const redeem = await env.DB.prepare(
+
+  // Round trip 1: redeem atomically and read the email back in the same statement.
+  const link = await env.DB.prepare(
     `UPDATE magic_links
      SET used_at = ?
-     WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?`,
+     WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
+     RETURNING email`,
   )
     .bind(nowUtc, hash, nowUtc)
-    .run();
+    .first<{ email: string }>();
 
-  if ((redeem.meta?.changes ?? 0) !== 1) {
+  if (!link) {
     return new Response("Link expired or already used.", {
       status: 400,
       headers: { "Cache-Control": "no-store" },
     });
   }
 
-  const link = await env.DB.prepare("SELECT email FROM magic_links WHERE token_hash = ?")
-    .bind(hash)
-    .first<{ email: string }>();
-  if (!link) {
-    return new Response("Account lookup failed.", {
-      status: 500,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
-
-  await env.DB.prepare("INSERT OR IGNORE INTO users (id, email, created_at) VALUES (?, ?, ?)")
-    .bind(crypto.randomUUID(), link.email, nowUtc)
-    .run();
-  const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
-    .bind(link.email)
-    .first<{ id: string }>();
+  // Round trip 2: create the user if new, then read the id. INSERT ... ON CONFLICT DO NOTHING
+  // RETURNING would return no row for existing users, so the SELECT stays.
+  const [, userResult] = await env.DB.batch<{ id: string }>([
+    env.DB.prepare("INSERT OR IGNORE INTO users (id, email, created_at) VALUES (?, ?, ?)").bind(
+      crypto.randomUUID(),
+      link.email,
+      nowUtc,
+    ),
+    env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(link.email),
+  ]);
+  const user = userResult?.results?.[0];
   if (!user) {
     return new Response("Account creation failed.", {
       status: 500,
@@ -287,6 +343,7 @@ async function verifyLink(
     });
   }
 
+  // Round trip 3: open the session.
   const sessionToken = randomToken(32);
   const sessionExpiresUtc = toSqliteUtc(new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000));
   await env.DB.prepare(
@@ -361,17 +418,34 @@ async function putWatchlist(
   }
 
   const nowUtc = toSqliteUtc(now);
-  const statements = [
-    env.DB.prepare("DELETE FROM watchlist WHERE user_id = ?").bind(user.id),
-    ...unique.map((bondId) =>
-      env.DB.prepare("INSERT INTO watchlist (user_id, bond_id, added_at) VALUES (?, ?, ?)").bind(
-        user.id,
-        bondId,
-        nowUtc,
-      ),
-    ),
-  ];
-  await env.DB.batch(statements);
+  const existing = await env.DB.prepare("SELECT bond_id FROM watchlist WHERE user_id = ?")
+    .bind(user.id)
+    .all<{ bond_id: string }>();
+  const stored = new Set(existing.results.map((r) => r.bond_id));
+  const toRemove = [...stored].filter((id) => !seen.has(id));
+  const toAdd = unique.filter((id) => !stored.has(id));
+
+  // Only changed rows are written, so untouched items keep their added_at order.
+  const statements: D1PreparedStatement[] = [];
+  const chunkSize = D1_MAX_PARAMS - 1; // one parameter is the user_id
+  for (let i = 0; i < toRemove.length; i += chunkSize) {
+    const chunk = toRemove.slice(i, i + chunkSize);
+    statements.push(
+      env.DB.prepare(
+        `DELETE FROM watchlist WHERE user_id = ? AND bond_id IN (${chunk.map(() => "?").join(", ")})`,
+      ).bind(user.id, ...chunk),
+    );
+  }
+  for (const bondId of toAdd) {
+    statements.push(
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO watchlist (user_id, bond_id, added_at) VALUES (?, ?, ?)",
+      ).bind(user.id, bondId, nowUtc),
+    );
+  }
+  if (statements.length > 0) {
+    await env.DB.batch(statements);
+  }
   return json({ ok: true, bondIds: unique });
 }
 

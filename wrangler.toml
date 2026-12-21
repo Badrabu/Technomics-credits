@@ -29,6 +29,10 @@ DEV_LOG_EMAIL = "0"
 # Cloudflare Workers Observability ($0/mo Free tier includes 200k events / 0.5 GB per day).
 # Note: Cloudflare Dashboard JSON snippets display "issue_detection", which maps to
 # [observability.issues] in Wrangler v4's configuration schema.
+# redact_query_string strips ?token=... from /api/auth/verify URLs before logs are stored.
+[observability]
+redact_query_string = true
+
 [observability.logs]
 enabled = true
 head_sampling_rate = 1
@@ -43,9 +47,10 @@ persist = true
 [observability.issues]
 enabled = false
 
-# Tier A1 scheduled alerts + weekly digest (uncomment when deploying Tier A1):
-# [triggers]
-# crons = ["17 14 * * 1-5"]
+# Daily 09:17 UTC: scheduled() purges expired sessions and old magic links ($0/mo; Free allows 5 crons).
+# Tier A1 alerts/digest can reuse this handler or add a second schedule here.
+[triggers]
+crons = ["17 9 * * *"]
 
 # Secrets (never commit; Resend Free tier = 3,000 emails/mo at $0/mo):
 #   npx wrangler secret put RESEND_API_KEY

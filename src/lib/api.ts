@@ -86,6 +86,9 @@ export async function requestSignIn(
   if (response.status === 400 && errCode === 'invalid_email') {
     return { ok: false, error: 'Please enter a valid email address.' };
   }
+  if (response.status === 503 && errCode === 'email_unavailable') {
+    return { ok: false, error: 'We could not send the sign-in email right now. Please try again shortly.' };
+  }
   return {
     ok: false,
     error: 'Sign-in API is unavailable here yet. Deploy the Cloudflare Worker /api/* route first.',

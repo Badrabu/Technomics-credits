@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { createWorker } from "./index.ts";
+import { createWorker, purgeExpired } from "./index.ts";
 import type { Env } from "./env.ts";
 import type { EmailMessage } from "./mail.ts";
 
-const migrationSql = readFileSync(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../migrations/0001_init.sql"),
-  "utf8",
-);
+const migrationsDir = resolve(dirname(fileURLToPath(import.meta.url)), "../migrations");
+const migrationSql = readdirSync(migrationsDir)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => readFileSync(resolve(migrationsDir, f), "utf8"))
+  .join("\n");
 
 class SqliteD1Statement {
   private readonly db: DatabaseSync;
@@ -43,6 +45,11 @@ class SqliteD1Statement {
       success: true,
       meta: {} as D1Result<T>["meta"],
     };
+  }
+
+  /** Like D1 batch(): statements that return rows give results, others give meta. */
+  async execForBatch<T = Record<string, unknown>>(): Promise<D1Result<T>> {
+    return /^\s*select\b|\breturning\b/i.test(this.sql) ? this.all<T>() : this.run<T>();
   }
 
   async run<T = Record<string, unknown>>(): Promise<D1Result<T>> {
@@ -77,7 +84,7 @@ function createTestD1(): { db: D1Database; raw: DatabaseSync } {
       try {
         const results: D1Result<T>[] = [];
         for (const stmt of statements) {
-          results.push(await stmt.run<T>());
+          results.push(await (stmt as unknown as SqliteD1Statement).execForBatch<T>());
         }
         raw.exec("COMMIT");
         return results;
@@ -288,7 +295,6 @@ test("plan gating blocks free features with 402 and enforces pro 25-rule cap", a
   for (const [path, body] of [
     ["/api/alert-rules", { bondId: "msft-1", metric: "oas_bps", direction: "above", threshold: 200, severity: "warning" }],
     ["/api/scenarios", { name: "Test", spec: { id: "s1" } }],
-    ["/api/keys", {}],
   ] as const) {
     const res = await call(path, {
       method: "POST",
@@ -341,15 +347,15 @@ test("plan gating blocks free features with 402 and enforces pro 25-rule cap", a
   const listed = (await listRes.json()) as { rules: { id: string }[] };
   assert.equal(listed.rules.length, 24);
 
-  // Pro still lacks api_access; Team passes api_access check (returns 501 stub instead of 402).
+  // POST /api/keys is not a route until Tier A4 ships, for every plan.
   assert.equal(
     (await call("/api/keys", { method: "POST", headers: { Cookie: cookie } })).status,
-    402,
+    404,
   );
   raw.prepare("UPDATE users SET plan = 'team' WHERE email = 'plan@desk.io'").run();
   assert.equal(
     (await call("/api/keys", { method: "POST", headers: { Cookie: cookie } })).status,
-    501,
+    404,
   );
 });
 
@@ -549,3 +555,168 @@ test("single-worker same-origin serves static ASSETS outside /api/* and issues f
   assert.deepEqual(await evilBlocked.json(), { error: "forbidden_origin" });
 });
 
+
+async function signIn(h: ReturnType<typeof setupHarness>, email: string): Promise<string> {
+  await h.call("/api/auth/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  const verifyRes = await h.call(extractVerifyPath(h.emails[h.emails.length - 1].text));
+  return extractSessionCookie(verifyRes.headers.get("Set-Cookie"));
+}
+
+function authRequest(email: string, ip?: string): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(ip ? { "CF-Connecting-IP": ip } : {}) },
+    body: JSON.stringify({ email }),
+  };
+}
+
+test("auth request caps 10 links per IP per hour without revealing it, and stores only a hashed IP", async () => {
+  const { call, emails, raw } = setupHarness();
+  for (let i = 0; i < 10; i += 1) {
+    const res = await call("/api/auth/request", authRequest(`spray${i}@desk.io`, "203.0.113.7"));
+    assert.equal(res.status, 200);
+  }
+  assert.equal(emails.length, 10);
+
+  const blocked = await call("/api/auth/request", authRequest("spray10@desk.io", "203.0.113.7"));
+  assert.equal(blocked.status, 200);
+  assert.deepEqual(await blocked.json(), { ok: true });
+  assert.equal(emails.length, 10);
+
+  // A different IP is still served.
+  await call("/api/auth/request", authRequest("other@desk.io", "198.51.100.2"));
+  assert.equal(emails.length, 11);
+
+  const rows = raw.prepare("SELECT DISTINCT ip_hash FROM magic_links").all() as { ip_hash: string }[];
+  assert.ok(rows.every((r) => /^[a-f0-9]{64}$/.test(r.ip_hash) && !r.ip_hash.includes("203.0.113.7")));
+});
+
+test("auth request global cap stops sending after 60 links in an hour, then recovers", async () => {
+  const { call, emails, advanceSeconds } = setupHarness();
+  for (let i = 0; i < 60; i += 1) {
+    await call("/api/auth/request", authRequest(`user${i}@desk.io`, `192.0.2.${i}`));
+  }
+  assert.equal(emails.length, 60);
+  const blocked = await call("/api/auth/request", authRequest("late@desk.io", "192.0.2.200"));
+  assert.equal(blocked.status, 200);
+  assert.equal(emails.length, 60);
+
+  advanceSeconds(61 * 60);
+  await call("/api/auth/request", authRequest("late@desk.io", "192.0.2.200"));
+  assert.equal(emails.length, 61);
+});
+
+test("auth request returns 503 email_unavailable when the email cannot be sent", async () => {
+  const { db } = createTestD1();
+  const worker = createWorker({ sendEmail: async () => false });
+  const env: Env = { DB: db, APP_URL: "https://app.technomics.example", MAIL_FROM: "x <x@y.z>", DEV_LOG_EMAIL: "0" };
+  const res = await worker.fetch!(
+    new Request("https://app.technomics.example/api/auth/request", authRequest("a@desk.io")),
+    env,
+    {} as ExecutionContext,
+  );
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: "email_unavailable" });
+});
+
+test("verify signs in an existing user again with the same account", async () => {
+  const h = setupHarness();
+  const first = await signIn(h, "repeat@desk.io");
+  const second = await signIn(h, "repeat@desk.io");
+  const me1 = (await (await h.call("/api/me", { headers: { Cookie: first } })).json()) as { id: string };
+  const me2 = (await (await h.call("/api/me", { headers: { Cookie: second } })).json()) as { id: string };
+  assert.equal(me1.id, me2.id);
+  assert.equal((h.raw.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n, 1);
+});
+
+test("watchlist save only writes changes and keeps added_at for untouched items", async () => {
+  const h = setupHarness();
+  const cookie = await signIn(h, "diff@desk.io");
+  const put = (bondIds: string[]) =>
+    h.call("/api/watchlist", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ bondIds }),
+    });
+
+  await put(["b-2", "b-1"]);
+  h.advanceSeconds(60);
+  await put(["b-2", "b-1", "b-3"]);
+  h.advanceSeconds(60);
+  await put(["b-1", "b-3"]);
+
+  const rows = h.raw
+    .prepare("SELECT bond_id, added_at FROM watchlist ORDER BY added_at, bond_id")
+    .all() as { bond_id: string; added_at: string }[];
+  assert.deepEqual(
+    rows.map((r) => [r.bond_id, r.added_at]),
+    [
+      ["b-1", "2026-12-09 14:00:00"],
+      ["b-3", "2026-12-09 14:01:00"],
+    ],
+  );
+  const got = (await (await h.call("/api/watchlist", { headers: { Cookie: cookie } })).json()) as { bondIds: string[] };
+  assert.deepEqual(got.bondIds, ["b-1", "b-3"]);
+});
+
+test("watchlist removal of more than 99 items is chunked under the D1 parameter limit", async () => {
+  const h = setupHarness();
+  const cookie = await signIn(h, "big@desk.io");
+  h.raw.prepare("UPDATE users SET plan = 'team' WHERE email = 'big@desk.io'").run();
+  const many = Array.from({ length: 250 }, (_, i) => `bond-${i}`);
+  const put = (bondIds: string[]) =>
+    h.call("/api/watchlist", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: JSON.stringify({ bondIds }),
+    });
+  assert.equal((await put(many)).status, 200);
+  assert.equal((await put(["bond-0"])).status, 200);
+  assert.equal((h.raw.prepare("SELECT COUNT(*) AS n FROM watchlist").get() as { n: number }).n, 1);
+});
+
+test("unhandled errors return CORS-wrapped JSON 500 instead of crashing the Worker", async () => {
+  const worker = createWorker();
+  const brokenDb = {
+    prepare() {
+      throw new Error("D1 down");
+    },
+  } as unknown as D1Database;
+  const env: Env = { DB: brokenDb, APP_URL: "https://app.technomics.example", MAIL_FROM: "x <x@y.z>" };
+  const origErr = console.error;
+  const logged: string[] = [];
+  console.error = (msg: string) => logged.push(msg);
+  try {
+    const res = await worker.fetch!(
+      new Request("https://app.technomics.example/api/auth/verify?token=secret123"),
+      env,
+      {} as ExecutionContext,
+    );
+    assert.equal(res.status, 500);
+    assert.deepEqual(await res.json(), { error: "internal_error" });
+    assert.equal(res.headers.get("Access-Control-Allow-Origin"), "https://app.technomics.example");
+  } finally {
+    console.error = origErr;
+  }
+  assert.equal(logged.length, 1);
+  assert.ok(logged[0].includes("unhandled_error") && logged[0].includes("/api/auth/verify"));
+  assert.equal(logged[0].includes("secret123"), false);
+});
+
+test("purgeExpired removes expired sessions and day-old magic links only", async () => {
+  const h = setupHarness();
+  const cookie = await signIn(h, "purge@desk.io");
+  // Move 31 days on: the session (30 days) and the link are both stale.
+  h.advanceSeconds(31 * 24 * 60 * 60);
+  await h.call("/api/auth/request", authRequest("fresh@desk.io"));
+
+  const result = await purgeExpired(h.env, new Date("2027-01-09T14:00:01Z"));
+  assert.deepEqual(result, { sessions: 1, magicLinks: 1 });
+  const left = h.raw.prepare("SELECT email FROM magic_links").all() as { email: string }[];
+  assert.deepEqual(left.map((r) => r.email), ["fresh@desk.io"]);
+  assert.equal((await h.call("/api/me", { headers: { Cookie: cookie } })).status, 401);
+});

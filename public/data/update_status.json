@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T17:51:04.455Z",
-  "lastSuccessfulRun": "2026-12-16T17:51:04.455Z",
-  "lastRunAt": "2026-12-16T17:51:04.455Z",
+  "generatedAt": "2026-12-25T19:56:00.377Z",
+  "lastSuccessfulRun": "2026-12-25T19:56:00.377Z",
+  "lastRunAt": "2026-12-25T19:56:00.377Z",
   "lastRunOutcome": "success",
   "sofrAsOf": "2026-12-23",
   "ust10yAsOf": "2026-12-22",
   "ratesAsOf": "2026-12-23",
   "ratesUpdatedAt": "2026-12-24T21:19:39.535Z",
-  "filingsLastChecked": "2026-12-16",
+  "filingsLastChecked": "2026-12-25",
   "issuersWatched": 30,
-  "itemsFound": 17,
-  "queueLength": 38,
+  "itemsFound": 11,
+  "queueLength": 49,
   "consecutiveEmptyRuns": 0,
   "consecutiveFailedRuns": 0,
   "warnings": [],
   "validationOk": true,
-  "note": "Filing check finished. 17 new accession(s) are in the queue for review."
+  "note": "Filing check finished. 11 new accession(s) are in the queue for review."
 }

@@ -1,7 +1,209 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-16T17:51:04.455Z",
+  "updatedAt": "2026-12-25T19:56:00.377Z",
   "items": [
+    {
+      "accession": "0001140361-26-049274",
+      "issuer": "Vistra Corp.",
+      "ticker": "VST",
+      "cik": "0001692819",
+      "form": "8-K",
+      "filingDate": "2026-12-22",
+      "items": [
+        "8.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1692819/000114036126049274/ef20088413_8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001140361-26-048913",
+      "issuer": "Vistra Corp.",
+      "ticker": "VST",
+      "cik": "0001692819",
+      "form": "8-K",
+      "filingDate": "2026-12-21",
+      "items": [
+        "7.01",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1692819/000114036126048913/ef20088225_8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001493152-26-057669",
+      "issuer": "Reliance Global Group, Inc.",
+      "ticker": "XGPU",
+      "cik": "0001812727",
+      "form": "8-K/A",
+      "filingDate": "2026-12-21",
+      "items": [
+        "9.01"
+      ],
+      "hint": "amendment",
+      "detail": "Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: gpu.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1812727/000149315226057669/0001493152-26-057669-index.html",
+      "origin": "efts",
+      "role": "off-watchlist",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001628280-26-080656",
+      "issuer": "Trane Technologies plc",
+      "ticker": "TT",
+      "cik": "0001466258",
+      "form": "8-K/A",
+      "filingDate": "2026-12-21",
+      "items": [
+        "1.01",
+        "7.01",
+        "9.01"
+      ],
+      "hint": "amendment",
+      "detail": "Issuer is not on the CIK watchlist. 8-K/A amends an earlier filing. Sweep: senior-notes-data-center.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1466258/000162828026080656/0001628280-26-080656-index.html",
+      "origin": "efts",
+      "role": "off-watchlist",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001839341-26-000037",
+      "issuer": "Core Scientific, Inc./tx",
+      "ticker": "CORZ",
+      "cik": "0001839341",
+      "form": "8-K",
+      "filingDate": "2026-12-21",
+      "items": [
+        "2.03"
+      ],
+      "hint": "new issue",
+      "detail": "8-K Item 2.03 means the issuer created a direct financial obligation. Items 2.03.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000037/core-20261218.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0000883241-26-000027",
+      "issuer": "SYNOPSYS INC",
+      "ticker": "SNPS",
+      "cik": "0000883241",
+      "form": "10-K",
+      "filingDate": "2026-12-17",
+      "items": [],
+      "hint": "annual update",
+      "detail": "Annual report (10-K). Read the debt footnote.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000027/snps-20261031.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001193125-26-500401",
+      "issuer": "SYNOPSYS INC",
+      "ticker": "SNPS",
+      "cik": "0000883241",
+      "form": "8-K",
+      "filingDate": "2026-12-17",
+      "items": [
+        "8.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 8.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/883241/000119312526500401/d14631d8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001193125-26-500457",
+      "issuer": "WOLFSPEED, INC.",
+      "ticker": "WOLF",
+      "cik": "0000895419",
+      "form": "8-K",
+      "filingDate": "2026-12-17",
+      "items": [
+        "1.01",
+        "3.02",
+        "8.01",
+        "9.01"
+      ],
+      "hint": "material agreement",
+      "detail": "8-K Item 1.01 means a material definitive agreement. Items 1.01, 3.02, 8.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/895419/000119312526500457/d77365d8k.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001839341-26-000035",
+      "issuer": "Core Scientific, Inc./tx",
+      "ticker": "CORZ",
+      "cik": "0001839341",
+      "form": "8-K",
+      "filingDate": "2026-12-17",
+      "items": [
+        "7.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1839341/000183934126000035/core-20261216.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001628280-26-079803",
+      "issuer": "TERAWULF INC.",
+      "ticker": "WULF",
+      "cik": "0001083301",
+      "form": "8-K",
+      "filingDate": "2026-12-16",
+      "items": [
+        "7.01",
+        "8.01",
+        "9.01"
+      ],
+      "hint": "current report",
+      "detail": "8-K without Items 2.04, 2.03, 1.02, 1.01. Items 7.01, 8.01, 9.01.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1083301/000162828026079803/wulf-20261216.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
+    {
+      "accession": "0001730168-26-000094",
+      "issuer": "Broadcom Inc.",
+      "ticker": "AVGO",
+      "cik": "0001730168",
+      "form": "10-K",
+      "filingDate": "2026-12-16",
+      "items": [],
+      "hint": "annual update",
+      "detail": "Annual report (10-K). Read the debt footnote.",
+      "sourceUrl": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+      "origin": "submissions",
+      "role": "issuer",
+      "status": "new",
+      "firstSeen": "2026-12-25T19:56:00.377Z"
+    },
     {
       "accession": "0001193125-26-497485",
       "issuer": "ORACLE CORP",

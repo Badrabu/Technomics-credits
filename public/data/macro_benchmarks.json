@@ -1,9 +1,9 @@
 {
-  "lastDataSync": "Dec 30, 2026",
-  "ust10y": 5.07,
-  "ust10y_as_of": "2026-12-29",
-  "sofr": 4.21,
-  "sofr_as_of": "2026-12-29",
+  "lastDataSync": "Dec 31, 2026",
+  "ust10y": 5.06,
+  "ust10y_as_of": "2026-12-30",
+  "sofr": 4.2,
+  "sofr_as_of": "2026-12-30",
   "benchmarks": [
     {
       "id": "ICE_HY",
@@ -56,10 +56,10 @@
     "big7TakeOrPayGuarantees": ">$2T Take-or-Pay / Guarantees",
     "deskThesisText": "Advanced-computing debt hit $680B+ in 2026 (31% of IG supply), while >$3T in uncommenced leases and take-or-pay guarantees sit off Big Tech balance sheets."
   },
-  "ust2y": 4.85,
-  "ust2y_as_of": "2026-12-29",
-  "ust5y": 4.89,
-  "ust5y_as_of": "2026-12-29",
-  "ust30y": 5.46,
-  "ust30y_as_of": "2026-12-29"
+  "ust2y": 4.83,
+  "ust2y_as_of": "2026-12-30",
+  "ust5y": 4.87,
+  "ust5y_as_of": "2026-12-30",
+  "ust30y": 5.47,
+  "ust30y_as_of": "2026-12-30"
 }
